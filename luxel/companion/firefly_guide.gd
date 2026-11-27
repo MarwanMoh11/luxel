@@ -6,9 +6,13 @@ extends RefCounted
 ##      beacons, great lamps, switches, plates, sensors, light plants, chests, blooms, relays).
 ##   2. Next progression doorway/exit toward the island's next unlit dungeon/beacon/region.
 ##   3. Nearby hidden secrets (uncaught moths, cracked walls, unrevealed phantom paths).
+## Wall-aware: prefers direct line-of-sight targets and routes around corners via bounded
+## walkable-tile BFS so Pip never points through solid walls or locked doors.
 
 const OVERWORLD_OBJ_MAX: float = 340.0
 const SECRET_BASE_RADIUS: float = 148.0
+const BFS_MAX_POPS: int = 240
+const CARDINAL_DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 
 static func find_guide_target(wick: LxWick, world_ctx: Node, sense_mult: float = 1.0, on_demand: bool = false) -> Dictionary:
@@ -46,7 +50,7 @@ static func find_passive_sense(wick: LxWick, world_ctx: Node, sense_mult: float 
 	var is_secret: bool = false
 	if LxFireflyWorldContent.active_instance != null and is_instance_valid(LxFireflyWorldContent.active_instance):
 		var wt: Vector2 = LxFireflyWorldContent.active_instance.find_nearest_sense_target(wp, max_d)
-		if wt.is_finite() and _in_room(wt, room_rect, is_dng):
+		if wt.is_finite() and _in_room(wt, room_rect, is_dng) and _has_clear_view(world_ctx, wp, wt, null, 0.0):
 			best_p = wt
 			best_d = wp.distance_to(wt)
 	var cap: float = minf(best_d, 108.0 * sense_mult)
@@ -72,7 +76,8 @@ static func find_passive_sense(wick: LxWick, world_ctx: Node, sense_mult: float 
 			ok = true
 		if ok:
 			var d: float = wp.distance_to(ip)
-			if d < cap:
+			var pull_in: float = 10.0 if k == "cracked_wall" else 0.0
+			if d < cap and _has_clear_view(world_ctx, wp, ip, item, pull_in):
 				cap = d; best_p = ip; is_secret = sec_flag
 	if best_p.is_finite():
 		return {"pos": best_p, "is_secret": is_secret}
@@ -100,9 +105,7 @@ static func has_nearby_enemies(wick: LxWick, world_ctx: Node, radius: float = 11
 static func _find_room_objective(
 	wick: LxWick, world_ctx: Node, wp: Vector2, room_rect: Rect2, is_dng: bool, max_d: float
 ) -> Dictionary:
-	var best_pos: Vector2 = Vector2.INF
-	var best_kind: String = ""
-	var best_score: float = INF
+	var cands: Array[Dictionary] = []
 
 	# Check companion world content (shrines, dungeon perches, active relays, blooms)
 	if LxFireflyWorldContent.active_instance != null and is_instance_valid(LxFireflyWorldContent.active_instance):
@@ -111,7 +114,7 @@ static func _find_room_objective(
 		if ft.is_finite() and _in_room(ft, room_rect, is_dng):
 			var fd: float = wp.distance_to(ft)
 			if fd >= 16.0:
-				best_pos = ft; best_kind = "pip_feature"; best_score = fd + 40.0
+				cands.append({"pos": ft, "kind": "pip_feature", "score": fd + 40.0, "item": null, "pull_in": 0.0})
 
 	# Check world interactables (prioritise core room puzzles & ready beacons over side blooms)
 	for it_v: Variant in wick.world_get_interactables(world_ctx):
@@ -143,13 +146,9 @@ static func _find_room_objective(
 		elif k == "chest" and not _bool_prop(item, "opened"):
 			tier_pen = 55.0
 		if tier_pen >= 0.0:
-			var sc: float = tier_pen + dist
-			if sc < best_score:
-				best_score = sc; best_pos = ip; best_kind = k
+			cands.append({"pos": ip, "kind": k, "score": tier_pen + dist, "item": item, "pull_in": 0.0})
 
-	if best_pos.is_finite():
-		return {"pos": best_pos, "kind": best_kind, "priority": 1}
-	return {}
+	return _select_visible_or_routed(world_ctx, wp, cands, room_rect, is_dng, 1)
 
 
 static func _find_progression_exit(world_ctx: Node, wp: Vector2, room_rect: Rect2, is_dng: bool) -> Dictionary:
@@ -161,10 +160,9 @@ static func _find_progression_exit(world_ctx: Node, wp: Vector2, room_rect: Rect
 	if not (exits_v is Array):
 		return {}
 	var cur_isl: int = int(world_ctx.get("current_island_id")) if world_ctx.get("current_island_id") is int else (Lx.state.island_id if Lx.state != null else 1)
-	var best_pos: Vector2 = Vector2.INF
-	var best_score: float = INF
 	var layers: Variant = world_ctx.get("_layers")
 	var rscript: Variant = world_ctx.get("room_script")
+	var cands: Array[Dictionary] = []
 	for ex_v: Variant in (exits_v as Array):
 		if not (ex_v is Dictionary):
 			continue
@@ -202,20 +200,14 @@ static func _find_progression_exit(world_ctx: Node, wp: Vector2, room_rect: Rect
 			bonus -= 90.0
 		if to_isl > cur_isl:
 			bonus -= 60.0
-		var sc: float = d + bonus
-		if sc < best_score:
-			best_score = sc; best_pos = ep
-	if best_pos.is_finite():
-		return {"pos": best_pos, "kind": "exit", "priority": 2}
-	return {}
+		cands.append({"pos": ep, "kind": "exit", "score": d + bonus, "item": null, "pull_in": 8.0})
+	return _select_visible_or_routed(world_ctx, wp, cands, room_rect, is_dng, 2)
 
 
 static func _find_secret_target(
 	wick: LxWick, world_ctx: Node, wp: Vector2, room_rect: Rect2, is_dng: bool, max_d: float
 ) -> Dictionary:
-	var best_pos: Vector2 = Vector2.INF
-	var best_kind: String = ""
-	var best_d: float = max_d
+	var cands: Array[Dictionary] = []
 	for it_v: Variant in wick.world_get_interactables(world_ctx):
 		if not _is_interactable_valid_target(it_v, world_ctx):
 			continue
@@ -229,11 +221,129 @@ static func _find_secret_target(
 			or (k == "phantom_platform" and not _bool_prop(item, "revealed") and Lx.state != null and Lx.state.has_move("lens"))
 		if ok:
 			var d: float = wp.distance_to(ip)
-			if d >= 14.0 and d < best_d:
-				best_d = d; best_pos = ip; best_kind = k
-	if best_pos.is_finite():
-		return {"pos": best_pos, "kind": best_kind, "priority": 3}
+			if d >= 14.0 and d < max_d:
+				cands.append({"pos": ip, "kind": k, "score": d, "item": item, "pull_in": 10.0 if k == "cracked_wall" else 0.0})
+	return _select_visible_or_routed(world_ctx, wp, cands, room_rect, is_dng, 3)
+
+
+static func _select_visible_or_routed(
+	world_ctx: Node, wp: Vector2, cands: Array[Dictionary], room_rect: Rect2, is_dng: bool, priority: int
+) -> Dictionary:
+	if cands.is_empty():
+		return {}
+	var best_vis: Dictionary = {}
+	var best_vis_sc: float = INF
+	for c: Dictionary in cands:
+		var sc: float = float(c["score"])
+		if sc >= best_vis_sc:
+			continue
+		var cp: Vector2 = c["pos"] as Vector2
+		var it: Object = c["item"] as Object if (c["item"] is Object) else null
+		if _has_clear_view(world_ctx, wp, cp, it, float(c["pull_in"])):
+			best_vis_sc = sc
+			best_vis = c
+	if not best_vis.is_empty():
+		var vp: Vector2 = best_vis["pos"] as Vector2
+		return {"pos": vp, "final_pos": vp, "kind": str(best_vis["kind"]), "priority": priority, "routed": false}
+	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) < float(b["score"]))
+	var tries: int = mini(4, cands.size())
+	for i: int in range(tries):
+		var c: Dictionary = cands[i]
+		var cp: Vector2 = c["pos"] as Vector2
+		var it: Object = c["item"] as Object if (c["item"] is Object) else null
+		var wpt: Vector2 = _route_waypoint(world_ctx, wp, cp, room_rect, is_dng, it)
+		if wpt.is_finite():
+			return {"pos": wpt, "final_pos": cp, "kind": str(c["kind"]), "priority": priority, "routed": true}
 	return {}
+
+
+static func _has_clear_view(
+	world_ctx: Node, a: Vector2, b: Vector2, skip_item: Object = null, pull_in: float = 0.0
+) -> bool:
+	var dist: float = a.distance_to(b)
+	if dist <= 8.0 or world_ctx == null or not is_instance_valid(world_ctx):
+		return true
+	var b_end: Vector2 = b
+	if pull_in > 0.0 and dist > pull_in + 4.0:
+		b_end = b + ((a - b) / dist) * pull_in
+	if world_ctx is LxRegionLoader:
+		var reg: LxRegionLoader = world_ctx as LxRegionLoader
+		if reg.width <= 0 or reg.height <= 0 or reg.tile_size <= 0:
+			return true
+		var sk: LxInteractable = skip_item as LxInteractable if (skip_item is LxInteractable) else null
+		return LxRegionArena.clear_view_world(reg, a, b_end, sk)
+	if world_ctx.has_method("clear_view"):
+		return bool(world_ctx.call("clear_view", a, b_end))
+	return true
+
+
+static func _route_waypoint(
+	world_ctx: Node, wp: Vector2, goal: Vector2, room_rect: Rect2, is_dng: bool, skip_item: Object = null
+) -> Vector2:
+	if not (world_ctx is LxRegionLoader):
+		return Vector2.INF
+	var reg: LxRegionLoader = world_ctx as LxRegionLoader
+	if reg.width <= 0 or reg.height <= 0 or reg.tile_size <= 0:
+		return Vector2.INF
+	var ts: float = float(reg.tile_size)
+	var start_t := Vector2i(clampi(int(floorf(wp.x / ts)), 0, reg.width - 1), clampi(int(floorf(wp.y / ts)), 0, reg.height - 1))
+	var goal_t := Vector2i(clampi(int(floorf(goal.x / ts)), 0, reg.width - 1), clampi(int(floorf(goal.y / ts)), 0, reg.height - 1))
+	if start_t == goal_t:
+		return Vector2.INF
+	var search_r: Rect2 = room_rect.grow(16.0) if (is_dng and room_rect.has_area()) else Rect2(wp, Vector2.ZERO).expand(goal).grow(96.0)
+	var min_x: int = clampi(int(floorf(search_r.position.x / ts)), 0, reg.width - 1)
+	var max_x: int = clampi(int(floorf(search_r.end.x / ts)), 0, reg.width - 1)
+	var min_y: int = clampi(int(floorf(search_r.position.y / ts)), 0, reg.height - 1)
+	var max_y: int = clampi(int(floorf(search_r.end.y / ts)), 0, reg.height - 1)
+	var blockers: Array[Rect2] = []
+	for it: LxInteractable in reg.get_interactables():
+		if it != null and it != skip_item and it.blocks_sight() and it.is_solid():
+			var sr: Rect2 = it.get_solid_rect()
+			if sr.has_area() and sr.intersects(search_r):
+				blockers.append(sr)
+	var queue: Array[Vector2i] = [start_t]
+	var parent: Dictionary = {start_t: start_t}
+	var head: int = 0
+	var found_t := Vector2i(-1, -1)
+	while head < queue.size() and head < BFS_MAX_POPS:
+		var cur: Vector2i = queue[head]
+		head += 1
+		if absi(cur.x - goal_t.x) + absi(cur.y - goal_t.y) <= 1:
+			found_t = cur
+			break
+		for d: Vector2i in CARDINAL_DIRS:
+			var nb: Vector2i = cur + d
+			if nb.x < min_x or nb.x > max_x or nb.y < min_y or nb.y > max_y or parent.has(nb):
+				continue
+			var tt: String = reg.grid[nb.y][nb.x]
+			if LxMapFormat.is_solid_tile(tt, false, false):
+				if nb != goal_t or LxMapFormat.blocks_sight_tile(tt):
+					continue
+			var nbc := Vector2((float(nb.x) + 0.5) * ts, (float(nb.y) + 0.5) * ts)
+			var blocked: bool = false
+			if nb != goal_t:
+				for br: Rect2 in blockers:
+					if br.has_point(nbc):
+						blocked = true
+						break
+			if blocked:
+				continue
+			parent[nb] = cur
+			queue.append(nb)
+	if found_t.x < 0:
+		return Vector2.INF
+	var path: Array[Vector2i] = []
+	var walk_t: Vector2i = found_t
+	while walk_t != start_t and path.size() <= BFS_MAX_POPS:
+		path.append(walk_t)
+		walk_t = parent[walk_t] as Vector2i
+	path.reverse()
+	for i: int in range(path.size() - 1, -1, -1):
+		var pt: Vector2i = path[i]
+		var wpt := Vector2((float(pt.x) + 0.5) * ts, (float(pt.y) + 0.5) * ts)
+		if wp.distance_to(wpt) >= 12.0 and _has_clear_view(reg, wp, wpt, null, 0.0):
+			return wpt
+	return Vector2.INF
 
 
 static func _is_interactable_valid_target(it_v: Variant, world_ctx: Node) -> bool:

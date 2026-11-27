@@ -43,8 +43,8 @@ const PERCH_SPECS: Dictionary = {
 const BLOOMS_BY_ISLAND: Dictionary = {
 	1: [
 		{"id": "bloom_1_plaza", "pos": Vector2(616.0, 344.0)},
-		{"id": "bloom_1_obs", "pos": Vector2(216.0, 504.0)},
-		{"id": "bloom_1_river", "pos": Vector2(1016.0, 344.0)},
+		{"id": "bloom_1_obs", "pos": Vector2(216.0, 472.0)},
+		{"id": "bloom_1_river", "pos": Vector2(984.0, 312.0)},
 	],
 	2: [
 		{"id": "bloom_2_harbor", "pos": Vector2(168.0, 360.0)},
@@ -84,14 +84,14 @@ const BLOOMS_BY_ISLAND: Dictionary = {
 }
 
 const RELAYS_BY_ISLAND: Dictionary = {
-	1: {"id": "relay_1_glasshouse", "island": 1, "bells": [Vector2(632.0, 584.0), Vector2(712.0, 584.0), Vector2(672.0, 648.0)], "cache_pos": Vector2(672.0, 616.0)},
-	2: {"id": "relay_2_lighthouse", "island": 2, "bells": [Vector2(968.0, 232.0), Vector2(1048.0, 232.0), Vector2(1064.0, 152.0)], "cache_pos": Vector2(1016.0, 200.0)},
-	3: {"id": "relay_3_briar", "island": 3, "bells": [Vector2(440.0, 616.0), Vector2(536.0, 600.0), Vector2(520.0, 680.0)], "cache_pos": Vector2(496.0, 632.0)},
-	4: {"id": "relay_4_glass", "island": 4, "bells": [Vector2(520.0, 616.0), Vector2(600.0, 632.0), Vector2(600.0, 728.0)], "cache_pos": Vector2(568.0, 672.0)},
-	5: {"id": "relay_5_orrery", "island": 5, "bells": [Vector2(520.0, 600.0), Vector2(584.0, 552.0), Vector2(536.0, 488.0)], "cache_pos": Vector2(552.0, 544.0)},
-	6: {"id": "relay_6_cinder", "island": 6, "bells": [Vector2(808.0, 376.0), Vector2(872.0, 424.0), Vector2(952.0, 408.0)], "cache_pos": Vector2(880.0, 392.0)},
-	7: {"id": "relay_7_court", "island": 7, "bells": [Vector2(1032.0, 376.0), Vector2(1128.0, 424.0), Vector2(1128.0, 504.0)], "cache_pos": Vector2(1088.0, 440.0)},
-	8: {"id": "relay_8_mire", "island": 8, "bells": [Vector2(392.0, 632.0), Vector2(424.0, 552.0), Vector2(504.0, 552.0)], "cache_pos": Vector2(448.0, 592.0)},
+	1: {"id": "relay_1_glasshouse", "island": 1, "bells": [Vector2(632.0, 584.0), Vector2(712.0, 584.0), Vector2(680.0, 536.0)], "cache_pos": Vector2(680.0, 568.0)},
+	2: {"id": "relay_2_lighthouse", "island": 2, "bells": [Vector2(968.0, 232.0), Vector2(1048.0, 232.0), Vector2(1040.0, 184.0)], "cache_pos": Vector2(1000.0, 216.0)},
+	3: {"id": "relay_3_briar", "island": 3, "bells": [Vector2(440.0, 600.0), Vector2(536.0, 600.0), Vector2(520.0, 680.0)], "cache_pos": Vector2(496.0, 632.0)},
+	4: {"id": "relay_4_glass", "island": 4, "bells": [Vector2(520.0, 680.0), Vector2(600.0, 680.0), Vector2(600.0, 728.0)], "cache_pos": Vector2(568.0, 696.0)},
+	5: {"id": "relay_5_orrery", "island": 5, "bells": [Vector2(520.0, 600.0), Vector2(584.0, 552.0), Vector2(520.0, 504.0)], "cache_pos": Vector2(568.0, 520.0)},
+	6: {"id": "relay_6_cinder", "island": 6, "bells": [Vector2(808.0, 376.0), Vector2(872.0, 424.0), Vector2(920.0, 408.0)], "cache_pos": Vector2(880.0, 376.0)},
+	7: {"id": "relay_7_court", "island": 7, "bells": [Vector2(1032.0, 376.0), Vector2(1128.0, 424.0), Vector2(1128.0, 504.0)], "cache_pos": Vector2(1112.0, 456.0)},
+	8: {"id": "relay_8_mire", "island": 8, "bells": [Vector2(440.0, 616.0), Vector2(424.0, 552.0), Vector2(456.0, 536.0)], "cache_pos": Vector2(408.0, 568.0)},
 }
 
 var current_island_id: int = -1

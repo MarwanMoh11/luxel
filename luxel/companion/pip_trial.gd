@@ -18,7 +18,7 @@ const BELL_BASE_PTS: int = 150
 const SPAWN_SPOTS: Array[Vector2] = [
 	Vector2(200.0, 152.0), Vector2(296.0, 152.0), Vector2(296.0, 168.0), Vector2(200.0, 184.0),
 	Vector2(264.0, 184.0), Vector2(296.0, 120.0), Vector2(200.0, 120.0), Vector2(184.0, 232.0),
-	Vector2(312.0, 232.0), Vector2(152.0, 184.0), Vector2(328.0, 200.0), Vector2(248.0, 216.0),
+	Vector2(280.0, 248.0), Vector2(152.0, 184.0), Vector2(328.0, 200.0), Vector2(248.0, 216.0),
 ]
 
 var trial_running: bool = false
