@@ -349,15 +349,17 @@ func sync_from_state() -> void:
 
 
 func tick_runtime(dt: float) -> void:
-	if Lx.root != null and is_instance_valid(Lx.root) and Lx.root.get("flow") is int:
-		var fl: int = int(Lx.root.get("flow"))
-		if fl != _last_flow:
-			var prev_fl: int = _last_flow
-			_last_flow = fl
-			if fl == 0 and not _suspended_for_title:
-				restore_all("title", true)
-			elif prev_fl == 0 and _suspended_for_title:
-				_suspended_for_title = false; sync_from_state()
+	if Lx.root != null and is_instance_valid(Lx.root):
+		var flow_v: Variant = Lx.root.get("flow")
+		if flow_v is int:
+			var fl: int = flow_v
+			if fl != _last_flow:
+				var prev_fl: int = _last_flow
+				_last_flow = fl
+				if fl == 0 and not _suspended_for_title:
+					restore_all("title", true)
+				elif prev_fl == 0 and _suspended_for_title:
+					_suspended_for_title = false; sync_from_state()
 	if Lx.state != null and Lx.state.slot_id != _last_slot_id:
 		_last_slot_id = Lx.state.slot_id
 		restore_all("slot_switch", false); sync_from_state()

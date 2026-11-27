@@ -5,7 +5,8 @@ extends "res://luxel/editor/ed_core.gd"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().auto_accept_quit = false
+	if is_inside_tree():
+		get_tree().auto_accept_quit = false
 	main = (load("res://luxel/luxel.tscn") as PackedScene).instantiate() as LxMain
 	add_child(main)
 	world = World.new()
@@ -289,7 +290,8 @@ func _stop_play() -> void:
 	if room.island == isl and room.region == reg:
 		world.rebuild(room, at)
 		_refresh()
-		await get_tree().process_frame
+		if is_inside_tree():
+			await get_tree().process_frame
 		canvas.look_at_world(at)
 	else:
 		open_room(isl, reg, at)
@@ -429,7 +431,8 @@ func _notification(what: int) -> void:
 		if room != null and not playing:
 			save_now()
 			world.paint_before_quit()
-		get_tree().quit()
+		if is_inside_tree():
+			get_tree().quit()
 
 
 # ---- Keys ----

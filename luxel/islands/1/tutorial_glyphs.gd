@@ -308,29 +308,30 @@ static func draw_stage1_shoot(ci: CanvasItem, wpos: Vector2, w_target: Vector2, 
 
 
 static func draw_stage2_path(ci: CanvasItem, pts: Array[Vector2], next_pos: Vector2, show_head: bool, celebrate_t: float, w: float, clock: float, fred: bool) -> void:
+	var eff_fred: bool = fred or LxHudFx.flash_reduced()
 	var c_gold: Color = LxPalette.fade_step(w, "gold")
 	var c_cream: Color = LxPalette.fade_step(w, "cream")
 	var c_apr: Color = LxPalette.fade_step(w, "apricot")
 	if c_gold.a <= 0.0:
 		return
 	var count: int = 14 if celebrate_t > 0.0 else 8
-	var spd: float = (0.20 if fred else 0.36) if celebrate_t > 0.0 else (0.10 if fred else 0.18)
+	var spd: float = (0.20 if eff_fred else 0.36) if celebrate_t > 0.0 else (0.10 if eff_fred else 0.18)
 	for i: int in range(count):
 		var u: float = fmod(clock * spd + float(i) / float(count), 1.0)
-		var sway := Vector2.ZERO if fred else Vector2(cos(clock * 2.3 + float(i) * 2.1) * 2.0, sin(clock * 3.0 + float(i) * 1.7) * 3.0)
+		var sway := Vector2.ZERO if eff_fred else Vector2(cos(clock * 2.3 + float(i) * 2.1) * 2.0, sin(clock * 3.0 + float(i) * 1.7) * 3.0)
 		var fp: Vector2 = (sample_polyline(pts, u) + sway).round()
 		var bright: bool = (i % 3 == 0) or celebrate_t > 0.5
 		ci.draw_rect(Rect2(fp, Vector2(2.0, 1.0) if bright else Vector2.ONE), c_cream if bright else c_gold)
-		if not fred and bright:
+		if not eff_fred and bright:
 			ci.draw_rect(Rect2(fp + Vector2(2.0, 1.0), Vector2.ONE), c_apr)
 	if not show_head:
 		return
 	var head: Vector2 = (next_pos + Vector2(0.0, -14.0)).round()
-	var pu: float = 0.45 if fred else fmod(clock * 0.85, 1.0)
+	var pu: float = 0.45 if eff_fred else fmod(clock * 0.85, 1.0)
 	var lcol: Color = LxPalette.fade_step(w * (1.0 - pu * 0.7), "cream" if pu < 0.35 else "gold")
 	if lcol.a > 0.0:
 		ci.draw_arc(head, roundf(lerpf(5.0, 14.0, pu)), 0.0, TAU, 16, lcol, 1.0, false)
-	if fred or int(clock * 4.0) % 2 == 0:
+	if eff_fred or int(clock * 4.0) % 2 == 0:
 		ci.draw_rect(Rect2(head + Vector2(0.0, -6.0), Vector2.ONE), c_cream)
 
 

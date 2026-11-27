@@ -72,11 +72,18 @@ func freeze() -> void:
 	wick.velocity = Vector2.ZERO
 
 
+static func _prop_int(obj: Object, prop: StringName, fallback: int = 0) -> int:
+	if obj == null:
+		return fallback
+	var v: Variant = obj.get(prop)
+	return int(v) if (v is int or v is float) else fallback
+
+
 func rebuild(room: RefCounted, wick_pos: Vector2) -> void:
 	room.call("write_draft")
 	Lx.state.from_dict(_fresh_state.duplicate(true))
 	loader.discard_loaded()
-	loader.load_region_from_paths(Room.draft_map(), Room.draft_json(), main._director as LxAttackDirector, int(room.get("island")), str(room.get("region")))
+	loader.load_region_from_paths(Room.draft_map(), Room.draft_json(), main._director as LxAttackDirector, _prop_int(room, &"island", 1), str(room.get("region")))
 	fresh_ground()
 	place_wick(wick_pos)
 
@@ -159,9 +166,9 @@ func _index_sources() -> void:
 	## For each tile type, one painted example in this room to copy while the painter works.
 	var src: Dictionary = {"tex": ground_tex()}
 	if src["tex"] != null:
-		var ts: int = int(_old_room.get("ts"))
-		var w: int = int(_old_room.get("width"))
-		var h: int = int(_old_room.get("height"))
+		var ts: int = _prop_int(_old_room, &"ts", 16)
+		var w: int = _prop_int(_old_room, &"width", 0)
+		var h: int = _prop_int(_old_room, &"height", 0)
 		for y: int in range(h):
 			for x: int in range(w):
 				var t: String = _old_room.call("tile", x, y)
@@ -185,9 +192,9 @@ func _draw_patch() -> void:
 	if _shown == null or _old_room == null or main.is_physics_processing():
 		return
 	var src: Dictionary = loader.get_meta("ed_tile_src", {}) as Dictionary
-	var ts: int = int(_shown.get("ts"))
-	for y: int in range(int(_shown.get("height"))):
-		for x: int in range(int(_shown.get("width"))):
+	var ts: int = _prop_int(_shown, &"ts", 16)
+	for y: int in range(_prop_int(_shown, &"height", 0)):
+		for x: int in range(_prop_int(_shown, &"width", 0)):
 			var t: String = _shown.call("tile", x, y)
 			if t == str(_old_room.call("tile", x, y)):
 				continue
@@ -284,7 +291,7 @@ func go_live(room: RefCounted, at: Vector2) -> void:
 	main.set_physics_process(true)
 	main.set_process_unhandled_input(true)
 	main.flow = LxMain.Flow.PLAY
-	main.load_island_region(int(room.get("island")), str(room.get("region")), at)
+	main.load_island_region(_prop_int(room, &"island", 1), str(room.get("region")), at)
 	main._sync_ui_flow()
 	Lx.audio.set_paused(false)
 	patch.queue_redraw()

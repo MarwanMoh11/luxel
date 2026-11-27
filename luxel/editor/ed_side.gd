@@ -32,8 +32,10 @@ func refresh() -> void:
 	_showing = now
 	_fill_card()
 	_keep = keep
-	if not get_tree().process_frame.is_connected(_rescroll):
-		get_tree().process_frame.connect(_rescroll, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+	if is_inside_tree():
+		var st: SceneTree = get_tree()
+		if st != null and not st.process_frame.is_connected(_rescroll):
+			st.process_frame.connect(_rescroll, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 
 
 func _rescroll() -> void:

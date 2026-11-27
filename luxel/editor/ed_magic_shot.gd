@@ -43,8 +43,17 @@ func _one(world: Rect2, zoom: float, box: Rect2, things: Array, every: int, path
 	v.add_child(layer)
 	add_child(v)
 	cam.make_current()
+	if not is_inside_tree():
+		v.queue_free()
+		return
 	await get_tree().process_frame
+	if not is_inside_tree():
+		v.queue_free()
+		return
 	await get_tree().process_frame
+	if not is_inside_tree():
+		v.queue_free()
+		return
 	await RenderingServer.frame_post_draw
 	var img: Image = v.get_texture().get_image()
 	if img != null:
@@ -70,7 +79,7 @@ class Marks extends Node2D:
 		draw_string(f, p + Vector2(-w * 0.5, size_px * 0.5 - 1.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, fg)
 
 	func _draw() -> void:
-		var line := Color(1, 1, 1, 0.16 if every == 1 else 0.0)
+		var line: Color = Style.col("cream", 0.16 if every == 1 else 0.0)
 		var x0: int = maxi(0, floori(world.position.x / ts))
 		var y0: int = maxi(0, floori(world.position.y / ts))
 		var x1: int = mini(int(room.x / ts), ceili(world.end.x / ts))
@@ -79,14 +88,14 @@ class Marks extends Node2D:
 			draw_line(_s(Vector2(x * ts, y0 * ts)), _s(Vector2(x * ts, y1 * ts)), line, 1.0)
 		for y: int in range(y0, y1 + 1):
 			draw_line(_s(Vector2(x0 * ts, y * ts)), _s(Vector2(x1 * ts, y * ts)), line, 1.0)
-		draw_rect(Rect2(_s(box.position), box.size * zoom), Color("ffd98c"), false, 3.0)
+		draw_rect(Rect2(_s(box.position), box.size * zoom), Style.col("gold"), false, 3.0)
 		for t: Dictionary in things:
 			if int(t["mark"]) > 0:
 				var r: Rect2 = t["rect"] as Rect2
-				_num(_s(Vector2(r.position.x, r.position.y)) + Vector2(6, 4), str(t["mark"]), Color("a0466a"), Color.WHITE)
+				_num(_s(Vector2(r.position.x, r.position.y)) + Vector2(6, 4), str(t["mark"]), Style.col("wine"), Style.col("cream"))
 		for x: int in range(x0, x1):
 			if x % every == 0:
-				_num(Vector2(_s(Vector2(x * ts + ts * 0.5, 0)).x, 10.0), str(x), Color("0d0b1e"), Color("ffd98c"), 12)
+				_num(Vector2(_s(Vector2(x * ts + ts * 0.5, 0)).x, 10.0), str(x), Style.col("void"), Style.col("gold"), 12)
 		for y: int in range(y0, y1):
 			if y % every == 0:
-				_num(Vector2(12.0, _s(Vector2(0, y * ts + ts * 0.5)).y), str(y), Color("0d0b1e"), Color("ffd98c"), 12)
+				_num(Vector2(12.0, _s(Vector2(0, y * ts + ts * 0.5)).y), str(y), Style.col("void"), Style.col("gold"), 12)

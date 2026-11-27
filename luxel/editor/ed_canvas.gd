@@ -346,7 +346,7 @@ func _draw() -> void:
 	_draw_magic()
 	for p: Dictionary in _pop:
 		var k: float = float(p["t"]) / 0.35
-		draw_arc(w2s(p["pos"] as Vector2), (6.0 + 16.0 * k) * zoom * 0.5, 0, TAU, 24, Style.col(str(p["col"]), 1.0 - k), 3.0 * (1.0 - k) + 0.5)
+		draw_arc(w2s(p["pos"] as Vector2), (6.0 + 16.0 * k) * zoom * 0.5, 0, TAU, 24, Style.col(str(p["col"]), 1.0 - k), maxf(1.0, roundf(3.0 * (1.0 - k))))
 
 
 func _draw_grid(px: Vector2) -> void:
@@ -360,7 +360,7 @@ func _draw_grid(px: Vector2) -> void:
 		draw_line(b, b + Vector2(px.x * zoom, 0), c, 1.0)
 
 
-func _tag(p: Vector2, text: String, bg: Color, fg: Color = Color("fff4dc"), center: bool = true) -> void:
+func _tag(p: Vector2, text: String, bg: Color, fg: Color = Style.col("cream"), center: bool = true) -> void:
 	var f: Font = get_theme_default_font()
 	var w: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	var r := Rect2(p + Vector2(-w * 0.5 - 6.0 if center else 0.0, -10.0), Vector2(w + 12.0, 20.0))
@@ -403,7 +403,7 @@ func _wire(a: Vector2, b: Vector2, c: Color) -> void:
 		var t: float = i / 16.0
 		pts.append(a.lerp(mid, t).lerp(mid.lerp(b, t), t))
 	draw_polyline(pts, Style.col("void", 0.7), 5.0)
-	draw_polyline(pts, c, 2.5)
+	draw_polyline(pts, c, 2.0)
 	for k: int in range(3):
 		var tt: float = fposmod(_t * 0.5 + k / 3.0, 1.0)
 		var q: Vector2 = a.lerp(mid, tt).lerp(mid.lerp(b, tt), tt)
@@ -426,7 +426,7 @@ func _draw_selection() -> void:
 		var r: Rect2 = r2s(rect_of(s)).grow(3.0)
 		if _press == "move":
 			r.position += _drag_d * zoom
-		draw_rect(r, Style.col("gold"), false, 2.5)
+		draw_rect(r, Style.col("gold"), false, 2.0)
 		var pr: Vector2 = Vector2(5, 5)
 		for c: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
 			draw_rect(Rect2(c - pr * 0.5, pr), Style.col("cream"))
@@ -445,7 +445,7 @@ func _draw_vision() -> void:
 		var b: Vector2 = w2s(path[i] as Vector2)
 		if a.distance_to(b) > 2.0:
 			draw_dashed_line(a, b, Style.col("void", 0.6), 5.0, 9.0)
-			draw_dashed_line(a, b, Style.col("sky", 0.9), 2.5, 9.0)
+			draw_dashed_line(a, b, Style.col("sky", 0.9), 2.0, 9.0)
 	if not path.is_empty():
 		draw_circle(w2s(path[0] as Vector2), 6.0, Style.col("sky"))
 	var f: Font = get_theme_default_font()
@@ -455,7 +455,7 @@ func _draw_vision() -> void:
 		var at: Vector2 = w2s(s["pos"] as Vector2)
 		var from: Vector2 = w2s(s["from"] as Vector2)
 		if from.distance_to(at) > 14.0 and not str(s["text"]).begins_with("Beat"):
-			draw_line(from, at, Style.col("ice", 0.45), 1.5)
+			draw_line(from, at, Style.col("ice", 0.45), 2.0)
 		var slot := Vector2i((at / 22.0).round())
 		var k: int = int(used.get(slot, 0))
 		used[slot] = k + 1
@@ -490,7 +490,7 @@ func _draw_magic() -> void:
 				var p: Vector2 = box.position + Vector2(fposmod(float(i) * 0.618034 + k * 0.1, 1.0) * box.size.x, (1.0 - k) * box.size.y)
 				_spark(p, 5.0 * sin(k * PI), Style.col("gold" if i % 2 == 0 else "rose", sin(k * PI)))
 		ed.magic.S.SHOW:
-			draw_rect(box, Color(rose, 0.35), false, 1.5)
+			draw_rect(box, Color(rose, 0.35), false, 2.0)
 			var a: float = 0.45 + 0.35 * sin(_t * 5.0)
 			for r: Rect2 in ed.magic.changed:
 				draw_rect(r2s(r).grow(2.0), Color(rose, a), false, 2.0)
@@ -500,7 +500,7 @@ func _magic_frame(r: Rect2, fill: float) -> void:
 	draw_rect(r, Style.col("rose", fill))
 	var c: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 	for i: int in range(4):
-		draw_dashed_line(c[i], c[(i + 1) % 4], Style.col("rose"), 2.5, 8.0)
+		draw_dashed_line(c[i], c[(i + 1) % 4], Style.col("rose"), 2.0, 8.0)
 	_spark(r.position, 7.0, Style.col("gold"))
 	_spark(r.end, 7.0, Style.col("gold"))
 
@@ -568,12 +568,12 @@ func _draw_tool() -> void:
 		ed.Tool.WIRE:
 			var r: Dictionary = _pick_wireable()
 			if not r.is_empty():
-				draw_rect(r2s(rect_of(r)).grow(3.0), Style.col("lime"), false, 2.5)
+				draw_rect(r2s(rect_of(r)).grow(3.0), Style.col("lime"), false, 2.0)
 		ed.Tool.HAND:
 			if _press == "band":
 				var br: Rect2 = r2s(Rect2(_press_w, Vector2.ZERO).expand(mouse_w))
 				draw_rect(br, Style.col("sky", 0.18))
-				draw_rect(br, Style.col("sky"), false, 1.5)
+				draw_rect(br, Style.col("sky"), false, 2.0)
 
 
 func _draw_tile_ghost() -> void:
@@ -590,4 +590,4 @@ func _draw_tile_ghost() -> void:
 		var r: Rect2 = r2s(Rect2(Vector2(c) * ts, Vector2(ts, ts)))
 		if not th.is_empty():
 			draw_texture_rect(th["tex"] as Texture2D, r, false, Color(1, 1, 1, 0.55))
-		draw_rect(r, Style.col("gold"), false, 1.5)
+		draw_rect(r, Style.col("gold"), false, 2.0)

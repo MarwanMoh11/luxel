@@ -477,6 +477,19 @@
         "op": "shoot",
         "from": [
           168,
+          120
+        ],
+        "target": "valve_r8_pedal",
+        "if_var": "dungeon:galleon.list==starboard"
+      },
+      {
+        "op": "wait",
+        "secs": 1.4
+      },
+      {
+        "op": "shoot",
+        "from": [
+          168,
           88
         ],
         "target": "keg_r8_1"

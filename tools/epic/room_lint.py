@@ -97,6 +97,9 @@ WATER_OR_FLOATING_PROPS: Set[str] = {
     "floating_cathedral_shard", "floating_prism_totem", "tide_mirror_basin",
     "hanging_spore_lantern", "hanging_pendulum", "hanging_chimes",
     "belfry_bell_hanging", "foundry_hook_crane",
+    # Water-native harbor/reflection landmarks (mirrors visual_coherence_audit.WATER_SURFACE_PROPS)
+    "barnacle_piling", "fishing_sloop", "moored_skiff", "reflection_ripple_ring",
+    "flooded_statue", "shipwreck_ribs", "reflecting_star_basin",
 }
 
 GLOW_PROP_RADII: Dict[str, float] = {

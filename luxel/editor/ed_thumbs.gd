@@ -83,6 +83,12 @@ func _shoot(e: Dictionary) -> void:
 		node.position = ORIGIN
 		node.visible = true
 		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		if not is_inside_tree():
+			if is_instance_valid(node):
+				_view.remove_child(node)
+				node.queue_free()
+			_busy = false
+			return
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
