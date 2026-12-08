@@ -52,6 +52,69 @@
       "bpm": 120,
       "loop": true,
       "status": "generated"
+    },
+    "keeper_dread": {
+      "file": "keeper_dread.ogg",
+      "mode": "D harmonic minor, wrong (b2 Eb, C#-D cluster)",
+      "bpm": 144,
+      "loop": true,
+      "status": "generated",
+      "role": "curfew_keeper fight, phase 1",
+      "generator": "docs/fullgame/swarm/tools/audio/keeper_dread.py"
+    },
+    "keeper_dread_p2": {
+      "file": "keeper_dread_p2.ogg",
+      "mode": "D harmonic minor, wrong (b2 Eb, C#-D cluster)",
+      "bpm": 144,
+      "loop": true,
+      "status": "generated",
+      "role": "curfew_keeper phase 2, sample-aligned with keeper_dread",
+      "generator": "docs/fullgame/swarm/tools/audio/keeper_dread.py"
+    },
+    "keeper_dread_l0": {
+      "file": "keeper_dread_l0.ogg",
+      "mode": "D harmonic minor, wrong (b2 Eb, C#-D cluster)",
+      "bpm": 144,
+      "loop": true,
+      "status": "generated",
+      "role": "curfew_keeper build step 0 (his first quarter), sample-aligned (D7 BOSSMUSIC)",
+      "generator": "docs/fullgame/swarm/tools/audio/keeper_dread.py"
+    },
+    "keeper_dread_p3": {
+      "file": "keeper_dread_p3.ogg",
+      "mode": "D harmonic minor, wrong (b2 Eb, C#-D cluster)",
+      "bpm": 144,
+      "loop": true,
+      "status": "generated",
+      "role": "curfew_keeper build step 3 (his last fifth), sample-aligned (D7 BOSSMUSIC)",
+      "generator": "docs/fullgame/swarm/tools/audio/keeper_dread.py"
+    },
+    "valet_wind_1": {
+      "file": "valet_wind_1.ogg",
+      "mode": "D harmonic minor",
+      "bpm": 144,
+      "loop": true,
+      "status": "generated",
+      "role": "clockwork_valet build step 1, wound up (phase 1); played for isl1_boss_minor in 1:manor_r5 (D7 BOSSMUSIC)",
+      "generator": "docs/fullgame/swarm/tools/audio/valet_wind.py"
+    },
+    "valet_wind_2": {
+      "file": "valet_wind_2.ogg",
+      "mode": "D harmonic minor",
+      "bpm": 144,
+      "loop": true,
+      "status": "generated",
+      "role": "clockwork_valet build step 2, the dial (phase 2); played for isl1_boss_minor in 1:manor_r5 (D7 BOSSMUSIC)",
+      "generator": "docs/fullgame/swarm/tools/audio/valet_wind.py"
+    },
+    "valet_wind_3": {
+      "file": "valet_wind_3.ogg",
+      "mode": "D harmonic minor",
+      "bpm": 144,
+      "loop": true,
+      "status": "generated",
+      "role": "clockwork_valet build step 3, midnight (phase 3); played for isl1_boss_minor in 1:manor_r5 (D7 BOSSMUSIC)",
+      "generator": "docs/fullgame/swarm/tools/audio/valet_wind.py"
     }
   },
   "islands": [
@@ -223,44 +286,44 @@
     },
     {
       "file": "island1_explore.ogg",
-      "samples": 1176000,
-      "dur_s": 26.6667,
+      "samples": 2352000,
+      "dur_s": 53.3333,
       "is_loop": true,
-      "lufs": -16.01,
+      "lufs": -16.04,
       "target_lufs": -16.0,
-      "peak_db": -3.86,
-      "true_peak_db": -3.86,
-      "seam_delta": 0.000753,
+      "peak_db": -3.56,
+      "true_peak_db": -3.56,
+      "seam_delta": 0.00022,
       "dc": 1.6e-05,
-      "bytes": 224320,
+      "bytes": 353536,
       "preview_m4a": "docs/fullgame/swarm/listen/M0/island1_explore.m4a"
     },
     {
       "file": "island1_combat.ogg",
-      "samples": 1176000,
-      "dur_s": 26.6667,
+      "samples": 2352000,
+      "dur_s": 53.3333,
       "is_loop": true,
-      "lufs": -16.01,
+      "lufs": -16.04,
       "target_lufs": -16.0,
-      "peak_db": -4.16,
-      "true_peak_db": -4.15,
-      "seam_delta": 0.000286,
+      "peak_db": -2.71,
+      "true_peak_db": -2.71,
+      "seam_delta": 0.000734,
       "dc": 5.3e-05,
-      "bytes": 455403,
+      "bytes": 640025,
       "preview_m4a": "docs/fullgame/swarm/listen/M0/island1_combat.m4a"
     },
     {
       "file": "island1_dungeon.ogg",
-      "samples": 1176000,
-      "dur_s": 26.6667,
+      "samples": 2352000,
+      "dur_s": 53.3333,
       "is_loop": true,
       "lufs": -16.01,
       "target_lufs": -16.0,
-      "peak_db": -5.3,
-      "true_peak_db": -5.3,
-      "seam_delta": 0.000468,
+      "peak_db": -3.74,
+      "true_peak_db": -3.74,
+      "seam_delta": 0.000396,
       "dc": 2.2e-05,
-      "bytes": 401030,
+      "bytes": 408755,
       "preview_m4a": null
     },
     {
@@ -851,5 +914,70 @@
       "bytes": 282247,
       "preview_m4a": "docs/fullgame/swarm/listen/M9/credits.m4a"
     }
-  ]
+  ],
+  "keeper_verified_metrics": [
+    {
+      "file": "keeper_dread.ogg",
+      "target_lufs": -16.4,
+      "samples": 1176000,
+      "dur_s": 26.6667,
+      "lufs": -16.36,
+      "true_peak_db": -2.15,
+      "peak_db": -2.16,
+      "seam_delta": 0.000599,
+      "crest_db": 15.92,
+      "dc": 4.4e-05,
+      "rotation_samples": 436350
+    },
+    {
+      "file": "keeper_dread_p2.ogg",
+      "target_lufs": -15.3,
+      "samples": 1176000,
+      "dur_s": 26.6667,
+      "lufs": -15.27,
+      "true_peak_db": -4.74,
+      "peak_db": -4.77,
+      "seam_delta": 0.000848,
+      "crest_db": 12.58,
+      "dc": 0.000148,
+      "rotation_samples": 436350
+    }
+  ],
+  "bell_isle_ambient_bed": {
+    "owner": "N3 2026-12-04 (luxel/world/ambient/ambient_sounds.gd)",
+    "explore_music_db": -4.0,
+    "music_rests": "after 75-110 s of exploring music it fades out over 8 s and rests 35-60 s (the room bed carries the quiet); a foe within 150 px of Wick, the overworld combat layer or any boss/Keeper cue brings it back in 1.5 s; volume only, no restarts",
+    "ambience_lift_db": {
+      "outdoor": 3.0,
+      "indoor": 4.0
+    },
+    "room_beds": "LxAudioMix.ROOM_BEDS (foundry, gardens, kitchen, study, vault, cellar); other rooms keep their JSON ambience",
+    "one_shots": [
+      "n3_far_bell",
+      "n3_owl_1",
+      "n3_owl_2",
+      "n3_wind_gust_1",
+      "n3_wind_gust_2",
+      "n3_creak_1",
+      "n3_creak_2",
+      "n3_creak_3",
+      "n3_drip_1",
+      "n3_drip_2"
+    ],
+    "one_shot_gap_s": {
+      "outdoor": [
+        20,
+        45
+      ],
+      "house": [
+        18,
+        40
+      ],
+      "cellar": [
+        10,
+        25
+      ]
+    },
+    "generator": "docs/fullgame/compete/work/d4c_n3/n3_render.py"
+  }
 }

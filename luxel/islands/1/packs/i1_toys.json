@@ -5,7 +5,9 @@
     "tone_coffin": "res://luxel/islands/1/toys/tone_coffin.gd",
     "lying_portrait": "res://luxel/islands/1/toys/lying_portrait.gd",
     "falling_bell_platform": "res://luxel/islands/1/toys/falling_bell_platform.gd",
-    "clock_hand": "res://luxel/islands/1/toys/clock_hand.gd"
+    "clock_hand": "res://luxel/islands/1/toys/clock_hand.gd",
+    "drape": "res://luxel/islands/1/toys/choir_drape.gd",
+    "choir_fork_voice": "res://luxel/islands/1/toys/choir_fork_voice.gd"
   },
   "state_vars": {
     "bell_hour": {
@@ -61,6 +63,56 @@
       "id": "cuckoo_pop",
       "pitch": 1.0,
       "db": 0.0
+    },
+    "choir_fork_hum": {
+      "id": "e5_recall_hum",
+      "pitch": 1.5,
+      "db": -7.0
+    },
+    "choir_fork_pulse_1": {
+      "id": "e4_step_note",
+      "pitch": 2.0,
+      "db": -10.0
+    },
+    "choir_fork_pulse_2": {
+      "id": "e4_step_note",
+      "pitch": 2.12,
+      "db": -10.0
+    },
+    "choir_fork_pulse_3": {
+      "id": "e4_step_note",
+      "pitch": 2.24,
+      "db": -10.0
+    },
+    "choir_fork_pulse_4": {
+      "id": "e4_step_note",
+      "pitch": 2.38,
+      "db": -10.0
+    },
+    "choir_fork_pulse_5": {
+      "id": "e4_step_note",
+      "pitch": 2.52,
+      "db": -10.0
+    },
+    "choir_fork_pulse_6": {
+      "id": "e4_step_note",
+      "pitch": 2.66,
+      "db": -10.0
+    },
+    "ow_bump_stone": {
+      "id": "bolt_wall",
+      "pitch": 0.62,
+      "db": -14.0
+    },
+    "ow_bump_edge": {
+      "id": "footstep_ash",
+      "pitch": 0.72,
+      "db": -8.0
+    },
+    "ow_bump_leaf": {
+      "id": "prop_rustle",
+      "pitch": 1.1,
+      "db": -9.0
     }
   },
   "regions": {
@@ -82,12 +134,13 @@
     }
   },
   "strings": {
+    "ISL1_R6_PULL_CORD": "PULL CORD",
     "ISL1_HOUR_MID": "MIDNIGHT TOLLS. THE GRAVEYARD OPENS.",
     "ISL1_HOUR_EVE": "EVENING RETURNS OVER BELL ISLE.",
     "ISL1_HUD_EVE": "EVE",
     "ISL1_HUD_MID": "MID",
-    "ISL1_VERDICT_OK": "THE CORAL PORTRAIT CLICKS WIDE OPEN!",
-    "ISL1_VERDICT_BAD": "WRONG CULPRIT. THE FLOOR DROPS AWAY!",
+    "ISL1_VERDICT_OK": "THE PORTRAIT SWINGS OPEN.",
+    "ISL1_VERDICT_BAD": "WRONG CULPRIT.",
     "ISL1_PROOF_1": "BELL ISLE PROOF COURTYARD",
     "ISL1_PROOF_2": "BELL ISLE PROOF VAULT"
   }

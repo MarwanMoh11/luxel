@@ -139,6 +139,8 @@ func get_active_bubble_icons(quest_id: String) -> Array[String]:
 	var arr: Variant = step.get("icons", [])
 	if arr is Array:
 		for v: Variant in (arr as Array):
+			if str(v) == "home" and LxDemo.active():
+				continue # the Wick House stays shut in the demo: no step points home
 			out.append(str(v))
 	return out
 

@@ -1,0 +1,14 @@
+{
+  "pack_id": "i1_foundry",
+  "owner": "cliff_foundry rebuild",
+  "comment": "Room-owned toys of the Sunken Foundry (1:cliff_foundry): gantry bell carts on floor rails, the clay cope and spent cores that War breaks, the three moulds and the great furnace (Grandma's hearth). Review: docs/fullgame/level_qa/cliff_foundry_review.md.",
+  "interactables": {
+    "cf_bell_cart": "res://luxel/islands/1/foundry/cf_bell_cart.gd",
+    "cf_clay": "res://luxel/islands/1/foundry/cf_clay.gd",
+    "cf_mould": "res://luxel/islands/1/foundry/cf_mould.gd",
+    "cf_furnace": "res://luxel/islands/1/foundry/cf_furnace.gd"
+  },
+  "strings": {
+    "PROMPT_CF_CART": "RING / HOLD TO ROLL"
+  }
+}

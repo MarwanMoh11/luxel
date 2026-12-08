@@ -60,6 +60,8 @@ func on_light(light_radius: float, _source: String) -> void:
 	if Lx.player is Node2D and is_instance_valid(Lx.player):
 		var w: Node2D = Lx.player as Node2D
 		var lan_v: Variant = w.get("lantern")
+		if lan_v is LxLantern and (lan_v as LxLantern).state == LxLantern.State.CARRIED:
+			return # D4M (blind round 2, item 6): a thief carrying the stolen lantern doesn't gather moths (the find drowned out the theft)
 		if lan_v is Object and (lan_v as Object).has_method("is_out") and bool((lan_v as Object).call("is_out")):
 			_lure_target = (lan_v as Object).get("pos") as Vector2
 		else:
@@ -80,7 +82,7 @@ func _catch_moth() -> void:
 	_emit_sfx("moth_catch")
 	_emit_gust(42.0, 38.0, Vector2(0.0, -4.0))
 	if Lx.events != null:
-		Lx.events.narration_requested.emit("MOTH_CAUGHT", "narration", 2.0)
+		Lx.events.narration_requested.emit("MOTH_CAUGHT", "title", 2.6) # D4M: says LOST MOTH n/N (item 9)
 	_notify_linked_targets(true)
 	queue_redraw()
 
@@ -132,6 +134,11 @@ func load_state(d: Dictionary) -> void:
 	active = not caught
 	visible = not caught
 	queue_redraw()
+
+
+## Art box for tests/luxel/demo_overlap_check (the hovering moth).
+func get_draw_rect() -> Rect2:
+	return Rect2() if (caught or not active) else Rect2(-4.0, -10.0, 8.0, 7.0)
 
 
 func _draw() -> void:

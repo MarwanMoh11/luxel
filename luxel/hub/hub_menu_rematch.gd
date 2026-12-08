@@ -9,6 +9,7 @@ signal rematch_launched(boss_id: String)
 const PANEL := Rect2(18.0, 10.0, 284.0, 160.0)
 const VISIBLE_ROWS: int = 7
 
+var _drag := LxTouchUi.DragScroll.new()
 var _entries: Array[Dictionary] = [] # {id, meta, defeated, rec}
 var _idx: int = 0
 var _scroll: int = 0
@@ -142,7 +143,11 @@ func _process(delta: float) -> void:
 func handle_menu_input(event: InputEvent) -> bool:
 	if not visible:
 		return false
+	var dn: int = _drag.feed(event, 12.0) # touch: a vertical drag steps the list
+	if dn != 0:
+		select_index(_idx + dn); return true
 	if event is InputEventMouseMotion:
+		if LxTouchUi.on(): return false # no hover on touch: the first tap picks
 		var mp: Vector2 = (event as InputEventMouseMotion).position
 		var hc: bool = _close_rect().has_point(mp)
 		if hc != _hover_close:
@@ -170,7 +175,7 @@ func handle_menu_input(event: InputEvent) -> bool:
 			select_index(_idx + 1); _play_ui("ui_move"); return true
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			var p: Vector2 = mb.position
-			if _close_rect().has_point(p):
+			if LxTouchUi.hits(_close_rect(), p):
 				_play_ui("menu_close"); closed.emit(); return true
 			for ri: int in range(VISIBLE_ROWS):
 				var ei: int = _scroll + ri
@@ -321,4 +326,4 @@ func _draw() -> void:
 		var tgt: Vector3 = LxHubState.boss_time_targets(cur["meta"] as Dictionary)
 		var goal_s: String = LxStrings.fmt("HUB_REMATCH_GOALS", [int(tgt.x), int(tgt.y), int(tgt.z)])
 		LxPixelFont.draw(self, goal_s, Vector2(PANEL.position.x + 10.0, fy + 2.0), LxPalette.PAL["gold"], 1)
-		LxPixelFont.draw(self, LxStrings.text("HUB_REMATCH_HINT"), Vector2(PANEL.position.x + 10.0, fy + 10.0), LxPalette.PAL["stone"], 1)
+		LxPixelFont.draw(self, LxTouchUi.hint("HUB_REMATCH_HINT"), Vector2(PANEL.position.x + 10.0, fy + 10.0), LxPalette.PAL["stone"], 1)

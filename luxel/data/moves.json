@@ -34,7 +34,7 @@
       "perfect_window": 0.12,
       "perfect_refund": true,
       "gap_max_px": 32.0,
-      "hitstop": 0.085,
+      "hitstop": 0.055,
       "shake": 0.12,
       "stagger": true
     },
@@ -51,13 +51,13 @@
       "shield_wear": 2.0,
       "throw_speed": 360.0,
       "throw_range": 108.0,
-      "hang_time": 4.5,
+      "hang_time": 2.0,
       "recall_speed": 440.0,
       "zip_speed": 520.0,
       "zip_burst_radius": 24.0,
       "recall_slam_radius": 18.0,
       "lure_radius": 135.0,
-      "hitstop": 0.085,
+      "hitstop": 0.055,
       "shake": 0.14,
       "stagger": true
     },
@@ -86,7 +86,7 @@
       "width": 6.0,
       "cooldown": 0.45,
       "pierce": true,
-      "hitstop": 0.095,
+      "hitstop": 0.06,
       "shake": 0.16,
       "stagger": true
     },
@@ -130,7 +130,7 @@
       "shield_wear": 4.0,
       "stun_time": 1.6,
       "cracks_armour": true,
-      "hitstop": 0.14,
+      "hitstop": 0.08,
       "shake": 0.24,
       "stagger": true
     }

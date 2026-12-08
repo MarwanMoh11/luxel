@@ -4,7 +4,7 @@
   "tile_size": 16,
   "is_dungeon": false,
   "name_key": "ISL1_Z_FOUNDRY",
-  "theme": "forge_deep",
+  "theme": "sunken_foundry",
   "music": "explore",
   "ambience": [
     "night_breeze",
@@ -73,34 +73,46 @@
   ],
   "enemies": [
     {
-      "id": "snuffer_cf_1",
-      "kind": "snuffer_acolyte",
+      "id": "firedog_cf_hall",
+      "kind": "firedog",
       "pos": [
-        416,
-        200
+        448,
+        344
       ],
       "zone": "cliff_foundry",
-      "leash": 128
+      "heat_from": [
+        "furnace_cf",
+        "mould_cf_w",
+        "mould_cf_s",
+        "mould_cf_se"
+      ],
+      "purpose": "The furnace's own iron firedog lies cold in the casting hall's dark east bay, beside the foot of the alarm cart's leg, where every haul and ring of the puzzle happens. Before the hearth the hall has no light but Wick's lantern: it wakes as his lantern comes down the leg, red-hot from that lantern alone, so bolts glance. Throw the lantern up the leg or across the hall and the whole bay is dark: its bounds land cold and quench, and the kit (dash, recall through it, zip) finishes it. Once the Dawn ring wakes the furnace, its glare heats the doorway foot and the leg end and only the bay's east floor stays dark: the same dog warms at the firebox mouth and guards the way out red-hot, so lighting the hearth before beating it makes leaving the harder fight. 57+ px off both rails, 120+ px from every arrival."
     },
     {
-      "id": "warden_cf_1",
-      "kind": "warden",
+      "id": "owl_cf_gantry",
+      "kind": "owl",
       "pos": [
-        440,
-        248
+        232,
+        336
       ],
-      "route": [
+      "perches": [
         [
-          408,
-          248
+          232,
+          336
         ],
         [
-          464,
-          248
+          216,
+          360
+        ],
+        [
+          256,
+          328
         ]
       ],
       "zone": "cliff_foundry",
-      "leash": 128
+      "leash": 120,
+      "notice_radius": 80,
+      "purpose": "The foundry's gantry owl roosts over the casting hall's west floor, between the west mould and the casting pit, where Wick stands to haul and ring the bell carts: it dives on a Wick who stands still, and a thrown lantern lures it (it strikes the light, then sits grounded and open). It crosses the furnace firedog in the east bay, 216 px away: the dog needs the lantern thrown away from it, the owl takes any light thrown near it. Throw the lantern west under the owl's roost and the owl dives the light and sits open for a zip or a recall, while the east bay goes dark and the dog's bounds quench; throw it east and the dog wakes red-hot on it. Notice 80 px, so the road above the hall wall stays calm; 190+ px from every arrival, 40+ px off the moulds and the pit."
     }
   ],
   "interactables": [
@@ -108,8 +120,8 @@
       "id": "ws_foundry",
       "kind": "waystone",
       "pos": [
-        352,
-        112
+        368,
+        80
       ],
       "props": {
         "zone": "cliff_foundry",
@@ -120,8 +132,8 @@
       "id": "npc_grandma_foundry",
       "kind": "npc",
       "pos": [
-        240,
-        128
+        232,
+        80
       ],
       "props": {
         "folk": "candle_grandma",
@@ -138,101 +150,32 @@
             ],
             "line": "ISL1_Q3_HINT"
           }
+        ],
+        "pages_if": [
+          {
+            "if": "!flag:beacon_orchard && !flag:shrine_dash && !flag:i1_sentinel_cliff_foundry_keeper_down",
+            "pages": [
+              [
+                "sad",
+                "arrow_s",
+                "cross",
+                "arrow_n",
+                "move_dash"
+              ]
+            ]
+          },
+          {
+            "if": "demo && flag:foundry_hearth_lit",
+            "pages": [
+              [
+                "flame",
+                "light_on",
+                "happy",
+                "heart"
+              ]
+            ]
+          }
         ]
-      }
-    },
-    {
-      "id": "bell_cf_war",
-      "kind": "bell",
-      "pos": [
-        240,
-        192
-      ],
-      "props": {
-        "tone": "war",
-        "wave_radius": 136
-      }
-    },
-    {
-      "id": "door_cf_shutter",
-      "kind": "tone_door",
-      "pos": [
-        240,
-        248
-      ],
-      "props": {
-        "tone": "war",
-        "size": [
-          32,
-          16
-        ],
-        "persist": true
-      }
-    },
-    {
-      "id": "bell_cf_dawn",
-      "kind": "bell",
-      "pos": [
-        240,
-        304
-      ],
-      "props": {
-        "tone": "dawn",
-        "wave_radius": 144
-      }
-    },
-    {
-      "id": "brazier_cf_1",
-      "kind": "brazier",
-      "pos": [
-        184,
-        304
-      ],
-      "props": {
-        "dawn_relight": true,
-        "target_id": "gate_cf_hearth"
-      }
-    },
-    {
-      "id": "brazier_cf_2",
-      "kind": "brazier",
-      "pos": [
-        240,
-        344
-      ],
-      "props": {
-        "dawn_relight": true,
-        "target_id": "gate_cf_hearth"
-      }
-    },
-    {
-      "id": "brazier_cf_3",
-      "kind": "brazier",
-      "pos": [
-        296,
-        304
-      ],
-      "props": {
-        "dawn_relight": true,
-        "target_id": "gate_cf_hearth"
-      }
-    },
-    {
-      "id": "gate_cf_hearth",
-      "kind": "logic_gate",
-      "pos": [
-        288,
-        272
-      ],
-      "props": {
-        "op": "all",
-        "inputs": [
-          "brazier_cf_1",
-          "brazier_cf_2",
-          "brazier_cf_3"
-        ],
-        "persist": true,
-        "sets_flag": "foundry_hearth_lit"
       }
     },
     {
@@ -240,7 +183,7 @@
       "kind": "road_lamp",
       "pos": [
         288,
-        96
+        88
       ],
       "props": {
         "zone": "cliff_foundry",
@@ -263,7 +206,7 @@
       "id": "lamp_cf_e",
       "kind": "road_lamp",
       "pos": [
-        528,
+        560,
         208
       ],
       "props": {
@@ -272,28 +215,283 @@
       }
     },
     {
-      "id": "lamp_cf_hearth",
-      "kind": "road_lamp",
+      "id": "cart_cf_war",
+      "kind": "cf_bell_cart",
       "pos": [
-        208,
-        280
+        496,
+        216
       ],
       "props": {
-        "zone": "cliff_foundry",
-        "lit": true
+        "tone": "war",
+        "wave_radius": 100,
+        "rail": [
+          [
+            496,
+            216
+          ],
+          [
+            400,
+            216
+          ],
+          [
+            400,
+            312
+          ]
+        ]
       }
     },
     {
-      "id": "lamp_cf_mid",
-      "kind": "road_lamp",
+      "id": "cores_cf",
+      "kind": "cf_clay",
       "pos": [
-        368,
-        224
+        424,
+        288
       ],
       "props": {
-        "zone": "cliff_foundry",
-        "lit": true
+        "look": "cores",
+        "size": [
+          16,
+          8
+        ]
       }
+    },
+    {
+      "id": "door_cf_shutter",
+      "kind": "tone_door",
+      "pos": [
+        408,
+        264
+      ],
+      "props": {
+        "tone": "war",
+        "size": [
+          48,
+          16
+        ],
+        "persist": true
+      }
+    },
+    {
+      "id": "furnace_cf",
+      "kind": "cf_furnace",
+      "pos": [
+        352,
+        284
+      ],
+      "props": {
+        "size": [
+          48,
+          24
+        ],
+        "moulds": [
+          "mould_cf_w",
+          "mould_cf_s",
+          "mould_cf_se"
+        ],
+        "sets_flag": "foundry_hearth_lit",
+        "persist": true
+      }
+    },
+    {
+      "id": "cope_cf",
+      "kind": "cf_clay",
+      "pos": [
+        288,
+        312
+      ],
+      "props": {
+        "look": "cope",
+        "size": [
+          32,
+          32
+        ]
+      }
+    },
+    {
+      "id": "cart_cf_dawn",
+      "kind": "cf_bell_cart",
+      "pos": [
+        352,
+        312
+      ],
+      "props": {
+        "tone": "dawn",
+        "wave_radius": 100,
+        "rail": [
+          [
+            352,
+            312
+          ],
+          [
+            288,
+            312
+          ]
+        ],
+        "home": [
+          288,
+          312
+        ]
+      }
+    },
+    {
+      "id": "mould_cf_w",
+      "kind": "cf_mould",
+      "pos": [
+        184,
+        320
+      ],
+      "props": {}
+    },
+    {
+      "id": "mould_cf_s",
+      "kind": "cf_mould",
+      "pos": [
+        288,
+        360
+      ],
+      "props": {}
+    },
+    {
+      "id": "mould_cf_se",
+      "kind": "cf_mould",
+      "pos": [
+        344,
+        360
+      ],
+      "props": {}
+    },
+    {
+      "id": "solid_cf_bench",
+      "kind": "solid",
+      "pos": [
+        168,
+        370
+      ],
+      "props": {
+        "size": [
+          36,
+          8
+        ]
+      }
+    },
+    {
+      "id": "cue_cf_cope",
+      "kind": "mn_link_cue",
+      "pos": [
+        400,
+        296
+      ],
+      "props": {
+        "from_id": "cart_cf_war",
+        "to": [
+          288,
+          306
+        ],
+        "size": [
+          32,
+          24
+        ],
+        "trigger": "is:cope_cf.broken",
+        "tone": "coral",
+        "glyph": "burst"
+      },
+      "purpose": "D4M PUZZLE2: the alarm bell's War song bursts the cope in the casting pit: a coral fuse runs from the War cart to the pit, which flares (blind round 2: the pit lid vanishes with no visible link, 02 0:15)."
+    },
+    {
+      "id": "cue_cf_cf_w",
+      "kind": "mn_link_cue",
+      "pos": [
+        184,
+        320
+      ],
+      "props": {
+        "from_id": "mould_cf_w",
+        "to_id": "furnace_cf",
+        "size": [
+          48,
+          24
+        ],
+        "trigger": "flag:foundry_hearth_lit",
+        "glyph": "burst"
+      },
+      "purpose": "D4M PUZZLE2: the three moulds blaze and their fire runs up the flues into the furnace (THE THREE MOULDS BLAZE. showed nothing that opened)."
+    },
+    {
+      "id": "cue_cf_cf_s",
+      "kind": "mn_link_cue",
+      "pos": [
+        288,
+        360
+      ],
+      "props": {
+        "from_id": "mould_cf_s",
+        "to_id": "furnace_cf",
+        "size": [
+          48,
+          24
+        ],
+        "trigger": "flag:foundry_hearth_lit",
+        "glyph": "burst"
+      },
+      "purpose": "D4M PUZZLE2: the three moulds blaze and their fire runs up the flues into the furnace (THE THREE MOULDS BLAZE. showed nothing that opened)."
+    },
+    {
+      "id": "cue_cf_cf_se",
+      "kind": "mn_link_cue",
+      "pos": [
+        344,
+        360
+      ],
+      "props": {
+        "from_id": "mould_cf_se",
+        "to_id": "furnace_cf",
+        "size": [
+          48,
+          24
+        ],
+        "trigger": "flag:foundry_hearth_lit",
+        "glyph": "burst"
+      },
+      "purpose": "D4M PUZZLE2: the three moulds blaze and their fire runs up the flues into the furnace (THE THREE MOULDS BLAZE. showed nothing that opened)."
+    },
+    {
+      "id": "cue_cf_way",
+      "kind": "mn_link_cue",
+      "pos": [
+        352,
+        268
+      ],
+      "props": {
+        "from": [
+          352,
+          272
+        ],
+        "path": [
+          [
+            408,
+            272
+          ],
+          [
+            408,
+            224
+          ],
+          [
+            304,
+            224
+          ]
+        ],
+        "to": [
+          304,
+          12
+        ],
+        "size": [
+          32,
+          24
+        ],
+        "trigger": "flag:foundry_hearth_lit",
+        "delay": 1.4
+      },
+      "purpose": "D4M PUZZLE2: once the furnace roars, its light runs out of the hall and up the road to the overworld stair (where Grandma's hearth lamps now burn): the way up keeps a glow and an edge badge until Wick has seen it."
     }
   ],
   "layers": [
@@ -306,12 +504,9 @@
   "events": [
     {
       "id": "cf_hearth_lit_ev",
-      "on": "signal:gate_cf_hearth",
+      "on": "flag:foundry_hearth_lit",
       "once": true,
       "do": [
-        {
-          "set_flag": "foundry_hearth_lit"
-        },
         {
           "sfx": "shrine_unlock"
         },
@@ -336,222 +531,98 @@
             "duration": 3.2
           }
         }
-      ]
+      ],
+      "if": "!demo"
     }
   ],
-  "decor": [
-    {
-      "kind": "grate",
-      "rect": [
-        176,
-        288,
-        128,
-        64
-      ],
-      "glow": true
-    },
-    {
-      "kind": "circle",
-      "pos": [
-        240,
-        304
-      ],
-      "radius": 32,
-      "style": "gear"
-    },
-    {
-      "kind": "cracks",
-      "pos": [
-        448,
-        240
-      ],
-      "radius": 24,
-      "glow": true
-    },
-    {
-      "kind": "stain",
-      "pos": [
-        128,
-        224
-      ],
-      "radius": 22,
-      "style": "soot"
-    }
-  ],
+  "decor": [],
   "scenery": [
     {
-      "sheet": "theme_forge_deep",
-      "prop": "basalt_forge_arch",
+      "sheet": "foundry",
+      "prop": "entry_arch",
       "pos": [
         304,
-        48
+        50
       ],
       "layer": "over",
       "flip_x": false,
-      "shadow": true,
+      "shadow": false,
       "phase": 0.0
     },
     {
-      "sheet": "theme_forge_deep",
-      "prop": "great_forge_anvil",
+      "sheet": "foundry",
+      "prop": "crane",
       "pos": [
-        384,
-        168
+        288,
+        298
       ],
-      "layer": "sort",
+      "layer": "ground",
       "flip_x": false,
-      "shadow": true,
+      "shadow": false,
       "phase": 0.0
     },
     {
-      "sheet": "theme_forge_deep",
-      "prop": "bellows_hearth_stand",
+      "sheet": "foundry",
+      "prop": "pattern_bench",
       "pos": [
         168,
-        280
+        374
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_forge_deep",
-      "prop": "bellows_hearth_stand",
-      "pos": [
-        312,
-        280
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_forge_deep",
-      "prop": "molten_slag_crucible",
-      "pos": [
-        352,
-        248
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_forge_deep",
-      "prop": "ember_brazier_pillar",
-      "pos": [
-        128,
-        192
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_forge_deep",
-      "prop": "ember_brazier_pillar",
-      "pos": [
-        512,
-        192
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_forge_deep",
-      "prop": "iron_weapon_rack",
-      "pos": [
-        408,
-        120
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_forge_deep",
-      "prop": "quench_barrel_tub",
-      "pos": [
-        208,
-        168
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_forge_deep",
-      "prop": "ingot_mold_trough",
-      "pos": [
-        128,
-        256
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_forge_deep",
-      "prop": "slag_chimney_vent",
-      "pos": [
-        488,
-        168
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_forge_deep",
-      "prop": "tempering_floor_seal",
-      "pos": [
-        240,
-        304
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": false,
       "phase": 0.0
     }
   ],
   "triggers": [],
   "design": {
-    "idea": "Coastal bronze bell foundry south of the Glasshouse: shatter the War shutter, ignite 3 cooled bronze moulds with one Dawn ring for Grandma's hearth quest, and branch to Foundry Ring-Dash and Lens Grotto.",
+    "idea": "The Bellmaker's sunken foundry: its bells hang on wheeled gantry carts that run on rails set in the floor. Roll the alarm bell (War) until its song reaches the fire shutter; inside, one Dawn ring must reach all three moulds at once, and only the casting pit sees all three, but an unbroken clay cope sits in it. War breaks clay: roll the alarm bell through the door it opened, ring it at the cope, roll the Dawn bell into the pit and ring.",
     "kind": "puzzle",
     "beat": "sho",
-    "teaches": "War waves shatter shutters and Dawn waves light multiple foundry moulds simultaneously.",
-    "decisions": 6,
-    "expert_s": 65,
+    "teaches": "A bell rings from where it hangs: move it to aim its song. War opens War iron and breaks clay; Dawn lights the moulds it reaches, and they catch only together.",
+    "aha": "Ring the alarm bell again, inside, through the door it opened: its War song breaks the cope that blocks the casting pit.",
+    "decisions": 5,
+    "expert_s": 80,
     "reward": "foundry_hearth_lit+hub_door_1+trial_and_grotto_access",
-    "why": "Southern industrial bell-casting wing tying War/Dawn acoustics to Grandma's Wick House quest.",
+    "why": "Optional south wing behind the Glasshouse dusk door: the island's bell rule (song opens and wakes things) turned into placing the bell, with Grandma's hearth quest as the reason to come.",
     "optional": true,
     "exit": "exit_cf_trial",
+    "start": [
+      304,
+      56
+    ],
     "solution": [
       {
         "op": "interact",
         "target": "ws_foundry"
       },
       {
-        "op": "clear",
-        "timeout": 30.0
+        "op": "goto",
+        "to": [
+          528,
+          224
+        ],
+        "tol": 6.0,
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
+        "op": "push",
+        "target": "cart_cf_war",
+        "to": [
+          424,
+          216
+        ],
+        "timeout": 16.0,
+        "if_var": "!flag:foundry_hearth_lit"
       },
       {
         "op": "shoot",
         "from": [
-          288,
-          192
+          440,
+          240
         ],
-        "target": "bell_cf_war"
+        "target": "cart_cf_war",
+        "if_var": "!flag:foundry_hearth_lit"
       },
       {
         "op": "wait_until",
@@ -561,17 +632,99 @@
         "timeout": 3.5
       },
       {
+        "op": "throw",
+        "from": [
+          352,
+          338
+        ],
+        "to": [
+          232,
+          336
+        ],
+        "encounter": "D10: the crossed decoy, so the clip shows it",
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
+        "op": "wait",
+        "secs": 1.6,
+        "encounter": true,
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
+        "op": "recall",
+        "encounter": true,
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
+        "op": "clear",
+        "zone": "cliff_foundry",
+        "timeout": 90.0,
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
+        "op": "push",
+        "target": "cart_cf_war",
+        "to": [
+          400,
+          216
+        ],
+        "timeout": 12.0,
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
+        "op": "push",
+        "target": "cart_cf_war",
+        "to": [
+          400,
+          312
+        ],
+        "timeout": 14.0,
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
         "op": "shoot",
         "from": [
-          240,
-          272
+          424,
+          336
         ],
-        "target": "bell_cf_dawn"
+        "target": "cart_cf_war",
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
+        "op": "wait_until",
+        "interactable": "cope_cf",
+        "prop": "broken",
+        "value": true,
+        "timeout": 3.0,
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
+        "op": "push",
+        "target": "cart_cf_dawn",
+        "to": [
+          288,
+          312
+        ],
+        "timeout": 14.0,
+        "if_var": "!flag:foundry_hearth_lit"
+      },
+      {
+        "op": "shoot",
+        "from": [
+          320,
+          344
+        ],
+        "target": "cart_cf_dawn",
+        "if_var": "!flag:foundry_hearth_lit"
       },
       {
         "op": "wait_until",
         "flag": "foundry_hearth_lit",
         "timeout": 4.0
+      },
+      {
+        "op": "expect",
+        "flag": "foundry_hearth_lit"
       },
       {
         "op": "expect_exit",

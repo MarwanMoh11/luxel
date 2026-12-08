@@ -3,6 +3,7 @@
   "island_id": 1,
   "tile_size": 16,
   "is_dungeon": false,
+  "theme": "bell_isle",
   "spawn": [
     708,
     366
@@ -12,10 +13,10 @@
       "id": "plaza",
       "name_key": "ZONE_PLAZA",
       "rect": [
-        448,
-        264,
-        384,
-        192
+        336,
+        272,
+        496,
+        216
       ],
       "dark": true
     },
@@ -25,8 +26,8 @@
       "rect": [
         0,
         0,
-        448,
-        264
+        576,
+        272
       ],
       "dark": true
     },
@@ -35,9 +36,9 @@
       "name_key": "ZONE_OBSERVATORY",
       "rect": [
         0,
-        264,
-        448,
-        456
+        272,
+        336,
+        448
       ],
       "dark": true
     },
@@ -45,10 +46,10 @@
       "id": "glasshouse",
       "name_key": "ZONE_GLASSHOUSE",
       "rect": [
-        448,
-        456,
-        384,
-        264
+        336,
+        488,
+        496,
+        232
       ],
       "dark": true
     },
@@ -67,10 +68,10 @@
       "id": "bell_arch",
       "name_key": "ZONE_BELL_TOWER",
       "rect": [
-        448,
+        576,
         0,
-        384,
-        264
+        256,
+        272
       ],
       "dark": true
     }
@@ -84,10 +85,10 @@
         32,
         24
       ],
-      "to_region": "belfry_forecourt",
+      "to_region": "bell_yard",
       "to_spawn": [
-        288,
-        368
+        384,
+        464
       ],
       "requires_moves": [],
       "requires_flags": [
@@ -118,20 +119,6 @@
         "great_lamp_1"
       ],
       "locked_door_id": "bridge_of_light_1"
-    },
-    {
-      "id": "exit_to_bell_yard",
-      "rect": [
-        416,
-        64,
-        32,
-        16
-      ],
-      "to_region": "bell_yard",
-      "to_spawn": [
-        384,
-        464
-      ]
     },
     {
       "id": "exit_to_manor_gardens",
@@ -175,85 +162,86 @@
       "zone": "plaza",
       "leash": 96,
       "facing": 0.0,
-      "max_hp": 1.25,
+      "max_hp": 3.5,
       "shield_hp": 0.0,
       "notice_radius": 96,
-      "tutorial_wait_lantern": true
+      "tutorial_wait_lantern": true,
+      "attack_damage": 1.0,
+      "lunge_travel": 112,
+      "purpose": "The first fight, a tell lesson: unshielded, it wakes when the lantern is lifted and its first move is one telegraphed lunge down a dotted lane. It survives about 2 s of fire, so a player who stands and shoots through the tell is hit once (1 heart) and one who sidesteps the lane is not. Its lunge carries 112 px (`lunge_travel`; other frogs 68 px): the bolts' recoil walks a shooter about 22 px back during the tell, and the shorter leap fell short, so standing still went unpunished (plaza_tell_check)."
     },
     {
       "id": "warden_orchard_0",
       "kind": "warden",
       "pos": [
-        320,
+        360,
         200
       ],
       "route": [],
       "perches": [],
       "zone": "orchard",
-      "leash": 158
+      "leash": 158,
+      "purpose": "Guards the Orchard beacon with warden_orchard_1: the dash is earned by breaking two parasols. In the demo the Light Thief flies here with Pip and perches on the lawn 49 px from this frog, and it stays there until both Orchard frogs fall (the demo's first parasol breaks, in the middle of Pip's rescue)."
     },
     {
       "id": "warden_orchard_1",
       "kind": "warden",
       "pos": [
-        252,
-        128
+        300,
+        144
       ],
       "route": [
         [
-          204,
-          132
+          248,
+          152
         ],
         [
-          288,
-          132
+          360,
+          136
         ]
       ],
       "perches": [],
       "zone": "orchard",
-      "leash": 158
+      "leash": 158,
+      "purpose": "Walks the Orchard's upper lawn: the second parasol before the beacon. In the demo the Light Thief keeps its first perch until this frog falls too, so the bait at its nest (the open lawn below the trees, 240,246) is never thrown with a frog on it."
     },
     {
-      "id": "warden_observatory_0",
-      "kind": "warden",
+      "id": "thornhog_observatory",
+      "kind": "thornhog",
       "pos": [
-        272,
-        352
+        304,
+        384
       ],
-      "route": [
-        [
-          224,
-          352
-        ],
-        [
-          304,
-          352
-        ]
-      ],
-      "perches": [],
       "zone": "observatory",
-      "leash": 158
+      "facing": 3.1416,
+      "ground": [
+        208,
+        320,
+        192,
+        144
+      ],
+      "purpose": "The first thornhog, the Orchard dash's first exam: it owns the lawn between the narrows' landing pad and the mouth of the beacon court, so Wick lands from his first dash with a hog ahead and the beacon behind it. The crack on the north side stops its rolls short (a brake) and is a fall for a careless dash; the court's wall stub (col 16) and the wall west of the court mouth are what a missed roll crashes into, open 1.5x. Bolts only scratch it; a dash across the roll flips it. Its ground stops at x 400, so the plaza, the crack bridge road to the Orchard and the first lesson never wake it; the owl keeps the beacon court below. 300+ px from every arrival."
     },
     {
       "id": "owl_observatory_0",
       "kind": "owl",
       "pos": [
-        218,
-        428
+        200,
+        400
       ],
       "route": [],
       "perches": [
         [
-          218,
-          428
-        ],
-        [
-          264,
-          384
+          200,
+          400
         ],
         [
           168,
-          412
+          456
+        ],
+        [
+          96,
+          456
         ]
       ],
       "zone": "observatory",
@@ -263,47 +251,26 @@
       "id": "snatcher_glasshouse_0",
       "kind": "snatcher",
       "pos": [
-        576,
-        512
+        600,
+        560
       ],
       "route": [],
       "perches": [
         [
           568,
-          512
+          528
         ],
         [
-          568,
-          544
+          704,
+          528
         ],
         [
-          624,
-          504
+          600,
+          600
         ]
       ],
       "zone": "glasshouse",
       "leash": 158
-    },
-    {
-      "id": "warden_bridge_0",
-      "kind": "warden",
-      "pos": [
-        1112,
-        304
-      ],
-      "route": [
-        [
-          1112,
-          276
-        ],
-        [
-          1112,
-          336
-        ]
-      ],
-      "perches": [],
-      "zone": "moonlit_bridge",
-      "leash": 140
     },
     {
       "id": "snatcher_bridge_0",
@@ -334,50 +301,122 @@
       "id": "owl_bridge_0",
       "kind": "owl",
       "pos": [
-        1128,
-        424
+        1090,
+        404
       ],
       "route": [],
       "perches": [
         [
-          1128,
-          424
-        ],
-        [
-          1096,
+          1090,
           404
         ],
         [
-          1144,
-          464
+          1076,
+          384
+        ],
+        [
+          1112,
+          392
         ]
       ],
       "zone": "moonlit_bridge",
-      "leash": 140
+      "leash": 96,
+      "notice_radius": 70,
+      "purpose": "Guards the bridge beacon's lawn from the west side of the river road. Its perch sits north-west and its sight is short (70 px), so it never joins the thornhog's ember trial ring to the south and leaves the Manor bridge arrival alone."
     },
     {
-      "id": "warden_trial_0",
+      "id": "thornhog_trial_ring",
+      "kind": "thornhog",
+      "pos": [
+        1112,
+        568
+      ],
+      "zone": "bridge_trial",
+      "facing": 0.0,
+      "ground": [
+        1056,
+        480,
+        144,
+        144
+      ],
+      "purpose": "The ember trial in the east woods: the hog owns the stone ring round the Ember chest, so the piece is earned by the dash, not walked off with (opening the chest means standing still, and a hog rolls over anyone who stands). Second meeting, and the land is harder: the cove water on its west side brakes its rolls and drowns a careless dash, the woods wall on the east and south takes a missed roll (a crash). Optional: its own zone, so the bridge beacon never waits for it. 160+ px from the Manor gardens arrival."
+    },
+    {
+      "id": "warden_eastroad_0",
       "kind": "warden",
       "pos": [
-        1128,
-        504
+        884,
+        308
       ],
       "route": [
         [
-          1112,
-          504
+          872,
+          312
         ],
         [
-          1144,
-          504
+          900,
+          304
         ]
       ],
       "perches": [],
-      "zone": "moonlit_bridge",
-      "leash": 120
+      "zone": "east_road",
+      "leash": 110,
+      "facing": 3.1416,
+      "notice_radius": 96,
+      "purpose": "Keeps the bench and the old tower on the east road, off-screen from the plaza: a shielded frog on the way to the river road and the bridge beacon (bolts bounce off the parasol; the thrown-lantern lob over it is drawn at any shielded frog). In the demo it is no longer on Pip's rescue (since F1, 2026-12-03, the Light Thief flies west to the Orchard). 96 px sight keeps it clear of the river pier's throw lesson."
+    },
+    {
+      "id": "owl_cliff_0",
+      "kind": "owl",
+      "pos": [
+        880,
+        432
+      ],
+      "route": [],
+      "perches": [
+        [
+          880,
+          432
+        ],
+        [
+          904,
+          412
+        ],
+        [
+          864,
+          452
+        ]
+      ],
+      "zone": "cliff_lawn",
+      "leash": 130,
+      "notice_radius": 110,
+      "purpose": "Sentry of the south-east lawn above the cliff: it wakes for anyone on the east road or heading down to the waterfall bank, and its dives make Wick keep moving on open ground instead of standing to aim. In the demo it sits out Pip's rescue (LxPipDemo holds it while the Light Thief has Pip, so the chase stays short) and wakes once Pip has joined. Its home is 126 px from the river pier, so the brazier throw lesson stays quiet."
+    }
+  ],
+  "layers": [
+    {
+      "id": "hog_waits_for_dash",
+      "when": "!flag:shrine_dash",
+      "disable": [
+        "thornhog_observatory"
+      ]
     }
   ],
   "interactables": [
+    {
+      "id": "solid_sundial_gnomon",
+      "kind": "solid",
+      "pos": [
+        640,
+        326
+      ],
+      "props": {
+        "size": [
+          38,
+          28
+        ]
+      }
+    },
     {
       "id": "lantern_pickup_1",
       "kind": "lantern_pickup",
@@ -398,8 +437,8 @@
       "id": "ws_plaza",
       "kind": "waystone",
       "pos": [
-        728,
-        408
+        710,
+        316
       ],
       "props": {
         "zone": "plaza",
@@ -411,8 +450,8 @@
       "id": "rest_shrine_plaza",
       "kind": "rest_shrine",
       "pos": [
-        600,
-        404
+        664,
+        292
       ],
       "props": {
         "zone": "plaza",
@@ -423,8 +462,8 @@
       "id": "shrine_dash",
       "kind": "shrine",
       "pos": [
-        164,
-        176
+        272,
+        236
       ],
       "props": {
         "move_id": "dash",
@@ -437,8 +476,8 @@
       "id": "beacon_orchard",
       "kind": "beacon",
       "pos": [
-        224,
-        176
+        312,
+        236
       ],
       "props": {
         "index": 0,
@@ -455,8 +494,8 @@
       "id": "beacon_observatory",
       "kind": "beacon",
       "pos": [
-        184,
-        368
+        128,
+        472
       ],
       "props": {
         "index": 1,
@@ -472,8 +511,8 @@
       "id": "chest_ember_1",
       "kind": "chest",
       "pos": [
-        56,
-        488
+        144,
+        618
       ],
       "props": {
         "reward": "ember_piece",
@@ -489,8 +528,8 @@
       "id": "chest_glasshouse_shards",
       "kind": "chest",
       "pos": [
-        640,
-        536
+        696,
+        560
       ],
       "props": {
         "reward": "shards",
@@ -502,8 +541,8 @@
       "id": "chest_beam_secret",
       "kind": "chest",
       "pos": [
-        472,
-        488
+        384,
+        520
       ],
       "props": {
         "reward": "shards",
@@ -571,8 +610,8 @@
       "id": "ws_bridge",
       "kind": "waystone",
       "pos": [
-        864,
-        328
+        940,
+        318
       ],
       "props": {
         "zone": "moonlit_bridge",
@@ -583,8 +622,8 @@
       "id": "chest_ember_2",
       "kind": "chest",
       "pos": [
-        1136,
-        552
+        1162,
+        567
       ],
       "props": {
         "reward": "ember_piece",
@@ -643,30 +682,31 @@
       "id": "lamp_plaza_w",
       "kind": "road_lamp",
       "pos": [
-        512,
-        344
+        520,
+        330
       ],
       "props": {
-        "zone": "plaza"
+        "zone": "plaza",
+        "lit": true
       }
     },
     {
       "id": "lamp_orchard_turn",
       "kind": "road_lamp",
       "pos": [
-        456,
-        288
+        488,
+        248
       ],
       "props": {
-        "zone": "plaza"
+        "zone": "orchard"
       }
     },
     {
       "id": "lamp_orchard_e",
       "kind": "road_lamp",
       "pos": [
-        456,
-        200
+        376,
+        256
       ],
       "props": {
         "zone": "orchard"
@@ -676,19 +716,20 @@
       "id": "lamp_plaza_e",
       "kind": "road_lamp",
       "pos": [
-        784,
-        328
+        776,
+        392
       ],
       "props": {
-        "zone": "plaza"
+        "zone": "plaza",
+        "lit_flag": "manor_cleared"
       }
     },
     {
       "id": "lamp_orchard_s",
       "kind": "road_lamp",
       "pos": [
-        216,
-        296
+        248,
+        392
       ],
       "props": {
         "zone": "observatory"
@@ -698,93 +739,79 @@
       "id": "lamp_west_n",
       "kind": "road_lamp",
       "pos": [
-        364,
-        342
+        392,
+        352
       ],
       "props": {
-        "zone": "observatory"
+        "zone": "plaza"
       }
     },
     {
       "id": "lamp_glasshouse_w",
       "kind": "road_lamp",
       "pos": [
-        520,
-        574
+        616,
+        520
       ],
       "props": {
-        "zone": "glasshouse"
+        "zone": "glasshouse",
+        "lit_flag": "foundry_hearth_lit"
       }
     },
     {
       "id": "lamp_glasshouse_e",
       "kind": "road_lamp",
       "pos": [
-        760,
-        574
+        608,
+        616
       ],
       "props": {
-        "zone": "glasshouse"
+        "zone": "glasshouse",
+        "lit_flag": "foundry_hearth_lit"
       }
     },
     {
       "id": "lamp_river_w",
       "kind": "road_lamp",
       "pos": [
-        944,
-        328
+        960,
+        392
       ],
       "props": {
-        "zone": "moonlit_bridge"
+        "zone": "moonlit_bridge",
+        "lit_flag": "manor_cleared"
+      }
+    },
+    {
+      "id": "lamp_manor_approach",
+      "kind": "road_lamp",
+      "pos": [
+        1224,
+        376
+      ],
+      "props": {
+        "zone": "moonlit_bridge",
+        "lit_flag": "manor_cleared"
       }
     },
     {
       "id": "lamp_chimes_court",
       "kind": "road_lamp",
       "pos": [
-        600,
-        196
+        666,
+        188
       ],
       "props": {
-        "zone": "bell_arch"
-      }
-    },
-    {
-      "id": "bell_orchard_dawn",
-      "kind": "bell",
-      "pos": [
-        464,
-        160
-      ],
-      "props": {
-        "tone": "dawn",
-        "wave_radius": 160,
-        "zone": "orchard"
-      }
-    },
-    {
-      "id": "door_nw_town",
-      "kind": "tone_door",
-      "pos": [
-        432,
-        120
-      ],
-      "props": {
-        "tone": "dawn",
-        "size": [
-          32,
-          16
-        ],
-        "persist": true,
-        "zone": "orchard"
+        "zone": "bell_arch",
+        "lit_after_visit": "1:bell_yard"
       }
     },
     {
       "id": "bell_glass_dusk",
       "kind": "bell",
       "pos": [
-        664,
-        600
+        680,
+        612
       ],
       "props": {
         "tone": "dusk",
@@ -797,7 +824,7 @@
       "kind": "tone_door",
       "pos": [
         640,
-        616
+        632
       ],
       "props": {
         "tone": "dusk",
@@ -813,12 +840,53 @@
       "id": "moth_1_01",
       "kind": "moth",
       "pos": [
-        1080,
-        120
+        952,
+        264
       ],
       "props": {
         "id": "moth_1_01",
         "zone": "moonlit_bridge"
+      }
+    },
+    {
+      "id": "bell_arch_dawn",
+      "kind": "bell",
+      "pos": [
+        616,
+        184
+      ],
+      "props": {
+        "tone": "dawn",
+        "wave_radius": 160,
+        "zone": "bell_arch"
+      }
+    },
+    {
+      "id": "door_arch_gate",
+      "kind": "tone_door",
+      "pos": [
+        640,
+        124
+      ],
+      "props": {
+        "tone": "dawn",
+        "size": [
+          32,
+          16
+        ],
+        "persist": true,
+        "zone": "bell_arch"
+      }
+    },
+    {
+      "id": "arcade_switch_islet",
+      "kind": "arcade_switch",
+      "pos": [
+        153,
+        631
+      ],
+      "props": {
+        "purpose": "Easter egg: an old lever at the lip of the dash-ledge islet below the SW cliff (beside chest_ember_1; dash or zip across the gap) unlocks LUXEL ARCADE (luxel/arcade/). Off every path, nothing points to it."
       }
     }
   ],
@@ -839,6 +907,134 @@
   "scenery": [
     {
       "sheet": "island1_scenery",
+      "prop": "orchard_tree_warm",
+      "pos": [
+        180,
+        220
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_bloom",
+      "pos": [
+        240,
+        196
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": true,
+      "phase": 0.55,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_warm",
+      "pos": [
+        300,
+        176
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.15,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_bloom",
+      "pos": [
+        360,
+        160
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.85,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_warm",
+      "pos": [
+        420,
+        150
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": true,
+      "phase": 0.35,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_bloom",
+      "pos": [
+        480,
+        140
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.7,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_warm",
+      "pos": [
+        264,
+        206
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": true,
+      "phase": 0.2,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_bloom",
+      "pos": [
+        460,
+        206
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": true,
+      "phase": 0.65,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
       "prop": "sundial_pillar",
       "pos": [
         640,
@@ -848,90 +1044,6 @@
       "flip_x": false,
       "shadow": true,
       "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "mossy_column",
-      "pos": [
-        532,
-        306
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "broken_column",
-      "pos": [
-        748,
-        306
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "broken_column",
-      "pos": [
-        532,
-        424
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_bench",
-      "pos": [
-        576,
-        300
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_bench",
-      "pos": [
-        704,
-        300
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_warm",
-      "pos": [
-        524,
-        396
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.1
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_warm",
-      "pos": [
-        758,
-        326
-      ],
-      "layer": "ground",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.4
     },
     {
       "sheet": "island1_scenery",
@@ -947,370 +1059,10 @@
     },
     {
       "sheet": "island1_scenery",
-      "prop": "hanging_chimes",
-      "pos": [
-        588,
-        132
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "hanging_chimes",
-      "pos": [
-        692,
-        132
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.45
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "mossy_column",
-      "pos": [
-        588,
-        174
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "mossy_column",
-      "pos": [
-        692,
-        174
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_lantern_garden",
-      "pos": [
-        616,
-        256
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.2
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_lantern_garden",
-      "pos": [
-        664,
-        256
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.6
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "hanging_chimes",
-      "pos": [
-        540,
-        224
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.8
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "hanging_chimes",
-      "pos": [
-        740,
-        224
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.25
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_warm",
-      "pos": [
-        132,
-        116
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_bloom",
-      "pos": [
-        196,
-        100
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.85
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_warm",
-      "pos": [
-        264,
-        118
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.35
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_bloom",
-      "pos": [
-        376,
-        134
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.55
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_warm",
-      "pos": [
-        488,
-        104
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.15
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_warm",
-      "pos": [
-        124,
-        152
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.7
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_bloom",
-      "pos": [
-        128,
-        232
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.2
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_lantern_garden",
-      "pos": [
-        136,
-        164
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.35
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_warm",
-      "pos": [
-        328,
-        256
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.55
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_lantern_garden",
-      "pos": [
-        404,
-        236
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.3
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_bloom",
-      "pos": [
-        486,
-        212
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.65
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "observatory_telescope",
-      "pos": [
-        84,
-        344
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_bench",
-      "pos": [
-        68,
-        408
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "broken_column",
-      "pos": [
-        92,
-        408
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_warm",
-      "pos": [
-        136,
-        316
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.3
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_warm",
-      "pos": [
-        132,
-        308
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.3
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_lantern_garden",
-      "pos": [
-        160,
-        444
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.4
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "weeping_willow",
-      "pos": [
-        368,
-        536
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.15
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        216,
-        492
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        328,
-        496
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.4
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        224,
-        566
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.7
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        324,
-        564
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.2
-    },
-    {
-      "sheet": "island1_scenery",
       "prop": "glasshouse_arch",
       "pos": [
         576,
-        496
+        504
       ],
       "layer": "sort",
       "flip_x": false,
@@ -1322,7 +1074,7 @@
       "prop": "glasshouse_arch",
       "pos": [
         640,
-        494
+        502
       ],
       "layer": "overhead",
       "flip_x": false,
@@ -1334,7 +1086,7 @@
       "prop": "glasshouse_arch",
       "pos": [
         704,
-        496
+        504
       ],
       "layer": "sort",
       "flip_x": true,
@@ -1343,87 +1095,101 @@
     },
     {
       "sheet": "island1_scenery",
-      "prop": "orchard_tree_warm",
+      "prop": "observatory_telescope",
       "pos": [
-        784,
-        448
+        164,
+        504
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "stone_bench",
+      "pos": [
+        696,
+        290
       ],
       "layer": "sort",
       "flip_x": true,
       "shadow": true,
-      "phase": 0.2
+      "phase": 0.0
     },
     {
       "sheet": "island1_scenery",
-      "prop": "flower_bed_warm",
+      "prop": "stone_bench",
       "pos": [
-        560,
-        432
+        856,
+        292
       ],
-      "layer": "ground",
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "weeping_willow",
+      "pos": [
+        488,
+        600
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.15,
+      "solid": [
+        14,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "weeping_willow",
+      "pos": [
+        952,
+        296
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": true,
+      "phase": 0.45,
+      "solid": [
+        14,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "weeping_willow",
+      "pos": [
+        1072,
+        200
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.6,
+      "solid": [
+        14,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "river_reeds",
+      "pos": [
+        396,
+        572
+      ],
+      "layer": "sort",
       "flip_x": false,
       "shadow": false,
-      "phase": 0.15
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "broken_column",
-      "pos": [
-        808,
-        548
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "bridge_balustrade",
-      "pos": [
-        970,
-        332
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "bridge_balustrade",
-      "pos": [
-        1082,
-        332
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.5
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "bridge_balustrade",
-      "pos": [
-        970,
-        392
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.25
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "bridge_balustrade",
-      "pos": [
-        1082,
-        392
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.75
+      "phase": 0.0,
+      "solid": false
     },
     {
       "sheet": "island1_scenery",
@@ -1435,7 +1201,8 @@
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.2
+      "phase": 0.2,
+      "solid": true
     },
     {
       "sheet": "island1_scenery",
@@ -1447,223 +1214,8 @@
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.65
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "weeping_willow",
-      "pos": [
-        832,
-        118
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.6
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "weeping_willow",
-      "pos": [
-        888,
-        208
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "weeping_willow",
-      "pos": [
-        940,
-        272
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.45
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "weeping_willow",
-      "pos": [
-        876,
-        488
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.75
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "weeping_willow",
-      "pos": [
-        924,
-        532
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.25
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "weeping_willow",
-      "pos": [
-        1112,
-        108
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.1
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        988,
-        176
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        1064,
-        176
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.3
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        988,
-        256
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.6
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        1064,
-        256
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.15
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        988,
-        444
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.45
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        1064,
-        444
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.8
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        988,
-        548
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.25
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        1064,
-        548
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.55
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_cool",
-      "pos": [
-        916,
-        246
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.1
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_cool",
-      "pos": [
-        860,
-        388
-      ],
-      "layer": "ground",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.5
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_cool",
-      "pos": [
-        1168,
-        400
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.3
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_cool",
-      "pos": [
-        980,
-        520
-      ],
-      "layer": "ground",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.7
+      "phase": 0.65,
+      "solid": true
     },
     {
       "sheet": "island1_scenery",
@@ -1675,7 +1227,8 @@
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true
     },
     {
       "sheet": "island1_scenery",
@@ -1687,23 +1240,12 @@
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_cool",
-      "pos": [
-        1148,
-        140
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true
     }
   ],
   "design": {
-    "idea": "Bell Isle hub overworld: sacred 3-minute Sundial Plaza onboarding (lantern pickup, Bolt, Dash Shrine, Orchard/Observatory/River Beacons, Snatcher bait-throw-zip, Bell Arch Seal) branching out to Chime Town, Manor Gardens, Sunken Foundry, and Belfry Forecourt.",
+    "idea": "Bell Isle is shaped like a bell. Wick lands on its clapper, the sundial in a sunken bowl, and four roads leave it, each ending at something you can see: the Orchard Beacon on the brow over the crack (west; it gives the dash, and the narrows under it are the first test), the beacon on the sunset bluff (south-west), the beacon on the rise across the river (east; the lantern thrown into the far brazier raises the bridge) and the bell tower at the crown (north), whose ward falls on the third beacon and whose dawn bell opens the gate into Chime Town. Off the route: the glasshouse (Snatcher, dusk bell, the Foundry stair), the garden shed (beam), the ledge chest under the bluff, the ember trial in the east woods, the overlook (the Belfry, far off), the launch pad to the moon.",
     "kind": "traversal",
     "beat": "ki",
     "teaches": "Lantern pickup, manual Bolt aim, Flare Dash across chasms, Throw+Zip across rivers, Snatcher bait-zip, and first Dawn/Dusk Ring Waves.",
@@ -1711,7 +1253,228 @@
     "expert_s": 180,
     "reward": "bolt+dash+throw+3beacons+bell_arch_seal+moth_1_01",
     "why": "Opening island hub and 10-minute browser demo onboarding spine.",
-    "optional": true
+    "optional": true,
+    "start": {
+      "moves": [
+        "bolt",
+        "throw"
+      ],
+      "hearts": 6
+    },
+    "solution": [
+      {
+        "op": "clear",
+        "zone": "plaza",
+        "timeout": 25.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          520,
+          352
+        ],
+        "timeout": 10.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          464,
+          336
+        ],
+        "timeout": 10.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          464,
+          256
+        ],
+        "timeout": 10.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          360,
+          240
+        ],
+        "timeout": 10.0
+      },
+      {
+        "op": "clear",
+        "zone": "orchard",
+        "timeout": 40.0
+      },
+      {
+        "op": "interact",
+        "target": "beacon_orchard"
+      },
+      {
+        "op": "wait_until",
+        "flag": "beacon_orchard",
+        "timeout": 8.0
+      },
+      {
+        "op": "expect",
+        "move": "dash"
+      },
+      {
+        "op": "goto",
+        "to": [
+          312,
+          250
+        ],
+        "timeout": 10.0
+      },
+      {
+        "op": "dash",
+        "dir": [
+          0,
+          1
+        ]
+      },
+      {
+        "op": "clear",
+        "zone": "observatory",
+        "timeout": 40.0
+      },
+      {
+        "op": "interact",
+        "target": "beacon_observatory"
+      },
+      {
+        "op": "wait_until",
+        "flag": "beacon_observatory",
+        "timeout": 8.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          760,
+          366
+        ],
+        "timeout": 30.0
+      },
+      {
+        "op": "clear",
+        "zone": "east_road",
+        "timeout": 45.0
+      },
+      {
+        "op": "clear",
+        "zone": "cliff_lawn",
+        "timeout": 45.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          976,
+          360
+        ],
+        "timeout": 30.0
+      },
+      {
+        "op": "throw",
+        "target": "brazier_river_east"
+      },
+      {
+        "op": "wait_until",
+        "flag": "river_bridge_raised",
+        "timeout": 4.0
+      },
+      {
+        "op": "recall",
+        "timeout": 2.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          1100,
+          360
+        ],
+        "timeout": 10.0
+      },
+      {
+        "op": "clear",
+        "zone": "moonlit_bridge",
+        "timeout": 45.0
+      },
+      {
+        "op": "interact",
+        "target": "beacon_bridge"
+      },
+      {
+        "op": "wait_until",
+        "flag": "beacon_bridge",
+        "timeout": 8.0
+      },
+      {
+        "op": "shoot",
+        "from": [
+          680,
+          560
+        ],
+        "target": "bell_glass_dusk",
+        "timeout": 16.0,
+        "if_var": "!demo"
+      },
+      {
+        "op": "wait",
+        "secs": 1.0,
+        "if_var": "!demo"
+      },
+      {
+        "op": "goto",
+        "to": [
+          640,
+          216
+        ],
+        "timeout": 25.0,
+        "if_var": "!demo"
+      },
+      {
+        "op": "shoot",
+        "from": [
+          648,
+          208
+        ],
+        "target": "bell_arch_dawn",
+        "if_var": "!demo"
+      },
+      {
+        "op": "wait_until",
+        "interactable": "door_arch_gate",
+        "prop": "opened",
+        "value": true,
+        "timeout": 3.5,
+        "if_var": "!demo"
+      },
+      {
+        "op": "goto",
+        "to": [
+          640,
+          150
+        ],
+        "timeout": 8.0,
+        "if_var": "!demo"
+      },
+      {
+        "op": "wait",
+        "secs": 0.6,
+        "if_var": "!demo"
+      },
+      {
+        "op": "expect_exit",
+        "exit": "exit_to_belfry",
+        "if_var": "!demo"
+      },
+      {
+        "op": "expect_exit",
+        "exit": "exit_to_manor_gardens",
+        "timeout": 20.0,
+        "if_var": "demo",
+        "note": "D10 INTEGRATE: the demo's way on after the third beacon (the arch caves in, the runner opens the Manor latch)"
+      }
+    ]
   },
   "decor": [
     {
@@ -1722,5 +1485,2707 @@
         168
       ]
     }
-  ]
+  ],
+  "ground_plan": {
+    "note": "Read by the bell_isle ground painter only (the game ignores it). Tiles are [row, first col, last col] runs of 16 px tiles; positions are world px. Built by docs/fullgame/level_qa/overworld/overhaul/build.py.",
+    "main_roads": {
+      "beacon road": [
+        [
+          560,
+          366
+        ],
+        [
+          520,
+          360
+        ],
+        [
+          484,
+          340
+        ],
+        [
+          462,
+          314
+        ],
+        [
+          458,
+          290
+        ],
+        [
+          452,
+          262
+        ],
+        [
+          420,
+          246
+        ],
+        [
+          370,
+          238
+        ],
+        [
+          318,
+          236
+        ]
+      ],
+      "river road": [
+        [
+          736,
+          366
+        ],
+        [
+          800,
+          374
+        ],
+        [
+          880,
+          364
+        ],
+        [
+          960,
+          360
+        ],
+        [
+          1088,
+          360
+        ],
+        [
+          1136,
+          360
+        ],
+        [
+          1200,
+          360
+        ],
+        [
+          1240,
+          360
+        ]
+      ],
+      "processional": [
+        [
+          640,
+          262
+        ],
+        [
+          640,
+          232
+        ],
+        [
+          640,
+          150
+        ],
+        [
+          640,
+          96
+        ]
+      ]
+    },
+    "side_roads": {
+      "observatory road": [
+        [
+          484,
+          340
+        ],
+        [
+          440,
+          366
+        ],
+        [
+          380,
+          388
+        ],
+        [
+          310,
+          404
+        ],
+        [
+          250,
+          430
+        ],
+        [
+          200,
+          452
+        ],
+        [
+          150,
+          470
+        ]
+      ],
+      "garden path": [
+        [
+          640,
+          478
+        ],
+        [
+          640,
+          504
+        ]
+      ],
+      "pond walk": [
+        [
+          560,
+          600
+        ],
+        [
+          500,
+          612
+        ],
+        [
+          440,
+          624
+        ],
+        [
+          392,
+          604
+        ],
+        [
+          384,
+          572
+        ]
+      ],
+      "garden gate": [
+        [
+          452,
+          338
+        ],
+        [
+          444,
+          392
+        ],
+        [
+          448,
+          450
+        ],
+        [
+          450,
+          508
+        ]
+      ],
+      "overlook walk": [
+        [
+          760,
+          356
+        ],
+        [
+          776,
+          318
+        ],
+        [
+          806,
+          296
+        ],
+        [
+          856,
+          290
+        ],
+        [
+          912,
+          278
+        ],
+        [
+          946,
+          262
+        ]
+      ],
+      "launch path": [
+        [
+          1140,
+          340
+        ],
+        [
+          1150,
+          280
+        ],
+        [
+          1156,
+          220
+        ],
+        [
+          1160,
+          176
+        ],
+        [
+          1200,
+          168
+        ],
+        [
+          1264,
+          168
+        ]
+      ],
+      "trial path": [
+        [
+          1140,
+          372
+        ],
+        [
+          1150,
+          420
+        ],
+        [
+          1158,
+          470
+        ],
+        [
+          1162,
+          516
+        ]
+      ],
+      "cove rim": [
+        [
+          812,
+          376
+        ],
+        [
+          826,
+          420
+        ],
+        [
+          834,
+          456
+        ]
+      ]
+    },
+    "road_widths_px": {
+      "main": 36,
+      "side": 28
+    },
+    "features": {
+      "sundial": {
+        "centre": [
+          640,
+          366
+        ],
+        "radius": 92,
+        "gnomon": [
+          640,
+          336
+        ]
+      },
+      "bowl": {
+        "centre": [
+          640,
+          366
+        ],
+        "paving_r": 102
+      },
+      "crack": {
+        "rows_by_col": {
+          "4": [
+            16,
+            21
+          ],
+          "5": [
+            16,
+            21
+          ],
+          "6": [
+            16,
+            21
+          ],
+          "7": [
+            17,
+            20
+          ],
+          "8": [
+            17,
+            20
+          ],
+          "9": [
+            17,
+            20
+          ],
+          "10": [
+            16,
+            20
+          ],
+          "11": [
+            16,
+            20
+          ],
+          "12": [
+            17,
+            19
+          ],
+          "13": [
+            17,
+            19
+          ],
+          "14": [
+            17,
+            19
+          ],
+          "15": [
+            16,
+            19
+          ],
+          "16": [
+            16,
+            19
+          ],
+          "17": [
+            17,
+            19
+          ],
+          "18": [
+            17,
+            18
+          ],
+          "19": [
+            17,
+            18
+          ],
+          "20": [
+            17,
+            18
+          ],
+          "21": [
+            17,
+            19
+          ],
+          "22": [
+            17,
+            19
+          ],
+          "23": [
+            17,
+            19
+          ],
+          "24": [
+            17,
+            19
+          ],
+          "25": [
+            16,
+            19
+          ],
+          "26": [
+            16,
+            19
+          ],
+          "27": [
+            17,
+            19
+          ],
+          "28": [
+            17,
+            19
+          ],
+          "29": [
+            17,
+            19
+          ],
+          "30": [
+            17,
+            18
+          ]
+        },
+        "narrows_cols": [
+          18,
+          19,
+          20
+        ],
+        "bridge_cols": [
+          28,
+          29
+        ],
+        "outline_px": [
+          [
+            60,
+            266
+          ],
+          [
+            100,
+            268
+          ],
+          [
+            136,
+            272
+          ],
+          [
+            172,
+            264
+          ],
+          [
+            212,
+            276
+          ],
+          [
+            250,
+            268
+          ],
+          [
+            288,
+            280
+          ],
+          [
+            322,
+            276
+          ],
+          [
+            362,
+            268
+          ],
+          [
+            402,
+            276
+          ],
+          [
+            440,
+            270
+          ],
+          [
+            478,
+            282
+          ],
+          [
+            500,
+            290
+          ],
+          [
+            500,
+            294
+          ],
+          [
+            476,
+            312
+          ],
+          [
+            440,
+            308
+          ],
+          [
+            402,
+            316
+          ],
+          [
+            362,
+            306
+          ],
+          [
+            322,
+            308
+          ],
+          [
+            290,
+            310
+          ],
+          [
+            250,
+            318
+          ],
+          [
+            210,
+            310
+          ],
+          [
+            176,
+            326
+          ],
+          [
+            140,
+            334
+          ],
+          [
+            100,
+            340
+          ],
+          [
+            60,
+            342
+          ]
+        ],
+        "view_point": [
+          458,
+          292
+        ]
+      },
+      "hill_edge_px": [
+        [
+          500,
+          296
+        ],
+        [
+          556,
+          176
+        ]
+      ],
+      "beacon_terraces": {
+        "orchard": [
+          312,
+          236
+        ],
+        "bluff": [
+          128,
+          472
+        ],
+        "river_rise": [
+          1136,
+          360
+        ]
+      },
+      "telescope_apron": {
+        "centre": [
+          164,
+          504
+        ],
+        "radius": 20
+      },
+      "glasshouse": {
+        "walls_cols": [
+          34,
+          45
+        ],
+        "walls_rows": [
+          31,
+          39
+        ],
+        "doors": {
+          "north": [
+            [
+              39,
+              31
+            ],
+            [
+              40,
+              31
+            ]
+          ],
+          "west": [
+            [
+              34,
+              37
+            ]
+          ],
+          "south_tone_door": [
+            [
+              39,
+              39
+            ],
+            [
+              40,
+              39
+            ]
+          ]
+        },
+        "rect_px": [
+          548,
+          504,
+          184,
+          128
+        ]
+      },
+      "shed": {
+        "tiles": [
+          22,
+          31,
+          25,
+          33
+        ],
+        "bramble_door": [
+          [
+            23,
+            33
+          ],
+          [
+            24,
+            33
+          ]
+        ]
+      },
+      "forecourt": {
+        "tiles_cols": [
+          38,
+          41
+        ],
+        "tiles_rows": [
+          8,
+          13
+        ],
+        "ward_neck": [
+          [
+            39,
+            14
+          ],
+          [
+            40,
+            14
+          ]
+        ],
+        "ward_posts": [
+          [
+            38,
+            14
+          ],
+          [
+            41,
+            14
+          ]
+        ],
+        "tower": {
+          "arch_cols": [
+            39,
+            40
+          ],
+          "rows": [
+            3,
+            7
+          ]
+        },
+        "crest": "sun"
+      },
+      "belfry_vista": {
+        "pos": [
+          864,
+          252
+        ],
+        "window": [
+          864,
+          222
+        ],
+        "scale": 0.6,
+        "in": "north-east cove sky"
+      },
+      "river_spring": {
+        "pos": [
+          1000,
+          190
+        ]
+      },
+      "waterfall": {
+        "lip": [
+          1056,
+          650
+        ]
+      },
+      "pond": {
+        "centre": [
+          430,
+          588
+        ],
+        "radius": [
+          46,
+          26
+        ]
+      },
+      "trial_ring": {
+        "centre": [
+          1162,
+          560
+        ],
+        "radius": 44
+      },
+      "launch_pad": {
+        "compass": [
+          1160,
+          168
+        ],
+        "bridge_tiles": [
+          [
+            74,
+            9
+          ],
+          [
+            78,
+            11
+          ]
+        ]
+      },
+      "piers": {
+        "near": [
+          [
+            56,
+            21
+          ],
+          [
+            61,
+            23
+          ]
+        ],
+        "far": [
+          [
+            66,
+            21
+          ],
+          [
+            67,
+            23
+          ]
+        ],
+        "brazier": [
+          1068,
+          360
+        ],
+        "bridge_door": [
+          992,
+          336,
+          64,
+          48
+        ]
+      },
+      "rope_bridge": {
+        "tiles": [
+          [
+            77,
+            21
+          ],
+          [
+            79,
+            23
+          ]
+        ]
+      },
+      "overlook": {
+        "bench": [
+          856,
+          292
+        ],
+        "moth": [
+          952,
+          264
+        ],
+        "looks_at": [
+          864,
+          252
+        ]
+      },
+      "cove_rim": {
+        "end": [
+          834,
+          456
+        ],
+        "looks_at": [
+          1040,
+          640
+        ]
+      },
+      "ledge_chest": {
+        "lip": [
+          [
+            8,
+            35
+          ],
+          [
+            9,
+            36
+          ]
+        ],
+        "gap": [
+          [
+            8,
+            37
+          ],
+          [
+            9,
+            37
+          ]
+        ],
+        "rock": [
+          [
+            8,
+            38
+          ],
+          [
+            9,
+            39
+          ]
+        ]
+      },
+      "islets_px": [
+        [
+          30,
+          120,
+          10
+        ],
+        [
+          1262,
+          60,
+          7
+        ],
+        [
+          1262,
+          700,
+          9
+        ],
+        [
+          150,
+          690,
+          8
+        ],
+        [
+          930,
+          690,
+          6
+        ]
+      ],
+      "moon": [
+        1236,
+        76
+      ]
+    },
+    "tiles": {
+      "coast": [
+        [
+          6,
+          30,
+          30
+        ],
+        [
+          7,
+          30,
+          31
+        ],
+        [
+          8,
+          31,
+          32
+        ],
+        [
+          8,
+          37,
+          37
+        ],
+        [
+          8,
+          42,
+          42
+        ],
+        [
+          8,
+          68,
+          74
+        ],
+        [
+          9,
+          32,
+          32
+        ],
+        [
+          9,
+          37,
+          37
+        ],
+        [
+          9,
+          42,
+          42
+        ],
+        [
+          9,
+          66,
+          68
+        ],
+        [
+          10,
+          32,
+          33
+        ],
+        [
+          10,
+          37,
+          37
+        ],
+        [
+          10,
+          42,
+          42
+        ],
+        [
+          11,
+          33,
+          34
+        ],
+        [
+          11,
+          37,
+          37
+        ],
+        [
+          11,
+          42,
+          43
+        ],
+        [
+          12,
+          36,
+          37
+        ],
+        [
+          12,
+          43,
+          43
+        ],
+        [
+          12,
+          74,
+          75
+        ],
+        [
+          13,
+          43,
+          44
+        ],
+        [
+          13,
+          59,
+          59
+        ],
+        [
+          13,
+          74,
+          75
+        ],
+        [
+          14,
+          44,
+          44
+        ],
+        [
+          14,
+          57,
+          59
+        ],
+        [
+          14,
+          73,
+          74
+        ],
+        [
+          15,
+          44,
+          46
+        ],
+        [
+          15,
+          57,
+          57
+        ],
+        [
+          16,
+          47,
+          52
+        ],
+        [
+          16,
+          55,
+          57
+        ],
+        [
+          17,
+          52,
+          55
+        ],
+        [
+          20,
+          74,
+          75
+        ],
+        [
+          22,
+          5,
+          6
+        ],
+        [
+          23,
+          5,
+          5
+        ],
+        [
+          24,
+          5,
+          5
+        ],
+        [
+          24,
+          75,
+          76
+        ],
+        [
+          25,
+          5,
+          5
+        ],
+        [
+          25,
+          75,
+          75
+        ],
+        [
+          26,
+          4,
+          5
+        ],
+        [
+          27,
+          4,
+          4
+        ],
+        [
+          28,
+          4,
+          4
+        ],
+        [
+          29,
+          4,
+          4
+        ],
+        [
+          29,
+          48,
+          56
+        ],
+        [
+          30,
+          4,
+          4
+        ],
+        [
+          30,
+          47,
+          48
+        ],
+        [
+          30,
+          56,
+          58
+        ],
+        [
+          31,
+          4,
+          4
+        ],
+        [
+          31,
+          46,
+          47
+        ],
+        [
+          31,
+          58,
+          58
+        ],
+        [
+          32,
+          4,
+          5
+        ],
+        [
+          32,
+          46,
+          47
+        ],
+        [
+          32,
+          58,
+          59
+        ],
+        [
+          33,
+          5,
+          6
+        ],
+        [
+          33,
+          46,
+          47
+        ],
+        [
+          33,
+          59,
+          60
+        ],
+        [
+          34,
+          6,
+          8
+        ],
+        [
+          34,
+          46,
+          46
+        ],
+        [
+          34,
+          60,
+          60
+        ],
+        [
+          35,
+          14,
+          14
+        ],
+        [
+          35,
+          46,
+          46
+        ],
+        [
+          35,
+          60,
+          61
+        ],
+        [
+          36,
+          10,
+          17
+        ],
+        [
+          36,
+          46,
+          46
+        ],
+        [
+          36,
+          61,
+          62
+        ],
+        [
+          37,
+          17,
+          19
+        ],
+        [
+          37,
+          62,
+          62
+        ],
+        [
+          37,
+          75,
+          76
+        ],
+        [
+          38,
+          20,
+          20
+        ],
+        [
+          38,
+          62,
+          62
+        ],
+        [
+          38,
+          73,
+          75
+        ],
+        [
+          39,
+          62,
+          63
+        ],
+        [
+          39,
+          68,
+          73
+        ],
+        [
+          40,
+          23,
+          37
+        ],
+        [
+          40,
+          42,
+          44
+        ],
+        [
+          40,
+          63,
+          63
+        ],
+        [
+          41,
+          31,
+          37
+        ],
+        [
+          41,
+          42,
+          42
+        ]
+      ],
+      "woods": [
+        [
+          5,
+          22,
+          27
+        ],
+        [
+          6,
+          17,
+          29
+        ],
+        [
+          7,
+          14,
+          21
+        ],
+        [
+          8,
+          12,
+          16
+        ],
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          9,
+          62,
+          65
+        ],
+        [
+          10,
+          10,
+          12
+        ],
+        [
+          10,
+          61,
+          65
+        ],
+        [
+          11,
+          9,
+          10
+        ],
+        [
+          11,
+          60,
+          60
+        ],
+        [
+          11,
+          64,
+          64
+        ],
+        [
+          12,
+          8,
+          9
+        ],
+        [
+          12,
+          33,
+          33
+        ],
+        [
+          12,
+          60,
+          60
+        ],
+        [
+          13,
+          8,
+          9
+        ],
+        [
+          14,
+          7,
+          8
+        ],
+        [
+          14,
+          34,
+          34
+        ],
+        [
+          15,
+          6,
+          7
+        ],
+        [
+          15,
+          33,
+          36
+        ],
+        [
+          15,
+          73,
+          73
+        ],
+        [
+          16,
+          32,
+          34
+        ],
+        [
+          16,
+          73,
+          73
+        ],
+        [
+          17,
+          32,
+          32
+        ],
+        [
+          17,
+          73,
+          73
+        ],
+        [
+          18,
+          73,
+          73
+        ],
+        [
+          19,
+          73,
+          74
+        ],
+        [
+          26,
+          75,
+          75
+        ],
+        [
+          27,
+          75,
+          75
+        ],
+        [
+          28,
+          75,
+          76
+        ],
+        [
+          29,
+          75,
+          77
+        ],
+        [
+          30,
+          75,
+          77
+        ],
+        [
+          31,
+          75,
+          77
+        ],
+        [
+          32,
+          75,
+          77
+        ],
+        [
+          33,
+          75,
+          77
+        ],
+        [
+          34,
+          75,
+          77
+        ],
+        [
+          35,
+          76,
+          77
+        ],
+        [
+          36,
+          76,
+          77
+        ]
+      ],
+      "hill_ledge": [
+        [
+          13,
+          33,
+          33
+        ],
+        [
+          14,
+          33,
+          33
+        ],
+        [
+          15,
+          32,
+          32
+        ],
+        [
+          17,
+          31,
+          31
+        ],
+        [
+          18,
+          31,
+          31
+        ],
+        [
+          19,
+          31,
+          31
+        ]
+      ],
+      "bowl_ledge": [],
+      "bluff_ledge": [
+        [
+          26,
+          6,
+          13
+        ],
+        [
+          26,
+          16,
+          16
+        ],
+        [
+          27,
+          16,
+          16
+        ],
+        [
+          28,
+          16,
+          16
+        ],
+        [
+          29,
+          16,
+          16
+        ],
+        [
+          30,
+          16,
+          16
+        ],
+        [
+          31,
+          15,
+          16
+        ],
+        [
+          32,
+          15,
+          15
+        ],
+        [
+          33,
+          14,
+          15
+        ],
+        [
+          34,
+          13,
+          14
+        ],
+        [
+          35,
+          12,
+          13
+        ]
+      ],
+      "hedge": [
+        [
+          30,
+          23,
+          26
+        ],
+        [
+          30,
+          29,
+          31
+        ],
+        [
+          31,
+          21,
+          21
+        ],
+        [
+          31,
+          31,
+          33
+        ],
+        [
+          32,
+          21,
+          21
+        ],
+        [
+          33,
+          21,
+          21
+        ],
+        [
+          34,
+          20,
+          21
+        ],
+        [
+          35,
+          20,
+          20
+        ],
+        [
+          36,
+          20,
+          20
+        ],
+        [
+          37,
+          20,
+          21
+        ],
+        [
+          38,
+          21,
+          21
+        ],
+        [
+          39,
+          21,
+          22
+        ],
+        [
+          40,
+          22,
+          22
+        ]
+      ],
+      "court_cliff": [
+        [
+          12,
+          34,
+          35
+        ],
+        [
+          12,
+          42,
+          42
+        ],
+        [
+          13,
+          34,
+          37
+        ],
+        [
+          13,
+          42,
+          42
+        ],
+        [
+          14,
+          35,
+          37
+        ],
+        [
+          14,
+          42,
+          43
+        ]
+      ],
+      "ward_post": [
+        [
+          14,
+          38,
+          38
+        ],
+        [
+          14,
+          41,
+          41
+        ]
+      ],
+      "tower": [
+        [
+          3,
+          39,
+          41
+        ],
+        [
+          4,
+          38,
+          41
+        ],
+        [
+          5,
+          37,
+          42
+        ],
+        [
+          6,
+          37,
+          38
+        ],
+        [
+          6,
+          41,
+          42
+        ],
+        [
+          7,
+          37,
+          38
+        ],
+        [
+          7,
+          41,
+          42
+        ]
+      ],
+      "tower_arch": [
+        [
+          6,
+          39,
+          40
+        ],
+        [
+          7,
+          39,
+          40
+        ]
+      ],
+      "glass_wall": [
+        [
+          31,
+          34,
+          38
+        ],
+        [
+          31,
+          41,
+          45
+        ],
+        [
+          32,
+          34,
+          34
+        ],
+        [
+          32,
+          45,
+          45
+        ],
+        [
+          33,
+          34,
+          34
+        ],
+        [
+          33,
+          45,
+          45
+        ],
+        [
+          34,
+          34,
+          34
+        ],
+        [
+          34,
+          45,
+          45
+        ],
+        [
+          35,
+          34,
+          34
+        ],
+        [
+          35,
+          45,
+          45
+        ],
+        [
+          36,
+          34,
+          34
+        ],
+        [
+          36,
+          45,
+          45
+        ],
+        [
+          37,
+          45,
+          45
+        ],
+        [
+          38,
+          34,
+          34
+        ],
+        [
+          38,
+          45,
+          45
+        ],
+        [
+          39,
+          34,
+          38
+        ],
+        [
+          39,
+          41,
+          45
+        ]
+      ],
+      "glass_floor": [
+        [
+          31,
+          39,
+          40
+        ],
+        [
+          32,
+          35,
+          44
+        ],
+        [
+          33,
+          35,
+          44
+        ],
+        [
+          34,
+          35,
+          44
+        ],
+        [
+          35,
+          35,
+          44
+        ],
+        [
+          36,
+          35,
+          44
+        ],
+        [
+          37,
+          34,
+          44
+        ],
+        [
+          38,
+          35,
+          44
+        ],
+        [
+          39,
+          39,
+          40
+        ]
+      ],
+      "shed_wall": [
+        [
+          31,
+          22,
+          25
+        ],
+        [
+          32,
+          22,
+          22
+        ],
+        [
+          32,
+          25,
+          25
+        ],
+        [
+          33,
+          22,
+          22
+        ],
+        [
+          33,
+          25,
+          25
+        ]
+      ],
+      "shed_floor": [
+        [
+          32,
+          23,
+          24
+        ]
+      ],
+      "shed_door": [
+        [
+          33,
+          23,
+          24
+        ]
+      ],
+      "stair_wall": [
+        [
+          40,
+          38,
+          38
+        ],
+        [
+          40,
+          41,
+          41
+        ],
+        [
+          41,
+          38,
+          38
+        ],
+        [
+          41,
+          41,
+          41
+        ],
+        [
+          42,
+          38,
+          38
+        ],
+        [
+          42,
+          41,
+          41
+        ],
+        [
+          43,
+          38,
+          38
+        ],
+        [
+          43,
+          41,
+          41
+        ]
+      ],
+      "foundry_stair": [
+        [
+          40,
+          39,
+          40
+        ],
+        [
+          41,
+          39,
+          40
+        ],
+        [
+          42,
+          39,
+          40
+        ],
+        [
+          43,
+          39,
+          40
+        ]
+      ],
+      "court_paving": [
+        [
+          8,
+          38,
+          41
+        ],
+        [
+          9,
+          38,
+          41
+        ],
+        [
+          10,
+          38,
+          41
+        ],
+        [
+          11,
+          38,
+          41
+        ],
+        [
+          12,
+          38,
+          41
+        ],
+        [
+          13,
+          38,
+          41
+        ],
+        [
+          14,
+          39,
+          40
+        ]
+      ],
+      "bowl_paving": [
+        [
+          17,
+          37,
+          42
+        ],
+        [
+          18,
+          35,
+          44
+        ],
+        [
+          19,
+          35,
+          44
+        ],
+        [
+          20,
+          34,
+          45
+        ],
+        [
+          21,
+          34,
+          45
+        ],
+        [
+          22,
+          34,
+          45
+        ],
+        [
+          23,
+          34,
+          45
+        ],
+        [
+          24,
+          34,
+          45
+        ],
+        [
+          25,
+          34,
+          45
+        ],
+        [
+          26,
+          35,
+          44
+        ],
+        [
+          27,
+          36,
+          43
+        ],
+        [
+          28,
+          37,
+          42
+        ]
+      ],
+      "main_road": [
+        [
+          14,
+          19,
+          26
+        ],
+        [
+          15,
+          19,
+          28
+        ],
+        [
+          15,
+          39,
+          40
+        ],
+        [
+          16,
+          27,
+          29
+        ],
+        [
+          16,
+          39,
+          40
+        ],
+        [
+          20,
+          28,
+          30
+        ],
+        [
+          21,
+          29,
+          33
+        ],
+        [
+          21,
+          46,
+          46
+        ],
+        [
+          21,
+          56,
+          61
+        ],
+        [
+          21,
+          66,
+          76
+        ],
+        [
+          22,
+          30,
+          33
+        ],
+        [
+          22,
+          46,
+          61
+        ],
+        [
+          22,
+          66,
+          76
+        ],
+        [
+          23,
+          32,
+          33
+        ],
+        [
+          23,
+          46,
+          61
+        ],
+        [
+          23,
+          66,
+          76
+        ],
+        [
+          24,
+          49,
+          50
+        ]
+      ],
+      "side_road": [
+        [
+          12,
+          71,
+          72
+        ],
+        [
+          13,
+          71,
+          72
+        ],
+        [
+          14,
+          71,
+          72
+        ],
+        [
+          15,
+          71,
+          72
+        ],
+        [
+          16,
+          58,
+          59
+        ],
+        [
+          16,
+          71,
+          72
+        ],
+        [
+          17,
+          51,
+          51
+        ],
+        [
+          17,
+          56,
+          58
+        ],
+        [
+          17,
+          71,
+          72
+        ],
+        [
+          18,
+          49,
+          56
+        ],
+        [
+          18,
+          71,
+          72
+        ],
+        [
+          19,
+          48,
+          49
+        ],
+        [
+          19,
+          71,
+          72
+        ],
+        [
+          20,
+          47,
+          48
+        ],
+        [
+          20,
+          70,
+          71
+        ],
+        [
+          21,
+          27,
+          28
+        ],
+        [
+          21,
+          47,
+          48
+        ],
+        [
+          22,
+          26,
+          29
+        ],
+        [
+          23,
+          23,
+          28
+        ],
+        [
+          24,
+          19,
+          25
+        ],
+        [
+          24,
+          27,
+          28
+        ],
+        [
+          24,
+          51,
+          51
+        ],
+        [
+          24,
+          71,
+          72
+        ],
+        [
+          25,
+          16,
+          21
+        ],
+        [
+          25,
+          27,
+          28
+        ],
+        [
+          25,
+          50,
+          51
+        ],
+        [
+          25,
+          71,
+          72
+        ],
+        [
+          26,
+          14,
+          15
+        ],
+        [
+          26,
+          17,
+          18
+        ],
+        [
+          26,
+          27,
+          28
+        ],
+        [
+          26,
+          51,
+          52
+        ],
+        [
+          26,
+          71,
+          72
+        ],
+        [
+          27,
+          12,
+          15
+        ],
+        [
+          27,
+          27,
+          28
+        ],
+        [
+          27,
+          51,
+          52
+        ],
+        [
+          27,
+          71,
+          72
+        ],
+        [
+          28,
+          9,
+          13
+        ],
+        [
+          28,
+          27,
+          28
+        ],
+        [
+          28,
+          51,
+          52
+        ],
+        [
+          28,
+          71,
+          72
+        ],
+        [
+          29,
+          8,
+          11
+        ],
+        [
+          29,
+          27,
+          28
+        ],
+        [
+          29,
+          39,
+          40
+        ],
+        [
+          29,
+          71,
+          72
+        ],
+        [
+          30,
+          27,
+          28
+        ],
+        [
+          30,
+          39,
+          40
+        ],
+        [
+          30,
+          72,
+          72
+        ],
+        [
+          31,
+          27,
+          28
+        ],
+        [
+          31,
+          72,
+          73
+        ],
+        [
+          32,
+          28,
+          28
+        ],
+        [
+          32,
+          72,
+          73
+        ],
+        [
+          35,
+          23,
+          24
+        ],
+        [
+          36,
+          23,
+          23
+        ],
+        [
+          37,
+          23,
+          23
+        ],
+        [
+          37,
+          30,
+          33
+        ],
+        [
+          38,
+          24,
+          33
+        ],
+        [
+          39,
+          26,
+          29
+        ]
+      ],
+      "pier": [],
+      "crack": [
+        [
+          16,
+          4,
+          6
+        ],
+        [
+          16,
+          10,
+          11
+        ],
+        [
+          16,
+          15,
+          16
+        ],
+        [
+          16,
+          25,
+          26
+        ],
+        [
+          17,
+          4,
+          27
+        ],
+        [
+          17,
+          30,
+          30
+        ],
+        [
+          18,
+          4,
+          27
+        ],
+        [
+          18,
+          30,
+          30
+        ],
+        [
+          19,
+          4,
+          17
+        ],
+        [
+          19,
+          21,
+          27
+        ],
+        [
+          20,
+          4,
+          11
+        ],
+        [
+          21,
+          4,
+          6
+        ]
+      ],
+      "crack_bridge": [
+        [
+          17,
+          28,
+          29
+        ],
+        [
+          18,
+          28,
+          29
+        ],
+        [
+          19,
+          28,
+          29
+        ]
+      ],
+      "ledge_gap": [
+        [
+          37,
+          8,
+          9
+        ]
+      ],
+      "ledge_rock": [
+        [
+          38,
+          8,
+          9
+        ],
+        [
+          39,
+          8,
+          9
+        ]
+      ],
+      "bluff_lip": [
+        [
+          35,
+          8,
+          9
+        ],
+        [
+          36,
+          8,
+          9
+        ]
+      ],
+      "river": [
+        [
+          11,
+          61,
+          63
+        ],
+        [
+          12,
+          61,
+          63
+        ],
+        [
+          13,
+          60,
+          62
+        ],
+        [
+          14,
+          60,
+          62
+        ],
+        [
+          15,
+          60,
+          62
+        ],
+        [
+          16,
+          60,
+          62
+        ],
+        [
+          17,
+          60,
+          63
+        ],
+        [
+          18,
+          60,
+          63
+        ],
+        [
+          19,
+          61,
+          64
+        ],
+        [
+          20,
+          61,
+          64
+        ],
+        [
+          21,
+          62,
+          65
+        ],
+        [
+          22,
+          62,
+          65
+        ],
+        [
+          23,
+          62,
+          65
+        ],
+        [
+          24,
+          62,
+          65
+        ],
+        [
+          25,
+          62,
+          65
+        ],
+        [
+          26,
+          62,
+          65
+        ],
+        [
+          27,
+          62,
+          65
+        ],
+        [
+          28,
+          62,
+          65
+        ],
+        [
+          29,
+          62,
+          65
+        ],
+        [
+          30,
+          63,
+          65
+        ],
+        [
+          31,
+          63,
+          65
+        ],
+        [
+          32,
+          63,
+          66
+        ],
+        [
+          33,
+          63,
+          66
+        ],
+        [
+          34,
+          64,
+          66
+        ],
+        [
+          35,
+          64,
+          66
+        ],
+        [
+          36,
+          64,
+          66
+        ],
+        [
+          37,
+          64,
+          67
+        ],
+        [
+          38,
+          64,
+          67
+        ],
+        [
+          39,
+          64,
+          67
+        ],
+        [
+          40,
+          64,
+          65
+        ]
+      ],
+      "pond": [
+        [
+          35,
+          25,
+          28
+        ],
+        [
+          36,
+          24,
+          29
+        ],
+        [
+          37,
+          24,
+          28
+        ]
+      ],
+      "rope_bridge": [
+        [
+          21,
+          77,
+          79
+        ],
+        [
+          22,
+          77,
+          79
+        ],
+        [
+          23,
+          77,
+          79
+        ]
+      ],
+      "launch_pad": [
+        [
+          9,
+          70,
+          73
+        ],
+        [
+          10,
+          70,
+          73
+        ],
+        [
+          11,
+          70,
+          73
+        ]
+      ],
+      "launch_bridge": [
+        [
+          9,
+          74,
+          78
+        ],
+        [
+          10,
+          74,
+          78
+        ],
+        [
+          11,
+          74,
+          78
+        ]
+      ]
+    }
+  }
 }

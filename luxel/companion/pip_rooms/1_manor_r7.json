@@ -1,0 +1,101 @@
+{
+  "pace": 1.0,
+  "steps": [
+    {
+      "id": "ki",
+      "when": "!flag:manor_gallery_stair",
+      "done": "it:shelf_r7_ki.powered",
+      "latch": true,
+      "act": "go",
+      "target": "eye_r7_ki",
+      "for": "shelf_r7_ki",
+      "intro": true
+    },
+    {
+      "id": "shade",
+      "when": "!flag:manor_gallery_stair && it:hook_r7_shade.hooked && !it:shelf_r7_sho.powered",
+      "act": "hang",
+      "target": "hook_r7_lit",
+      "pace": 0.6
+    },
+    {
+      "id": "climb",
+      "when": "!flag:manor_gallery_stair && it:shelf_r7_sho.powered && it:hook_r7_lit.hooked && wy>100",
+      "act": "go",
+      "target": [
+        128,
+        72
+      ],
+      "lead": true
+    },
+    {
+      "id": "sho",
+      "when": "!flag:manor_gallery_stair",
+      "done": "wy<100 || wx<92",
+      "act": "hang",
+      "target": "hook_r7_lit"
+    },
+    {
+      "id": "stair",
+      "when": "!flag:manor_gallery_stair",
+      "act": "stand",
+      "target": "plate_r7_stair",
+      "lead": true
+    },
+    {
+      "id": "ten",
+      "when": "!it:shelf_r7_exit.powered && !flag:manor_r7_shelf_wedged",
+      "done": "it:shelf_r7_rolling.powered",
+      "latch": true,
+      "act": "hang",
+      "target": "hook_r7_west",
+      "for": "hook_r7_east"
+    },
+    {
+      "id": "exit_shelf",
+      "when": "!it:shelf_r7_exit.powered && !flag:manor_r7_shelf_wedged",
+      "act": "hang",
+      "target": "hook_r7_east",
+      "pace": 2.5
+    },
+    {
+      "id": "walk_out",
+      "when": "it:shelf_r7_exit.powered && !flag:manor_r7_shelf_wedged",
+      "act": "go",
+      "target": "exit:exit_r7_north",
+      "lead": true
+    },
+    {
+      "id": "out",
+      "act": "go",
+      "target": "exit:exit_r7_north",
+      "pace": 1.5
+    }
+  ],
+  "moments": [
+    {
+      "id": "steward_gaze",
+      "do": "hide",
+      "when": "wy<100 && !flag:manor_r7_shelf_wedged && !it:hook_r7_west.hooked",
+      "target": "eye_r7_steward",
+      "near": 200
+    },
+    {
+      "id": "still_sees",
+      "do": "look",
+      "when": "it:hook_r7_west.hooked && !it:shelf_r7_exit.powered",
+      "edge": true,
+      "target": "eye_r7_steward",
+      "near": 220
+    },
+    {
+      "id": "stair_lamp",
+      "do": "perch",
+      "when": "flag:manor_gallery_stair",
+      "edge": true,
+      "target": "lamp_r7_stair",
+      "near": 80,
+      "hold": 3.0
+    }
+  ]
+}

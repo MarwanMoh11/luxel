@@ -9,8 +9,16 @@ const VIEW_SIZE: Vector2 = Vector2(320.0, 180.0)
 const MAX_LIGHTS: int = 24
 const MAX_LIT_ZONES: int = 8
 const MAX_BURST_LIGHTS: int = 12
+const BELL_TONES: Array[String] = ["dawn", "dusk", "war"]
+const BELL_LIGHT_SECONDS: Array[float] = [4.0, 3.5, 5.5]
+const BELL_RELEASE_S: float = 0.75
 const TINT_LERP_S: float = 0.6
 const DEFAULT_TINT: Vector3 = Vector3(0.60, 0.58, 0.78)
+## Bell Isle night depth outside every light (N3). 0.82 + 0.56 * 0.20 = 0.93 of the way to the night colour.
+const NIGHT_BASE: float = 0.88 # was 0.82 (Marwan, 2026-12-04: the environment a bit darker, to match the dark foes)
+const LIT_LEVEL: float = 0.30 # Bell Isle: the darkness left when every light of a place is lit (0 = full day)
+const INDOOR_POOL_R: float = 0.72 # Bell Isle interiors: a room lamp's pool radius and strength against outdoors (1.0 = as before)
+const INDOOR_POOL_I: float = 0.80
 
 const BIOME_TINTS: Dictionary = {
 	0: Vector3(0.72, 0.64, 0.78), # Wick House Hub: warm candlelit hearth interior
@@ -48,17 +56,27 @@ var _trans_speed: float = 4.5
 var _phase_flash: float = 0.0
 var _focus_flash: float = 0.0
 var _beacon_lift: float = 0.0
+var _night_depth: float = 0.0
+var _lift: LxLightLift = LxLightLift.new() # D5: light runs out from each lit source (DIMLIGHT: pools only, no flood)
 var _sanctum_cleared: bool = false
 var _boss_phase: int = 0
 var _boss_vig: float = 0.0
 var _burst_lights: Array[Dictionary] = []
 var _bound_events: LxEventBus = null
+var _demo_lighting: bool = false
+## One visual wave per tone. XY is its world origin, Z its start, W its end.
+var _bell_light_times := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
+var _bell_lights := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
+var _bell_ride: Array[Dictionary] = [{}, {}, {}] # Dusk's night rides its bell's ring wave (LxBellNight, D4J 2026-12-05)
 
 func _ready() -> void:
 	layer = 5
 	active_instance = self
 	_ensure_veil()
 	_sync_events()
+	var sounds := LxAmbientSounds.new() # N3: Bell Isle's room beds, resting music and far one-shots
+	sounds.name = "AmbientSounds"
+	add_child(sounds)
 
 func _exit_tree() -> void:
 	if active_instance == self:
@@ -117,6 +135,41 @@ func reset_zones() -> void:
 	_sanctum_cleared = false
 	_boss_phase = 0
 	_boss_vig = 0.0
+	_bell_light_times.fill(Vector4.ZERO)
+
+func ring_demo_bell(tone: String, pos: Vector2, region: Node, wave: Object = null) -> bool:
+	if not _demo_lighting or region != Lx.world:
+		return false
+	var slot: int = BELL_TONES.find(tone)
+	if slot < 0:
+		return false
+	if _bell_light_times[slot].w > _clock and _clock - _bell_light_times[slot].z < 0.65:
+		return true
+	for i: int in BELL_TONES.size():
+		if i != slot and _bell_light_times[i].w > _clock:
+			var previous: Vector4 = _bell_light_times[i]
+			previous.w = minf(previous.w, _clock + BELL_RELEASE_S)
+			_bell_light_times[i] = previous
+	if tone == "war": # War is a shockwave on the floor (LxRingWave), never a tint over the screen (Marwan, 2026-12-01)
+		return false
+	_bell_ride[slot] = LxBellNight.ride(tone, wave)
+	_bell_light_times[slot] = Vector4(pos.x, pos.y, _clock, _clock + BELL_LIGHT_SECONDS[slot] + LxBellNight.hold_extra(_bell_ride[slot]))
+	return true
+
+func _sync_demo_lighting(flash_reduced: bool, dt: float = 0.0) -> void:
+	for i: int in BELL_TONES.size():
+		var timing: Vector4 = _bell_light_times[i]
+		if timing.w <= _clock:
+			_bell_lights[i] = Vector4.ZERO
+			continue
+		var age: float = _clock - timing.z
+		var rise: float = smoothstep(0.0, 0.28 if flash_reduced else 0.18, age)
+		var tail: float = smoothstep(0.0, BELL_RELEASE_S, timing.w - _clock)
+		var reach: float = 154.0 if i == 0 else 420.0
+		var radius: float = minf(reach, 8.0 + age * 260.0)
+		radius = LxBellNight.radius(_bell_ride[i], reach, radius, dt)
+		_bell_lights[i] = Vector4(timing.x, timing.y, radius, rise * tail * (0.68 if flash_reduced else 1.0))
+	_mat.set_shader_parameter("bell_lights", _bell_lights)
 
 func trigger_dawn_wave(origin: Vector2, speed: float = 280.0, max_radius: float = 1600.0) -> void:
 	wave_active = true
@@ -173,18 +226,48 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 		var vr: Vector2 = get_viewport().get_visible_rect().size
 		if vr.x > 0.0 and vr.y > 0.0:
 			view_sz = vr
-	_veil.position = Vector2.ZERO
-	_veil.size = view_sz
+	_veil.position = Vector2.ZERO; _veil.size = view_sz
+	view_sz = LxCinematic.world_view(view_sz) # a cutscene's zoom (CUT_CINEMA): the world the camera shows on the veil
 
 	var cam_center: Vector2 = Lx.camera.global_position if (Lx.camera != null and is_instance_valid(Lx.camera)) else view_sz * 0.5
-	var target_lift: float = 0.14 if relit_ow else (0.17 if _sanctum_cleared else (0.09 if relit_dng else (0.032 * float(lit_b))))
+	var lit_b_lift: int = 0 if (_lift.spatial and region != null) else lit_b # DIMLIGHT: lit beacons never lift the whole place
+	var target_lift: float = 0.14 if relit_ow else (0.17 if _sanctum_cleared else (0.09 if relit_dng else (0.032 * float(lit_b_lift))))
 	_beacon_lift = move_toward(_beacon_lift, target_lift, dt * 0.16) if dt > 0.0 else target_lift
 	var b_off: float = LxBiomeRules.active_instance.get_darkness_offset() if (LxBiomeRules.active_instance != null and is_instance_valid(LxBiomeRules.active_instance)) else 0.0
 	var b_phase: float = LxBiomeRules.active_instance.get_shader_phase() if (LxBiomeRules.active_instance != null and is_instance_valid(LxBiomeRules.active_instance)) else 0.5
 	var b_id: int = region.current_island_id if (region != null and region.current_island_id >= 0) else 1
+	# Bell Isle's night look (lantern pool, bell moods) in the full game and the demo alike; only the full game's relit
+	# (dawn) Bell Isle, which the demo never reaches, keeps the old lifted lighting. (The name predates the full game.)
+	var bell_relit: bool = Lx.state != null and is_instance_valid(Lx.state) and Lx.state.relit_islands.has(b_id)
+	_demo_lighting = region != null and b_id == LxDemo.ISLAND and not bell_relit
+	if _mat.shader != LxLightRefine.shader_for(_demo_lighting, DARKNESS_SHADER): _mat.shader = LxLightRefine.shader_for(_demo_lighting, DARKNESS_SHADER) # D11 refine, the default (`-- look=today` for the look before)
 	var is_dng: bool = region != null and region.is_dungeon
 	var max_dark: float = 0.24 if b_id == 0 else (0.38 if is_dng else 0.44)
 	var eff_dark: float = clampf((darkness_strength + b_off) * 0.58 - _beacon_lift, 0.0, max_dark)
+	if _demo_lighting:
+		# N3 (2026-12-04): a deeper night outside the light (was 0.58 + d * 0.30, clamp 0.48-0.90). Knob: NIGHT_BASE.
+		eff_dark = clampf(NIGHT_BASE + darkness_strength * 0.20 + b_off * 0.50 - _beacon_lift * 0.65, 0.60, 0.97)
+		_sync_demo_lighting(flash_red, dt)
+	# A place starts as dark as the Dusk bell's night and its own lights lift it: light them all and it is lit up
+	# (Marwan, 2026-12-04; LIT_LEVEL is how light "all lit" is). See _lit_progress.
+	# D5: outdoors where a place has beacons the lift is spatial (LxLightLift: per source, run out as a front; the
+	# shader lifts each pixel by the lights near it). Elsewhere one share for the place, eased in.
+	if _demo_lighting: _lift.update(dt, region)
+	else: _lift.spatial = false
+	var spatial: bool = _demo_lighting and _lift.spatial
+	var lit_p: float = (_lift.lit_at(_player_pos()) if spatial else _lit_progress(region)) if _demo_lighting else 1.0
+	var depth_t: float = (1.0 - lit_p) if _demo_lighting else 0.0
+	_night_depth = depth_t if (spatial or dt <= 0.0) else move_toward(_night_depth, depth_t, dt * 0.35)
+	if _demo_lighting and not spatial:
+		eff_dark = lerpf(LIT_LEVEL, eff_dark, _night_depth)
+		_mat.set_shader_parameter("darkness_strength", eff_dark)
+	_lift.send(_mat)
+	_mat.set_shader_parameter("lit_level", LIT_LEVEL)
+	_mat.set_shader_parameter("night_depth", _night_depth)
+	_mat.set_shader_parameter("demo_lighting", _demo_lighting)
+	_mat.set_shader_parameter("indoor", 1.0 if is_dng else 0.0)
+	LxSpookyLook.send(_mat, dt, region, is_dng, _demo_lighting) # D5 spooky night; revert: luxel/data/look.json enabled false
+	LxFightFloor.send(_mat, dt, region, _demo_lighting) # D10 LITFLOOR: a fight lights its arena floor while its foes are awake
 	var target_vig: float = 0.0
 	if b_id >= 2 and _boss_phase >= 2:
 		var fr_v: float = 0.65 if flash_red else 1.0
@@ -211,13 +294,20 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 	_mat.set_shader_parameter("phase_flash", clampf(_phase_flash, 0.0, 1.0))
 	_mat.set_shader_parameter("focus_flash", clampf(_focus_flash, 0.0, 1.0))
 	_mat.set_shader_parameter("shader_clock", _clock)
-	var use_shafts: float = 0.80 if is_dng else 0.0
+	var use_shafts: float = (0.10 if _demo_lighting else 0.80) if is_dng else 0.0 # 0.22 before: interiors stay dark (2026-12-04)
 	_mat.set_shader_parameter("dungeon_shafts", use_shafts)
 
 	# Dual-frequency organic flame breath (calm gentle breath when flash_reduction is enabled)
 	var flicker: float = (0.985 + 0.015 * sin(_clock * 2.4)) if flash_red else (0.955 + 0.030 * sin(_clock * 5.2) + 0.015 * sin(_clock * 13.7))
+	if _demo_lighting:
+		flicker = 0.993 + 0.007 * sin(_clock * 2.4)
 	var lights := PackedVector4Array()
-	_append_player_lights(lights, flicker, is_dng)
+	LxNightLightSources.append_player_lights(lights, flicker, is_dng, _demo_lighting)
+	_mat.set_shader_parameter("lantern_count", lights.size() if _demo_lighting else 0)
+	if is_instance_valid(Lx.player) and is_instance_valid(Lx.companion) and Lx.companion.has_method("get_light_pool"):
+		var pip: Vector4 = Lx.companion.call("get_light_pool") as Vector4
+		if pip.z > 1.0 and pip.w > 0.001:
+			lights.append(Vector4(pip.x, pip.y, pip.z * flicker, pip.w))
 
 	var candidates: Array[Dictionary] = []
 	for b: Dictionary in _burst_lights:
@@ -228,19 +318,22 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 		var lim_b: float = 320.0 + br
 		var d2_b: float = bpos.distance_squared_to(cam_center)
 		if bi > 0.02 and d2_b <= lim_b * lim_b:
-			candidates.append({"d": d2_b - 1800.0, "v": Vector4(bpos.x, bpos.y, br, bi)})
+			candidates.append({"d": d2_b - 1800.0, "v": Vector4(bpos.x, bpos.y, br, bi), "c": LxLightRefine.TINT_SOFT})
 
 	if region != null:
-		for pool: Vector4 in region.get_light_pools():
+		for pool: Vector4 in (LxLightRefine.fixture_pools(region) if (LxLightRefine.on and _demo_lighting) else region.get_light_pools()):
 			if pool.z <= 1.0 or pool.w <= 0.001:
 				continue
 			var p := Vector2(pool.x, pool.y)
 			var lim_p: float = 340.0 + pool.z
 			var d2_p: float = p.distance_squared_to(cam_center)
 			if d2_p <= lim_p * lim_p:
-				candidates.append({"d": d2_p, "v": Vector4(pool.x, pool.y, pool.z * flicker, pool.w)})
+				# Indoors the dark stays (Marwan, 2026-12-04: "the dark ambient environment remains even inside ... we start
+				# completely dark, and we just light up the island"): a room's lamps are small candle pools, not room light.
+				var in_k: Vector2 = Vector2(INDOOR_POOL_R, INDOOR_POOL_I) if (is_dng and _demo_lighting) else Vector2.ONE
+				candidates.append({"d": d2_p, "v": Vector4(pool.x, pool.y, pool.z * flicker * in_k.x, pool.w * in_k.y)})
 		for e: LxEnemyBrain in region.get_enemies():
-			if e != null and is_instance_valid(e) and e.is_alive() and e.is_boss:
+			if e != null and is_instance_valid(e) and e.is_alive() and e.is_boss and not (LxLightRefine.on and _demo_lighting and e.kind != "chandelier"):
 				var bp: Vector2 = e.global_position + Vector2(0.0, -10.0)
 				var d2_e: float = bp.distance_squared_to(cam_center)
 				if d2_e <= 102400.0:
@@ -297,49 +390,12 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 		if d2_ex <= lim_ex * lim_ex:
 			candidates.append({"d": d2_ex + 2500.0, "v": extra})
 
-	if Lx.player != null and is_instance_valid(Lx.player):
-		var bolts_var: Variant = Lx.player.get("bolts")
-		if bolts_var is Array:
-			for b: Variant in (bolts_var as Array):
-				var bp: Variant = b.get("pos") if (b is Dictionary or b is Object) else null
-				if bp is Vector2:
-					var bpos: Vector2 = bp as Vector2
-					var d2_bl: float = bpos.distance_squared_to(cam_center)
-					if d2_bl <= 57600.0:
-						var is_p: Variant = b.get("is_prism") if (b is Dictionary or b is Object) else null
-						var bounced: bool = is_p is bool and bool(is_p)
-						candidates.append({"d": d2_bl + (3200.0 if bounced else 5000.0), "v": Vector4(bpos.x, bpos.y, 48.0 if bounced else 34.0, 1.18 if bounced else 0.85)})
-		var beam_v: Variant = Lx.player.get("move_beam")
-		if beam_v is Object and is_instance_valid(beam_v):
-			var bo: Object = beam_v as Object
-			if bo.get("charging") == true and bo.has_method("charge_progress"):
-				var cprog: float = float(bo.call("charge_progress"))
-				var ppos_c: Vector2 = _player_pos()
-				candidates.append({"d": ppos_c.distance_squared_to(cam_center) - 2000.0, "v": Vector4(ppos_c.x, ppos_c.y - 6.0, lerpf(46.0, 92.0, cprog), lerpf(0.70, 1.38, cprog))})
-			var bt: float = _get_f(bo, "beam_vis_t", 0.0)
-			if bt > 0.0:
-				var bf: float = clampf(bt / maxf(0.01, _get_f(bo, "beam_vis_max", 0.01)), 0.0, 1.0)
-				var ba: Vector2 = bo.get("beam_start") as Vector2
-				var bb: Vector2 = bo.get("beam_end") as Vector2
-				var m1: Vector2 = ba.lerp(bb, 0.35)
-				var m2: Vector2 = ba.lerp(bb, 0.85)
-				candidates.append({"d": m1.distance_squared_to(cam_center) - 2200.0, "v": Vector4(m1.x, m1.y, 68.0 * bf, 1.55 * bf)})
-				candidates.append({"d": m2.distance_squared_to(cam_center) - 2200.0, "v": Vector4(m2.x, m2.y, 62.0 * bf, 1.45 * bf)})
-		if Lx.player.has_method("is_zipping") and bool(Lx.player.call("is_zipping")):
-			var zp: Vector2 = _player_pos()
-			candidates.append({"d": zp.distance_squared_to(cam_center) - 2400.0, "v": Vector4(zp.x, zp.y - 6.0, 76.0, 1.42)})
-		var flare_v: Variant = Lx.player.get("move_sunflare")
-		if flare_v is Object and is_instance_valid(flare_v):
-			var fo_obj: Object = flare_v as Object
-			var ft: float = _get_f(fo_obj, "flare_vis_t", 0.0)
-			if ft > 0.0:
-				var ff: float = clampf(ft / maxf(0.01, _get_f(fo_obj, "flare_vis_max", 0.01)), 0.0, 1.0)
-				var fo: Vector2 = fo_obj.get("flare_origin") as Vector2
-				var fr: float = _get_f(fo_obj, "flare_radius", 0.0)
-				candidates.append({"d": fo.distance_squared_to(cam_center) - 3200.0, "v": Vector4(fo.x, fo.y, fr * 2.0 * (0.45 + 0.55 * (1.0 - ff)), 1.85 * ff)})
+	LxNightLightSources.append_move_candidates(candidates, cam_center)
+	LxFoeLights.tick(self, region, candidates, cam_center, _demo_lighting, is_dng, dt) # D4H: foes' moon rims and stolen-light pools
 
 	if candidates.size() > MAX_LIGHTS - lights.size():
 		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["d"]) < float(b["d"]))
+	var base_n: int = lights.size()
 	for entry: Dictionary in candidates:
 		if lights.size() >= MAX_LIGHTS:
 			break
@@ -349,6 +405,7 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 	lights.resize(MAX_LIGHTS)
 	_mat.set_shader_parameter("lights", lights)
 	_mat.set_shader_parameter("light_count", lcount)
+	if LxLightRefine.on: LxLightRefine.send(_mat, region, lights, lcount, base_n, int(_mat.get_shader_parameter("lantern_count")), candidates, is_dng)
 
 	var zrects := PackedVector4Array()
 	var zfades := PackedFloat32Array()
@@ -357,7 +414,7 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 		if not reg_zones.is_empty():
 			var isl_relit: bool = Lx.state != null and Lx.state.relit_islands.has(region.current_island_id)
 			var lit_zmap: Dictionary = {}
-			if not isl_relit:
+			if not isl_relit and not _lift.spatial: # DIMLIGHT: a lit beacon never lights its zones (no flood)
 				for it: LxInteractable in region.get_interactables():
 					if it != null and it.kind == "beacon" and (it.get("lit") == true):
 						var bz: String = str(it.props.get("zone", ""))
@@ -433,7 +490,6 @@ func _update_biome_tint(dt: float, region: LxRegionLoader, lit_b: int = -1, flas
 		_tint_t = minf(1.0, _tint_t + dt / TINT_LERP_S)
 		_current_tint = _from_tint.lerp(_target_tint, _tint_t * _tint_t * (3.0 - 2.0 * _tint_t))
 
-
 func _active_boss_phase(region: LxRegionLoader) -> int:
 	if region == null or not region.has_method("get_enemies"):
 		return 0
@@ -442,6 +498,11 @@ func _active_boss_phase(region: LxRegionLoader) -> int:
 		if e != null and is_instance_valid(e) and e.is_alive() and e.is_boss:
 			max_p = maxi(max_p, clampi(e.phase, 1, 4))
 	return max_p
+
+## How lit a place is, 0..1, by the share of its lights that are lit (LxLightLift.share_progress). Places with beacons
+## light spatially instead (LxLightLift); checks still read this.
+func _lit_progress(region: LxRegionLoader) -> float:
+	return LxLightLift.share_progress(region)
 
 func _lit_beacon_count(region: LxRegionLoader) -> int:
 	if region == null or region.is_dungeon or not region.has_method("get_interactables"):
@@ -455,7 +516,6 @@ func _lit_beacon_count(region: LxRegionLoader) -> int:
 			n += 1
 	return mini(n, 3)
 
-
 func _tick_burst_lights(dt: float) -> void:
 	if dt <= 0.0 or _burst_lights.is_empty():
 		return
@@ -467,74 +527,8 @@ func _tick_burst_lights(dt: float) -> void:
 		else:
 			b["age"] = age
 
-func _append_player_lights(lights: PackedVector4Array, flicker: float, is_dungeon: bool = false) -> void:
-	if Lx.player == null or not is_instance_valid(Lx.player):
-		return
-	var p_pos: Vector2 = _player_pos()
-	var lantern_out: bool = false
-	var lan_pos: Vector2 = p_pos
-	var custom_r: float = -1.0
-	var lan_node: Variant = Lx.player.get("lantern")
-	if lan_node != null and lan_node is Object and is_instance_valid(lan_node):
-		var lo: Object = lan_node as Object
-		lantern_out = bool(lo.call("is_out")) if lo.has_method("is_out") else (lo.get("is_held") == false)
-		if lo.has_method("get_light_radius"):
-			custom_r = float(lo.call("get_light_radius"))
-		if lantern_out:
-			lan_pos = lo.get("pos") as Vector2 if lo.get("pos") is Vector2 else ((lo as Node2D).global_position if lo is Node2D else p_pos)
-	var has_lens: bool = Lx.state != null and is_instance_valid(Lx.state) and Lx.state.has_move("lens")
-	var dashing: bool = Lx.player.has_method("is_dashing") and bool(Lx.player.call("is_dashing"))
-	var gliding: bool = Lx.player.has_method("is_gliding") and bool(Lx.player.call("is_gliding"))
-	var move_boost: float = 16.0 if dashing else (12.0 if gliding else 0.0)
-	var b_boost: Vector2 = _biome_and_harmony_light_boost()
-	var lscale: float = clampf(float(Lx.player.call("get_light_scale")), 0.1, 4.0) if Lx.player.has_method("get_light_scale") else 1.0
-	var iscale: float = clampf(lerpf(0.58, 1.0, lscale), 0.58, 1.25) if not is_equal_approx(lscale, 1.0) else 1.0
-	if not lantern_out:
-		var hand_r: float = (144.0 if has_lens else 132.0) if is_dungeon else (132.0 if has_lens else 118.0)
-		var base_hand: float = (maxf(hand_r, custom_r) + move_boost + b_boost.x) * lscale
-		lights.append(Vector4(p_pos.x, p_pos.y - 8.0, base_hand * flicker, ((1.52 if dashing else 1.42) + b_boost.y) * iscale))
-	else:
-		lights.append(Vector4(p_pos.x, p_pos.y - 8.0, (56.0 + move_boost + b_boost.x * 0.45) * lscale, ((1.10 if dashing else 0.85) + b_boost.y * 0.5) * iscale))
-		var hung_r: float = (144.0 if has_lens else 116.0) if is_dungeon else (136.0 if has_lens else 104.0)
-		var base_hung: float = (maxf(hung_r, custom_r) + b_boost.x) * lscale
-		lights.append(Vector4(lan_pos.x, lan_pos.y - 6.0, base_hung * flicker, (1.45 + b_boost.y) * iscale))
-	if Lx.companion != null and is_instance_valid(Lx.companion) and Lx.companion.has_method("get_light_pool"):
-		var pip_lp: Vector4 = Lx.companion.call("get_light_pool") as Vector4
-		if pip_lp.z > 1.0 and pip_lp.w > 0.001:
-			lights.append(Vector4(pip_lp.x, pip_lp.y, pip_lp.z * flicker, pip_lp.w))
-
-
-func _biome_and_harmony_light_boost() -> Vector2:
-	var rad_b: float = 0.0
-	var int_b: float = 0.0
-	if Lx.state != null and is_instance_valid(Lx.state):
-		var harm_n: int = 0
-		for iid: int in range(1, 9):
-			if bool(Lx.state.story_flags.get("disc_all_%d" % iid, false)):
-				harm_n += 1
-		rad_b += float(harm_n) * 2.0
-		int_b += float(harm_n) * 0.012
-	var br: LxBiomeRules = LxBiomeRules.active_instance
-	var bm: LxBiomeMechanics = LxBiomeMechanics.active_instance
-	var empowered: bool = false
-	if br != null and is_instance_valid(br):
-		if br.beam_buff_t > 0.0 or br.starlight_surge_t > 0.0 or (br.island_id == 7 and br.lunar_phase > 0.72):
-			empowered = true
-	if not empowered and bm != null and is_instance_valid(bm):
-		if bm.molten_charges > 0 or bm.tailwind_t > 0.0 or (br != null and br.island_id == 8 and bm.dawn_seals_broken > 0):
-			empowered = true
-	if empowered:
-		rad_b += 14.0
-		int_b += 0.10 * _fr_scale()
-	return Vector2(rad_b, int_b)
-
 func _player_pos() -> Vector2:
-	if Lx.player != null and is_instance_valid(Lx.player):
-		if Lx.player is Node2D:
-			return (Lx.player as Node2D).global_position
-		if Lx.player.has_method("get_pos"):
-			return Lx.player.call("get_pos") as Vector2
-	return Lx.camera.global_position if (Lx.camera != null and is_instance_valid(Lx.camera)) else Vector2.ZERO
+	return LxNightLightSources.player_pos()
 
 func _interactable_pos(id: String, fallback_kind: String = "") -> Vector2:
 	if Lx.world != null and is_instance_valid(Lx.world):
@@ -567,17 +561,24 @@ func _on_enemy_hit(enemy: Object, _hit: Object, result: int) -> void:
 	if result == 2 and enemy is Node2D and is_instance_valid(enemy):
 		add_burst_light((enemy as Node2D).global_position + Vector2(0.0, -5.0), 66.0, 1.38 * _fr_scale(), 0.28)
 func _on_enemy_killed(_e: Object, _k: String, pos: Vector2, opened: bool) -> void:
+	if LxBossDeathBeat.holds(_e): return # D11 DEATHWAIT r3: a boss with a death beat: its beat lights the body
 	add_burst_light(pos, 76.0 if opened else 54.0, (1.40 if opened else 1.05) * _fr_scale(), 0.42 if opened else 0.26)
 	if opened: LxDamageFx.gust_arena(pos, 52.0, 55.0)
 func _on_lantern_hung(pos: Vector2) -> void: add_burst_light(pos, 64.0, 1.22 * _fr_scale(), 0.28)
 func _on_lantern_caught(pos: Vector2) -> void: add_burst_light(pos, 56.0, 1.12 * _fr_scale(), 0.22)
 func _on_lantern_struck(pos: Vector2) -> void: add_burst_light(pos, 84.0, 1.48 * _fr_scale(), 0.36)
-func _fr_scale() -> float:
-	return 0.70 if (Lx.save != null and bool(Lx.save.settings.get("flash_reduction", false))) else 1.0
-func _on_beacon_lit(_i: int, bid: String) -> void: add_burst_light(_interactable_pos(bid, "beacon"), 124.0, 1.60 * _fr_scale(), 0.68)
+func _fr_scale() -> float: return 0.70 if (Lx.save != null and bool(Lx.save.settings.get("flash_reduction", false))) else 1.0
+func _on_beacon_lit(_i: int, bid: String) -> void:
+	if _i != 1: add_burst_light(_interactable_pos(bid, "beacon"), 124.0, 1.60 * _fr_scale(), 0.68) # Bell Isle: the ceremony's own
 func _on_waystone_lit(_i: int, wid: String) -> void: add_burst_light(_interactable_pos(wid, "waystone"), 112.0, 1.50 * _fr_scale(), 0.60)
-func _on_shrine_claimed(sid: String, _m: String) -> void: add_burst_light(_interactable_pos(sid, "shrine"), 118.0, 1.55 * _fr_scale(), 0.64)
-func _on_seal_broken(_i: int, sid: String) -> void: add_burst_light(_interactable_pos(sid, "obsidian_seal"), 104.0, 1.52 * _fr_scale(), 0.50)
+func _on_shrine_claimed(sid: String, _m: String) -> void:
+	# D5: never on Wick. Bell Isle's Orchard beacon grants the dash as "shrine_dash", a shrine removed at load, and the
+	# old player fallback flashed a 118 px light on Wick (the "beam out of Wick" Marwan saw). No shrine, no burst.
+	var it: Variant = Lx.world.call("find_interactable", sid) if (Lx.world != null and is_instance_valid(Lx.world) and Lx.world.has_method("find_interactable")) else null
+	if it is Node2D and is_instance_valid(it): add_burst_light((it as Node2D).global_position, 118.0, 1.55 * _fr_scale(), 0.64)
+func _on_seal_broken(_i: int, sid: String) -> void:
+	var p: Vector2 = _interactable_pos(sid, "obsidian_seal")
+	if p != _player_pos(): add_burst_light(p, 104.0, 1.52 * _fr_scale(), 0.50) # D5: never a seal burst on Wick
 func _on_boss_phase_changed(bid: String, _p: int) -> void:
 	var bp: Vector2 = _boss_pos(bid)
 	add_burst_light(bp, 112.0, 1.52 * _fr_scale(), 0.56)
@@ -585,6 +586,7 @@ func _on_boss_phase_changed(bid: String, _p: int) -> void:
 	var flash_red: bool = Lx.save != null and bool(Lx.save.settings.get("flash_reduction", false))
 	_phase_flash = maxf(_phase_flash, 0.35 if flash_red else 0.95)
 func _on_boss_defeated(bid: String, _i: int) -> void:
+	if LxBossDeathBeat.running(): LxBossDeathBeat.after(Callable(self, "set").bind("_sanctum_cleared", true)); return # D11 DEATHWAIT r3: no 144 px light or gust; the room's lift after the beat
 	_sanctum_cleared = true
 	var bp: Vector2 = _boss_pos(bid)
 	add_burst_light(bp, 144.0, 1.72 * _fr_scale(), 0.75)

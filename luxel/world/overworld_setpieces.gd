@@ -4,7 +4,8 @@ extends Node2D
 ## Renders beneath actors (z_index = -4) as crisp pixel-stepped motifs strictly masked to terrain.
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 220.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 220.0 + LxView.pad()
 const HALF_H: float = 150.0
 
 var _rules: LxBiomeRules = null
@@ -49,7 +50,7 @@ func configure(rules: LxBiomeRules, region_node: Node) -> void:
 		var items_v: Variant = _region.call("get_interactables")
 		if items_v is Array:
 			for it: Variant in (items_v as Array):
-				if it is LxBeacon and is_instance_valid(it): _beacons.append(it as Node)
+				if is_instance_valid(it) and it is LxBeacon: _beacons.append(it as Node)
 				elif it is LxInteractable and is_instance_valid(it):
 					var obj: LxInteractable = it as LxInteractable
 					if obj.id.begins_with("door_dungeon_") or obj.id == "door_ward_barrier": _door_pos = obj.pos
@@ -58,7 +59,7 @@ func configure(rules: LxBiomeRules, region_node: Node) -> void:
 		var mid_target: Vector2 = _spawn_pos.lerp(_door_pos, 0.5)
 		var best_b: Vector2 = mid_target; var best_d: float = INF
 		for bn: Node in _beacons:
-			if bn is LxBeacon and is_instance_valid(bn):
+			if is_instance_valid(bn) and bn is LxBeacon:
 				var bp: Vector2 = (bn as LxBeacon).pos
 				if bp.distance_to(mid_target) < best_d:
 					best_d = bp.distance_to(mid_target); best_b = bp + Vector2(0.0, -14.0)
@@ -151,7 +152,7 @@ func _build_pilgrimage_spine() -> Array[Vector2]:
 	var ts_v: Variant = _region.get("tile_size"); var ts: float = float(ts_v) if (ts_v is float or ts_v is int) else 16.0
 	var b_pts: Array[Vector2] = []
 	for bn: Node in _beacons:
-		if bn is LxBeacon and is_instance_valid(bn):
+		if is_instance_valid(bn) and bn is LxBeacon:
 			b_pts.append((bn as LxBeacon).pos)
 	b_pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(_spawn_pos) < b.distance_squared_to(_spawn_pos))
 	var poly: Array[Vector2] = [_spawn_pos]
@@ -232,7 +233,7 @@ func _tick_setpiece_interactions(dt: float) -> void:
 	var lp: Vector2 = w.lantern.pos if (w.lantern != null and is_instance_valid(w.lantern) and w.lantern.is_out()) else Vector2(-9999.0, -9999.0)
 	match _island_id:
 		1:
-			var dial_c := Vector2(640.0, 396.0)
+			var dial_c := Vector2(640.0, 366.0)
 			if _setpiece_cd <= 0.0 and ((w.is_dashing() and wp.distance_to(dial_c) <= 28.0) or lp.distance_to(dial_c) <= 26.0):
 				_trigger_sundial_chime(dial_c, w)
 		2:
@@ -252,7 +253,7 @@ func _tick_setpiece_interactions(dt: float) -> void:
 		3:
 			if _setpiece_cd <= 0.0 and w.is_dashing():
 				for bn: Node in _beacons:
-					if bn is LxBeacon and is_instance_valid(bn) and ((bn as LxBeacon).lit or _is_relit()):
+					if is_instance_valid(bn) and bn is LxBeacon and ((bn as LxBeacon).lit or _is_relit()):
 						if wp.distance_to((bn as LxBeacon).pos.lerp(_door_pos, 0.5)) <= 44.0:
 							_setpiece_cd = 2.4
 							_pulse_rings.append({"pos": wp, "age": 0.0, "dur": 0.44, "r0": 4.0, "r1": 22.0, "col": "lime"})
@@ -284,7 +285,7 @@ func _tick_setpiece_interactions(dt: float) -> void:
 		6:
 			if _setpiece_cd <= 0.0 and _rules.vent_cycle >= 0.52 and w.is_dashing():
 				for bn6: Node in _beacons:
-					if bn6 is LxBeacon and is_instance_valid(bn6) and wp.distance_to((bn6 as LxBeacon).pos.lerp(_door_pos, 0.5)) <= 44.0:
+					if is_instance_valid(bn6) and bn6 is LxBeacon and wp.distance_to((bn6 as LxBeacon).pos.lerp(_door_pos, 0.5)) <= 44.0:
 						_setpiece_cd = 3.0
 						_pulse_rings.append({"pos": wp, "age": 0.0, "dur": 0.45, "r0": 5.0, "r1": 22.0, "col": "coral"})
 						if LxBiomeMechanics.active_instance != null and is_instance_valid(LxBiomeMechanics.active_instance):
@@ -314,7 +315,7 @@ func try_hit_segment(from_p: Vector2, to_p: Vector2, w: LxWick) -> bool:
 		return false
 	match _island_id:
 		1:
-			var dial_c := Vector2(640.0, 396.0)
+			var dial_c := Vector2(640.0, 366.0)
 			if Geometry2D.get_closest_point_to_segment(dial_c, from_p, to_p).distance_to(dial_c) <= 22.0:
 				_trigger_sundial_chime(dial_c, w); return true
 		5:
@@ -381,7 +382,7 @@ func _lit_beacon_count() -> int:
 	if _is_relit(): return 3
 	var n: int = 0
 	for bn: Node in _beacons:
-		if bn is LxBeacon and is_instance_valid(bn) and (bn as LxBeacon).lit: n += 1
+		if is_instance_valid(bn) and bn is LxBeacon and (bn as LxBeacon).lit: n += 1
 	return mini(n, 3)
 
 func _draw_pixel_ring(c: Vector2, rad: int, col: Color, step_deg: int = 12, mask_walkable: bool = true) -> void:
@@ -424,8 +425,8 @@ func _draw() -> void:
 
 
 func _draw_bell_isle(fred: bool, relit: bool) -> void:
-	# Subtle weathered Sundial Plaza stone groove & beacon-progress pips (640, 396)
-	var dial_c := Vector2(640.0, 396.0)
+	# Subtle weathered Sundial Plaza stone groove & beacon-progress pips (640, 366)
+	var dial_c := Vector2(640.0, 366.0)
 	if _in_view(dial_c, 48.0):
 		var lit_n: int = _lit_beacon_count()
 		var dial_a: float = (0.16 if fred else 0.22) if (relit or lit_n > 0) else 0.16
@@ -455,7 +456,7 @@ func _draw_tidewater_lighthouse(fred: bool, relit: bool) -> void:
 func _draw_thornwood_roots(fred: bool, relit: bool) -> void:
 	var target: Vector2 = _door_pos.round()
 	for b_node: Node in _beacons:
-		if not (b_node is LxBeacon) or not is_instance_valid(b_node): continue
+		if not is_instance_valid(b_node) or not (b_node is LxBeacon): continue
 		var b: LxBeacon = b_node as LxBeacon
 		var lit_b: bool = relit or b.lit
 		var start: Vector2 = b.pos.round()
@@ -526,7 +527,7 @@ func _draw_ashen_fissures(fred: bool, relit: bool) -> void:
 	var a: float = (0.16 + 0.14 * pulse) * (0.75 if fred else 1.0)
 	var target: Vector2 = _door_pos.round()
 	for b_node: Node in _beacons:
-		if not (b_node is LxBeacon) or not is_instance_valid(b_node): continue
+		if not is_instance_valid(b_node) or not (b_node is LxBeacon): continue
 		var b: LxBeacon = b_node as LxBeacon
 		var s: Vector2 = b.pos.round()
 		var lit_b: bool = relit or b.lit
@@ -585,7 +586,7 @@ func _draw_long_night_eclipse(fred: bool, relit: bool) -> void:
 func _draw_beacon_conduits(col_dim: Color, col_hi: Color, fred: bool, relit: bool) -> void:
 	var target: Vector2 = _door_pos.round()
 	for b_node: Node in _beacons:
-		if not (b_node is LxBeacon) or not is_instance_valid(b_node): continue
+		if not is_instance_valid(b_node) or not (b_node is LxBeacon): continue
 		var b: LxBeacon = b_node as LxBeacon
 		if not relit and not b.lit: continue
 		var start: Vector2 = b.pos.round()

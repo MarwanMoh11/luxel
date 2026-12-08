@@ -106,7 +106,7 @@
       "to_region": "belfry_r10",
       "to_spawn": [
         64,
-        240
+        264
       ],
       "requires_moves": [],
       "requires_flags": [
@@ -125,7 +125,7 @@
       "to_region": "belfry_r14",
       "to_spawn": [
         80,
-        272
+        296
       ],
       "requires_moves": [],
       "requires_flags": [

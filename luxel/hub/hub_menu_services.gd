@@ -165,7 +165,7 @@ func handle_menu_input(event: InputEvent) -> bool:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
 			_play_ui("menu_close"); closed.emit(); return true
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			if _close_rect().has_point(mb.position):
+			if LxTouchUi.hits(_close_rect(), mb.position):
 				_play_ui("menu_close"); closed.emit(); return true
 			return _handle_click(mb.position)
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:

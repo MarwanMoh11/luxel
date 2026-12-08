@@ -96,7 +96,7 @@ WATER_OR_FLOATING_PROPS: Set[str] = {
     "cattail_reeds", "river_reeds", "bridge_balustrade", "sea_glass_arch",
     "floating_cathedral_shard", "floating_prism_totem", "tide_mirror_basin",
     "hanging_spore_lantern", "hanging_pendulum", "hanging_chimes",
-    "belfry_bell_hanging", "foundry_hook_crane",
+    "belfry_bell_hanging", "foundry_hook_crane", "great_chandelier",
     # Water-native harbor/reflection landmarks (mirrors visual_coherence_audit.WATER_SURFACE_PROPS)
     "barnacle_piling", "fishing_sloop", "moored_skiff", "reflection_ripple_ring",
     "flooded_statue", "shipwreck_ribs", "reflecting_star_basin",
@@ -148,6 +148,7 @@ INTERACTABLE_LIGHT_RADII: Dict[str, float] = {
     "beacon": 72.0, "waystone": 64.0, "shrine": 64.0, "rest_shrine": 60.0,
     "great_lamp": 84.0, "great_belfry_brazier": 84.0, "lantern_pickup": 52.0,
     "blue_portal": 40.0, "portal": 40.0, "door": 34.0, "lantern_hook": 48.0,
+    "mn_door_candle": 50.0,  # 1:manor_r1: the candle by each of the foyer's ways (lit while it is open)
 }
 
 DOOR_KINDS: Set[str] = {
@@ -203,7 +204,7 @@ KIND_PROPS: Dict[str, Set[str]] = {
     "phantom_platform": {"persist_grace", "revealed"},
     "phantom": {"persist_grace", "revealed"},
     "rest_shrine": set(),
-    "road_lamp": {"lit"},
+    "road_lamp": {"lit", "lit_flag", "lit_after_visit"},
     "lamp": {"lit"},
     "shrine": {"claimed", "move_id", "unlocks_move"},
     "switch_eye": {"activated", "requires_blue", "requires_prism", "reset_time"},

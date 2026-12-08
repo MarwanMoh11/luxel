@@ -144,59 +144,6 @@ static func _px(canvas: CanvasItem, c: Vector2, rects: Array, col: Color) -> voi
 		canvas.draw_rect(Rect2(roundf(c.x + float(r[0])), roundf(c.y + float(r[1])), float(r[2]), float(r[3])), col)
 
 
-static func draw_chart_backdrop(canvas: CanvasItem, chart: Rect2, elapsed: float) -> void:
-	LxPixelFont.draw_panel(canvas, chart, "night", "dusk", "void")
-	for corner: Vector2 in [chart.position + Vector2(1.0, 1.0), Vector2(chart.end.x - 3.0, chart.position.y + 1.0), Vector2(chart.position.x + 1.0, chart.end.y - 3.0), chart.end - Vector2(3.0, 3.0)]:
-		canvas.draw_rect(Rect2(corner, Vector2(2.0, 2.0)), LxPalette.PAL["gold"])
-	canvas.draw_rect(Rect2(22.0, 28.0, 276.0, 14.0), LxPalette.PAL["void"])
-	canvas.draw_rect(Rect2(22.0, 74.0, 276.0, 16.0), LxPalette.PAL["deep"])
-	var dx: float = 22.0
-	while dx < 296.0:
-		canvas.draw_rect(Rect2(dx, 42.0, 2.0, 1.0), LxPalette.PAL["void"])
-		canvas.draw_rect(Rect2(dx + 2.0, 73.0, 2.0, 1.0), LxPalette.PAL["deep"])
-		dx += 6.0
-	var dusk: Color = LxPalette.PAL["dusk"]
-	var gx: float = 36.0
-	while gx <= 284.0:
-		canvas.draw_rect(Rect2(gx, 28.0, 1.0, 2.0), dusk)
-		canvas.draw_rect(Rect2(gx, 88.0, 1.0, 2.0), dusk)
-		gx += 16.0
-	for gy: float in [38.0, 50.0, 62.0, 74.0]:
-		canvas.draw_rect(Rect2(22.0, gy, 2.0, 1.0), dusk)
-		canvas.draw_rect(Rect2(296.0, gy, 2.0, 1.0), dusk)
-	for mx: float in [60.0, 124.0, 188.0, 252.0]:
-		for my: float in [44.0, 66.0]:
-			canvas.draw_rect(Rect2(mx - 1.0, my, 3.0, 1.0), dusk)
-			canvas.draw_rect(Rect2(mx, my - 1.0, 1.0, 3.0), dusk)
-	var fred: bool = LxHudFx.flash_reduced()
-	var t: float = 0.0 if fred else elapsed
-	for s: int in range(18):
-		var sx: float = 26.0 + float((s * 47 + 13) % 268)
-		var sy: float = 30.0 + float((s * 19 + 5) % 44)
-		if sx < 38.0 and sy > 70.0:
-			continue
-		var phase: float = fmod(t + float(s) * 0.41, 2.4 + float(s % 3) * 0.6)
-		var scol: Color = (LxPalette.PAL["ice"] if s % 3 == 0 else LxPalette.PAL["stone"]) if phase < 0.45 else (LxPalette.PAL["mauve"] if s % 2 == 0 else dusk)
-		canvas.draw_rect(Rect2(sx, sy, 1.0, 1.0), scol)
-	for w: int in range(6):
-		var wx: float = 54.0 + float(w) * 42.0 + (0.0 if fred else roundf(sin(elapsed * 0.8 + float(w)) * 2.0))
-		var wy: float = 84.0 + float(w % 2) * 3.0
-		canvas.draw_rect(Rect2(wx, wy, 5.0, 1.0), dusk)
-	draw_compass_rose(canvas, Vector2(29.0, 82.0), elapsed)
-
-
-static func draw_compass_rose(canvas: CanvasItem, c: Vector2, elapsed: float) -> void:
-	var dusk: Color = LxPalette.PAL["dusk"]
-	var apr: Color = LxPalette.PAL["apricot"]
-	var gold: Color = LxPalette.PAL["gold"]
-	var cream: Color = LxPalette.PAL["cream"]
-	_px(canvas, c, [[-3, -2, 1, 1], [3, -2, 1, 1], [-3, 2, 1, 1], [3, 2, 1, 1], [-2, -3, 1, 1], [2, -3, 1, 1], [-2, 3, 1, 1], [2, 3, 1, 1], [-2, -2, 1, 1], [2, -2, 1, 1], [-2, 2, 1, 1], [2, 2, 1, 1]], dusk)
-	_px(canvas, c, [[-1, -1, 1, 1], [1, -1, 1, 1], [-1, 1, 1, 1], [1, 1, 1, 1], [-4, 0, 9, 1], [0, 1, 1, 4]], apr)
-	_px(canvas, c, [[-2, 0, 5, 1], [0, 1, 1, 2], [0, -4, 1, 4]], gold)
-	canvas.draw_rect(Rect2(c.x, c.y - 5.0, 1.0, 2.0), cream if (LxHudFx.flash_reduced() or fmod(elapsed, 2.0) < 1.2) else gold)
-	canvas.draw_rect(Rect2(c.x, c.y, 1.0, 1.0), cream)
-
-
 static func draw_unexplored_island(canvas: CanvasItem, c: Vector2, isl_id: int, elapsed: float) -> void:
 	_px(canvas, c, [[-6, -2, 12, 3], [-4, -4, 8, 2]], LxPalette.PAL["dusk"])
 	_px(canvas, c, [[-2, -6, 4, 2], [-7, 0, 14, 2], [-5, 2, 10, 2], [-2, 4, 4, 1]], LxPalette.PAL["night"])

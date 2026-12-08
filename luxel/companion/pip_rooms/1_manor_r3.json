@@ -1,0 +1,100 @@
+{
+  "pace": 1.0,
+  "steps": [
+    {
+      "id": "pantry",
+      "when": "!it:safe_r3.opened && wy<72 || !it:safe_r3.opened && wx>264",
+      "act": "go",
+      "target": [
+        36,
+        100
+      ],
+      "lead": true
+    },
+    {
+      "id": "eagle_decoy",
+      "when": "foe:eagle_r3_pantry && lantern && wx<140 && wy>64 && wy<140",
+      "act": "throw",
+      "from": [
+        36,
+        100
+      ],
+      "target": [
+        150,
+        96
+      ],
+      "intro": true
+    },
+    {
+      "id": "eye",
+      "when": "!it:safe_r3.opened && wx<120 && wy>64 && wy<140",
+      "done": "it:eye_r3_portrait.glares>0",
+      "latch": true,
+      "act": "go",
+      "target": "eye_r3_portrait",
+      "intro": true
+    },
+    {
+      "id": "bell",
+      "when": "!it:safe_r3.opened && !it:hook_r3_lamp.hooked",
+      "done": "it:eye_r3_portrait.bell_rings>0",
+      "latch": true,
+      "act": "stand",
+      "target": "bell_r3_dusk",
+      "for": "hook_r3_lamp"
+    },
+    {
+      "id": "hook",
+      "when": "!it:safe_r3.opened && !it:hook_r3_lamp.hooked",
+      "act": "hang",
+      "target": "hook_r3_lamp",
+      "pace": 2.5
+    },
+    {
+      "id": "safe",
+      "when": "!it:safe_r3.opened",
+      "act": "wait",
+      "from": [
+        36,
+        100
+      ],
+      "target": "safe_r3",
+      "cue": "it:eye_r3_portrait.shut",
+      "pace": 0.8
+    },
+    {
+      "id": "chute",
+      "when": "it:safe_r3.opened",
+      "act": "go",
+      "target": "exit:exit_r3_chute",
+      "lead": true,
+      "pace": 1.5
+    }
+  ],
+  "moments": [
+    {
+      "id": "hide_from_eye",
+      "do": "hide",
+      "when": "!it:safe_r3.opened && it:eye_r3_portrait.sees_wick",
+      "target": "eye_r3_portrait",
+      "edge": true
+    },
+    {
+      "id": "dance_eye_asleep",
+      "do": "dance",
+      "when": "!it:safe_r3.opened && it:eye_r3_portrait.shut",
+      "target": "eye_r3_portrait",
+      "edge": true,
+      "col": "ice",
+      "near": 200
+    },
+    {
+      "id": "perch_hung_lantern",
+      "do": "perch",
+      "when": "!it:safe_r3.opened && it:hook_r3_lamp.hooked",
+      "target": "hook_r3_lamp",
+      "edge": true,
+      "hold": 3.0
+    }
+  ]
+}

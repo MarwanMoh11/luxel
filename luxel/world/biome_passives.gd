@@ -334,6 +334,9 @@ func _apply_lantern_anchor_biome_effect(pos: Vector2) -> void:
 
 
 func _on_enemy_killed(enemy: Object, _kind: String, pos: Vector2, opened_kill: bool) -> void:
+	if LxBossDeathBeat.holds(enemy): # D11 DEATHWAIT r3: a boss with a death beat has its own burst: no rings, trails,
+		if _island_id == 6: LxBossDeathBeat.after(_hearth_feed.bind(pos)) # star or kill light here; Island 6's ember after it
+		return
 	# Biome-flavoured defeat burst ring + radial sparks (strictly 20 Last Light colours)
 	var k_mid: String = LxBiomePalette.key(_island_id, "hi")
 	var k_glow: String = LxBiomePalette.key(_island_id, "glow")
@@ -369,11 +372,8 @@ func _on_enemy_killed(enemy: Object, _kind: String, pos: Vector2, opened_kill: b
 		if LxDarknessLayer.active_instance != null and is_instance_valid(LxDarknessLayer.active_instance):
 			LxDarknessLayer.active_instance.add_burst_light(pos, 72.0, 0.78 if LxHudFx.flash_reduced() else 1.15, 0.38)
 	# Island 6: Hearthfire Harvest feeds +8 bonus Ember toward Sunflare!
-	elif _island_id == 6 and Lx.player is LxWick and is_instance_valid(Lx.player):
-		var w: LxWick = Lx.player as LxWick
-		if w.move_sunflare != null and w.move_sunflare.unlocked:
-			w.ember = minf(w.move_sunflare.get_ember_max(), w.ember + 8.0)
-			_trails.append({"pos": pos.lerp(w.global_position, 0.5), "age": 0.0, "dur": 0.45, "col": "gold"})
+	elif _island_id == 6:
+		_hearth_feed(pos)
 	# Skillful Opened-Kill Biome Payoff: every island rewards staggering/opening foes with its own signature power!
 	if opened_kill and not is_boss_kill:
 		_apply_opened_kill_biome_reward(pos, k_glow)
@@ -381,6 +381,14 @@ func _on_enemy_killed(enemy: Object, _kind: String, pos: Vector2, opened_kill: b
 	if not is_boss_kill and not _room_cleared_fx and _rules != null and _rules.is_dungeon:
 		_check_dungeon_chamber_clear(pos, k_glow, k_mid)
 	queue_redraw()
+
+
+func _hearth_feed(pos: Vector2) -> void:
+	if not (Lx.player is LxWick and is_instance_valid(Lx.player)): return
+	var w: LxWick = Lx.player as LxWick
+	if w.move_sunflare != null and w.move_sunflare.unlocked:
+		w.ember = minf(w.move_sunflare.get_ember_max(), w.ember + 8.0)
+		_trails.append({"pos": pos.lerp(w.global_position, 0.5), "age": 0.0, "dur": 0.45, "col": "gold"})
 
 
 func _apply_opened_kill_biome_reward(pos: Vector2, k_glow: String) -> void:

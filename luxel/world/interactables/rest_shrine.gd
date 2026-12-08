@@ -5,6 +5,7 @@ extends LxInteractable
 
 var _heal_t: float = 0.0
 var _was_dormant: bool = false
+var _can_buy: bool = false # demo: a shard gem bobs over the hearth while a shop card is affordable
 
 
 func _is_dormant() -> bool:
@@ -29,6 +30,10 @@ func tick(dt: float) -> void:
 		queue_redraw()
 	if _heal_t > 0.0:
 		_heal_t = maxf(0.0, _heal_t - dt)
+		queue_redraw()
+	var can_buy: bool = LxDemo.active() and active and not dormant and LxRestShopDemo.can_afford_any()
+	if can_buy or can_buy != _can_buy:
+		_can_buy = can_buy
 		queue_redraw()
 
 
@@ -65,7 +70,7 @@ func get_interact_prompt() -> String:
 func _draw() -> void:
 	var dormant: bool = _is_dormant()
 	var lit_hearth: bool = active and not dormant
-	var shadow := Color(LxPalette.PAL["void"] as Color, 0.42)
+	var shadow := Color(LxPalette.PAL["void"] as Color, 0.0 if LxGrounding.is_grounded(self) else 0.42) # D5_GROUNDED
 	draw_rect(Rect2(-12.0, 0.0, 24.0, 1.0), shadow)
 	draw_rect(Rect2(-15.0, 1.0, 30.0, 2.0), shadow)
 	draw_rect(Rect2(-13.0, 3.0, 26.0, 1.0), shadow)
@@ -84,6 +89,8 @@ func _draw() -> void:
 		draw_rect(Rect2(-3.0, -12.0, 7.0, 2.0), LxPalette.PAL["night"] as Color)
 	if lit_hearth:
 		_draw_hearth_embers()
+	if _can_buy:
+		_draw_can_buy_gem()
 	if _heal_t > 0.0:
 		var p: float = 1.0 - clampf(_heal_t / 0.48, 0.0, 1.0)
 		var c_hi: Color = LxBiomePalette.col(island_id, "core")
@@ -155,3 +162,12 @@ func _draw_hearth_embers() -> void:
 		var py: float = roundf(-20.0 - t * 18.0)
 		var col: Color = c_cream if t < 0.3 else (c_gold if t < 0.7 else c_apr)
 		draw_rect(Rect2(px, py, 1.0, 1.0), col)
+
+
+## Demo: something in the shop is affordable, so a shard gem bobs over the hearth (no text).
+func _draw_can_buy_gem() -> void:
+	var fr: bool = LxHudFx.flash_reduced()
+	var bob: float = 0.0 if fr else roundf(sin(_clock * 2.0) * 1.5)
+	var at := Vector2(-3.0, -42.0 + bob)
+	draw_rect(Rect2(at + Vector2(1.0, 8.0), Vector2(5.0, 1.0)), Color(LxPalette.PAL["void"] as Color, 0.5))
+	LxRestShopDraw.draw_shard_gem_icon(self, at, _clock * 0.5) # one slow glint (no second sparkle blink: D3_UI.md)

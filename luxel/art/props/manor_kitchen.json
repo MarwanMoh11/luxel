@@ -1,0 +1,223 @@
+{
+ "id": "manor_kitchen",
+ "name": "Manor Kitchen",
+ "version": 1,
+ "palette": {
+  "void": "#0d0b1e",
+  "night": "#211a3b",
+  "dusk": "#3d2c5c",
+  "plum": "#6a3d6f",
+  "wine": "#a0466a",
+  "coral": "#e2725b",
+  "apricot": "#f5a96a",
+  "gold": "#ffd98c",
+  "cream": "#fff4dc",
+  "pine": "#1d3d4c",
+  "teal": "#2b6b68",
+  "jade": "#4c9e78",
+  "lime": "#a3cf7d",
+  "deep": "#263873",
+  "blue": "#3e6db0",
+  "sky": "#78a9da",
+  "ice": "#c7e5ef",
+  "mauve": "#8a6e91",
+  "stone": "#c2a7ae",
+  "rose": "#ec9fa8"
+ },
+ "sheet": "manor_kitchen.png",
+ "sheet_size": [
+  150,
+  208
+ ],
+ "props": {
+  "range": {
+   "frame": [
+    66,
+    50
+   ],
+   "anchor": [
+    33,
+    49
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     0,
+     66,
+     50
+    ]
+   ]
+  },
+  "copper": {
+   "frame": [
+    26,
+    24
+   ],
+   "anchor": [
+    13,
+    23
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     50,
+     26,
+     24
+    ]
+   ]
+  },
+  "dresser": {
+   "frame": [
+    32,
+    38
+   ],
+   "anchor": [
+    16,
+    37
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     74,
+     32,
+     38
+    ]
+   ]
+  },
+  "sink": {
+   "frame": [
+    30,
+    26
+   ],
+   "anchor": [
+    15,
+    25
+   ],
+   "frames": 5,
+   "ms": [
+    2400.0,
+    80.0,
+    80.0,
+    80.0,
+    220.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     112,
+     30,
+     26
+    ],
+    [
+     30,
+     112,
+     30,
+     26
+    ],
+    [
+     60,
+     112,
+     30,
+     26
+    ],
+    [
+     90,
+     112,
+     30,
+     26
+    ],
+    [
+     120,
+     112,
+     30,
+     26
+    ]
+   ]
+  },
+  "larder_shelves": {
+   "frame": [
+    46,
+    28
+   ],
+   "anchor": [
+    23,
+    27
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     138,
+     46,
+     28
+    ]
+   ]
+  },
+  "flour_sacks": {
+   "frame": [
+    20,
+    14
+   ],
+   "anchor": [
+    10,
+    13
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     166,
+     20,
+     14
+    ]
+   ]
+  },
+  "settle": {
+   "frame": [
+    38,
+    28
+   ],
+   "anchor": [
+    19,
+    27
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     180,
+     38,
+     28
+    ]
+   ]
+  }
+ }
+}

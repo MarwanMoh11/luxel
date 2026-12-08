@@ -65,9 +65,11 @@ func get_push_rect_at(target_pos: Vector2) -> Rect2:
 
 
 func move_to(new_pos: Vector2) -> void:
+	var dist: float = pos.distance_to(new_pos)
 	pos = new_pos
 	position = new_pos.round()
 	queue_redraw()
+	LxWorldJuice.rolled(self, pos + Vector2(0.0, 6.0), dist)   # D4B E4: scrape knocks and floor dust as it is pushed
 
 
 func start_ice_slide(dir: Vector2) -> bool:
@@ -211,8 +213,8 @@ func _draw() -> void:
 	var red: bool = LxHudFx.flash_reduced()
 
 	# Grounded 3/4 drop shadow
-	LxPhysDraw.draw_shadow_rect(self, r, Vector2(2.0, 3.0), 0.40)
-	draw_rect(Rect2(r.position.x + 1.0, r.end.y, r.size.x, 2.0), Color(c_void, 0.34))
+	if not LxGrounding.is_grounded(self): LxPhysDraw.draw_shadow_rect(self, r, Vector2(2.0, 3.0), 0.40) # D5_GROUNDED: its own contact
+	draw_rect(Rect2(r.position.x + 1.0, r.end.y, r.size.x, 2.0), Color(c_void, 0.0 if LxGrounding.is_grounded(self) else 0.34))
 
 	var base_c: Color = PAL["mauve"] as Color
 	var hi_c: Color = PAL["stone"] as Color

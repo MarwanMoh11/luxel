@@ -1,0 +1,14 @@
+{
+  "pack_id": "i1_manor_foyer",
+  "owner": "manor_r1 rebuild",
+  "comment": "Room-owned toys of the Grand Foyer (1:manor_r1), the Manor's hub: its flag-gated ways drawn as what they are (gallery-stair door, dumbwaiter, balcony doors with a lock plate per key), the candle by each way that burns while the way is open, the three suspects' portraits with their evidence plaques, and the servants' bell board. Review: docs/fullgame/level_qa/manor_r1_review.md.",
+  "interactables": {
+    "mn_foyer_door": "res://luxel/islands/1/manor_r1/mn_foyer_door.gd",
+    "mn_door_candle": "res://luxel/islands/1/manor_r1/mn_door_candle.gd",
+    "mn_foyer_portrait": "res://luxel/islands/1/manor_r1/mn_foyer_portrait.gd",
+    "mn_bell_board": "res://luxel/islands/1/manor_r1/mn_bell_board.gd"
+  },
+  "strings": {
+    "ISL1_MN_LORE_FOYER_CASE": "ONE OF THE THREE STAFF TOOK THE CLAPPER."
+  }
+}

@@ -327,7 +327,7 @@ static func setup_ground_visual(region: LxRegionLoader) -> Sprite2D:
 
 static func spawn_enemy_for_region(region: LxRegionLoader, spec: Dictionary, director: LxAttackDirector, root: Node2D, list: Array[LxEnemyBrain]) -> LxEnemyBrain:
 	var kind: String = str(spec.get("kind", "")).strip_edges()
-	if kind.is_empty(): return null
+	if kind.is_empty() or LxLitIslandFoes.skips(region, spec): return null # a lit island keeps fewer outdoor foes
 	var s: Dictionary = spec.duplicate(true)
 	s["island_id"] = region.current_island_id
 	var ep: Dictionary = s.get("props", {}) as Dictionary if s.get("props") is Dictionary else {}
@@ -583,6 +583,7 @@ static func _eval_cond_atom(
 ) -> bool:
 	if atom.begins_with("!flag:"): return not bool(is_flag_cb.call(atom.substr(6).strip_edges()))
 	if atom.begins_with("flag:"): return bool(is_flag_cb.call(atom.substr(5).strip_edges()))
+	if atom == "demo" or atom == "!demo": return LxDemo.active() == (atom == "demo")
 	for op: String in ["==", "!=", ">=", "<=", ">", "<"]:
 		var p: int = atom.find(op)
 		if p > 0:

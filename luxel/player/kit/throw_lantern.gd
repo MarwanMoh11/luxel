@@ -6,6 +6,9 @@ extends LxMove
 
 const ZIP_BOUNCE_TIME: float = 0.24
 const ZIP_BOUNCE_KNOCK: float = 150.0
+## D6 / FEEL-4: a zip press this soon after a throw does nothing (a click-spammer's next bolt click
+## never yanks Wick toward the fight); the next press after it zips.
+const ZIP_GRACE_S: float = 0.15
 
 var zipping: bool = false
 var zip_dir: Vector2 = Vector2.RIGHT
@@ -16,6 +19,7 @@ var _zip_empowered: bool = false
 var _afterimage_cd: float = 0.0
 var _throw_buf_t: float = 0.0
 var _zip_buf_t: float = 0.0
+var zip_grace_t: float = 0.0
 var _world_ctx: Node = null
 
 
@@ -53,7 +57,7 @@ func press() -> bool:
 		var aim: Vector2 = wick.facing.normalized() if wick.facing.length_squared() > 0.0001 else Vector2.RIGHT
 		var spd: float = _mod_stat("throw_speed", float(data.get("throw_speed", 360.0)))
 		var rng: float = _mod_stat("throw_range", float(data.get("throw_range", 108.0)))
-		var base_hang: float = Lx.state.get_effective_throw_hang() if Lx.state != null else float(data.get("hang_time", 4.5))
+		var base_hang: float = Lx.state.get_effective_throw_hang() if Lx.state != null else float(data.get("hang_time", LxLantern.DEFAULT_HANG_TIME))
 		var hang: float = _mod_stat("hang_time", base_hang)
 		var rspd: float = _mod_stat("recall_speed", float(data.get("recall_speed", 440.0)))
 		var lure_r: float = Lx.state.get_effective_lure_radius() if Lx.state != null else float(data.get("lure_radius", 135.0))
@@ -61,6 +65,8 @@ func press() -> bool:
 		if empowered:
 			dmg *= 1.25
 		lan.throw_out(wick.global_position, aim, spd, rng, hang, rspd, dmg, dmg, wear, lure_r)
+		zip_grace_t = ZIP_GRACE_S
+		_zip_buf_t = 0.0
 		wick.fired.emit(aim, "throw")
 		wick.throw_anim_t = 0.25
 		wick.spawn_sparks(wick.global_position, aim, 8 if empowered else 5, LxWick.PAL_CREAM if empowered else LxWick.PAL_GOLD, 35.0, 95.0, 0.18)
@@ -97,6 +103,8 @@ func try_zip() -> bool:
 		wick.emit_sfx("denied", wick.global_position, false)
 		return false
 	if lan.state != LxLantern.State.FLYING and lan.state != LxLantern.State.HANGING:
+		return false
+	if zip_grace_t > 0.0:
 		return false
 	if zipping or wick.bounce_t > 0.0:
 		return false
@@ -142,6 +150,7 @@ func try_zip() -> bool:
 
 func tick_zip(dt: float, world_ctx: Node) -> void:
 	_world_ctx = world_ctx
+	zip_grace_t = maxf(0.0, zip_grace_t - dt)
 	if locked:
 		_throw_buf_t = 0.0
 		_zip_buf_t = 0.0
@@ -195,14 +204,16 @@ func tick_zip(dt: float, world_ctx: Node) -> void:
 		var epos: Vector2 = wick.get_entity_pos(enemy)
 		var erad: float = wick.get_entity_radius(enemy, 8.0)
 		var extra: float = 8.5 if wick.is_snatcher_entity(enemy) else 3.5
-		if Geometry2D.get_closest_point_to_segment(epos, wick.last_pos, wick.global_position).distance_to(epos) <= erad + extra:
+		var zt: float = LxHurtShape.seg_t(enemy, epos, erad + extra, wick.last_pos, wick.global_position, extra) # Wick's path through the drawn body
+		if zt >= 0.0:
 			zip_hit_ids.append(eid)
 			var hit: LxHit = LxHit.make(
 				LxHit.SOURCE_ZIP, zdmg, zip_dir, wick.global_position - zip_dir * 12.0,
 				wear, stag, false, wick, false
 			)
+			hit.set_meta(&"lx_contact", wick.last_pos.lerp(wick.global_position, zt))
 			var res: int = wick.apply_hit_to_entity(enemy, hit)
-			wick.on_hit_landed(hit, res, epos, hs, sh)
+			wick.on_hit_landed(hit, res, hit.get_meta(&"lx_contact") as Vector2, hs, sh)
 			if res == 0:
 				zipping = false
 				zip_time_left = 0.0
@@ -284,7 +295,7 @@ func _trigger_zip_arrival_burst(world_ctx: Node) -> void:
 		if zip_hit_ids.has(eid):
 			continue
 		var epos: Vector2 = wick.get_entity_pos(enemy)
-		if epos.distance_to(center) <= burst_r:
+		if LxHurtShape.dist(enemy, epos, 0.0, center) <= burst_r: # the burst reaches the drawn body
 			zip_hit_ids.append(eid)
 			var kdir: Vector2 = (epos - center).normalized() if epos.distance_to(center) > 0.1 else zip_dir
 			var hit: LxHit = LxHit.make(
@@ -348,6 +359,7 @@ func reset() -> void:
 	super.reset()
 	_throw_buf_t = 0.0
 	_zip_buf_t = 0.0
+	zip_grace_t = 0.0
 	cancel_zip()
 
 

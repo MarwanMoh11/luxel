@@ -64,12 +64,12 @@ static func draw_hud(
 		var wave_c: Color = c_rose if flip_to_black else c_ice
 		if fred:
 			var fa: float = sin(u * PI) * 0.22
-			canvas.draw_rect(Rect2(0.0, 0.0, 320.0, 3.0), Color(wave_c, fa))
-			canvas.draw_rect(Rect2(0.0, 177.0, 320.0, 3.0), Color(wave_c, fa))
+			canvas.draw_rect(LxView.hstrip(canvas, 0.0, 3.0), Color(wave_c, fa))
+			canvas.draw_rect(LxView.hstrip(canvas, 177.0, 3.0), Color(wave_c, fa))
 		else:
 			var alpha: float = sin(u * PI) * 0.70
-			var sx: float = roundf(lerpf(0.0, 320.0, u))
-			var sx2: float = roundf(lerpf(0.0, 320.0, clampf(u - 0.08, 0.0, 1.0)))
+			var sx: float = roundf(lerpf(-LxView.pad(), 320.0 + LxView.pad(), u))
+			var sx2: float = roundf(lerpf(-LxView.pad(), 320.0 + LxView.pad(), clampf(u - 0.08, 0.0, 1.0)))
 			canvas.draw_rect(Rect2(sx - 3.0, 0.0, 6.0, 180.0), Color(wave_c, alpha * 0.42))
 			canvas.draw_rect(Rect2(sx, 0.0, 1.0, 180.0), Color(c_cream, alpha))
 			if u > 0.08:

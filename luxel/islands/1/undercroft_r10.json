@@ -21,10 +21,10 @@
     {
       "id": "exit_r10_east",
       "rect": [
-        400,
-        80,
-        16,
-        48
+        352,
+        144,
+        32,
+        16
       ],
       "to_region": "undercroft_r9",
       "to_spawn": [

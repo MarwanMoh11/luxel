@@ -20,7 +20,8 @@
     "rotor": "res://luxel/world/toys/phys_rotor.gd",
     "tilt_group": "res://luxel/world/toys/phys_tilt_group.gd",
     "grate": "res://luxel/world/toys/phys_grate.gd",
-    "rail": "res://luxel/world/toys/phys_rail.gd"
+    "rail": "res://luxel/world/toys/phys_rail.gd",
+    "solid": "res://luxel/world/toys/phys_solid.gd"
   },
   "strings": {
     "PROMPT_CARRY_ORB": "LIFT ORB",

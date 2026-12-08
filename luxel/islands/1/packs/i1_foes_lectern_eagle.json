@@ -1,0 +1,22 @@
+{
+  "pack_id": "i1_foes_lectern_eagle",
+  "owner": "room foes roster (Marwan 2026-12-01: a small shared roster, each kind an addictive loop on Wick's kit)",
+  "comment": "Roster kind lectern_eagle, the LANTERN-THROW foe: a brass eagle lectern that sees only light. Facing the light its brass front turns bolts and it strikes the lantern-holder; throw the lantern as a decoy, it pecks at it, and zip / recall / dash it while it is open. Taught in 1:manor_r7. How to place it: docs/fullgame/level_qa/room_foes/ROSTER_lectern_eagle.md.",
+  "enemies": {
+    "lectern_eagle": {
+      "script": "res://luxel/enemies/lectern_eagle/brain.gd",
+      "data": {
+        "max_hp": 5.0,
+        "body_radius": 7.0,
+        "routine_speed": 50.0,
+        "leash_radius": 150.0,
+        "notice_radius": 150.0,
+        "tell_time": 0.45,
+        "recover_time": 0.75,
+        "shard_drop": 3,
+        "attack_damage": 1.0,
+        "is_boss": false
+      }
+    }
+  }
+}

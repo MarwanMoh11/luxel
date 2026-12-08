@@ -90,10 +90,10 @@ def draw_pew_mimic(ctx: FrameCtx) -> Image.Image:
         if ctx.is_tell or ctx.is_commit:
             eye_y = cy - 11.5 - lid_open * 0.45
             if d == "front":
-                body.eye(cx - 5.5, eye_y, "gold", "cream", "void", 2, 2)
-                body.eye(cx + 3.5, eye_y, "gold", "cream", "void", 2, 2)
+                body.eye(cx - 5.5, eye_y, "sky", "ice", "void", 2, 2)
+                body.eye(cx + 3.5, eye_y, "sky", "ice", "void", 2, 2)
             else:
-                body.eye(cx + 3.5, eye_y, "gold", "cream", "void", 2, 2)
+                body.eye(cx + 3.5, eye_y, "sky", "ice", "void", 2, 2)
 
     # Hinged pew backrest / lid (tilts up when opening!)
     lid_y = cy - 19.0 - lid_open + breathe
@@ -134,6 +134,9 @@ SPEC = CreatureSpec(
     anims=list(ENEMY_ANIMS), cool_rim=False, biome_bg="dusk",
     draw_frame=draw_pew_mimic,
 )
+
+import night_theme  # noqa: E402  (D4C: every foe is a piece of the night)
+night_theme.wrap_spec(SPEC, **night_theme.KINDS["pew_mimic"])
 
 if __name__ == "__main__":
     export_creature(SPEC, preview_dir=CACHE_DIR / "creatures_preview")

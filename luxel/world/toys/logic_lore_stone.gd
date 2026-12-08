@@ -3,7 +3,16 @@ extends LxToy
 ## Carved pictogram lore stele: interacts to display a string_id narration and show its carved emblem.
 ## Strictly uses string IDs (never raw prose literals).
 ## Props: string_id (String), icon ("lantern"|"bell"|"tide"|"leaf"|"clock"|"star"|"flame"|"moon"|"sun"|"key"),
-## duration (float), style (String), persist (bool), target_id/target_ids.
+## duration (float), style (String), persist (bool), target_id/target_ids, prompt (string id: the verb on the E prompt;
+## default by what the prop is, see VERBS).
+
+## The E prompt's verb by the room kind that spawned the prop: a carved stone or a board is READ, an object is
+## INSPECTed, a glass evidence case is EXAMINEd (blind review 2026-12-04: READ STONE on gloves and cases read as a bug).
+const VERBS: Dictionary = {
+	"mn_butler_gloves": "PROMPT_INSPECT",
+	"mn_steward_coat": "PROMPT_INSPECT",
+	"mv_evidence": "PROMPT_EXAMINE",
+}
 
 var string_id: String = ""
 var icon_kind: String = "lantern"
@@ -12,9 +21,11 @@ var style: String = "narration"
 var read_done: bool = false
 var _glow_t: float = 0.0
 var _hover: bool = false
+var _prompt_id: String = "PROMPT_READ_LORE"
 
 
 func _toy_setup() -> void:
+	_prompt_id = str(props.get("prompt", VERBS.get(kind, "PROMPT_READ_LORE")))
 	kind = "lore_stone"
 	string_id = str(props.get("string_id", "")).strip_edges()
 	icon_kind = str(props.get("icon", "lantern")).strip_edges().to_lower()
@@ -69,7 +80,7 @@ func interact(_actor: Node = null) -> bool:
 
 
 func get_interact_prompt() -> String:
-	return "PROMPT_READ_LORE" if active else ""
+	return _prompt_id if active else ""
 
 
 func is_solid() -> bool:

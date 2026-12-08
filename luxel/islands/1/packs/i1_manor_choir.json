@@ -1,0 +1,8 @@
+{
+  "pack_id": "i1_manor_choir",
+  "owner": "manor_r6 (Choir Parlour)",
+  "comment": "Room-owned toys of the Choir Parlour: the back-stair door up to the Hall of Eyes, drawn as a house door with an iron plate in the shape of the Shutter Hood's cowl (lit while the Hood is worn), opened without the seal ceremony (compete WP5b, MNR-1b).",
+  "interactables": {
+    "mn_hood_door": "res://luxel/islands/1/manor/mn_hood_door.gd"
+  }
+}

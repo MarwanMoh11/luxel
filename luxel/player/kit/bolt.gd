@@ -211,7 +211,8 @@ func _fire_bolt() -> bool:
 	var cd_scale: float = bm.get_fire_rate_mult() if (bm != null and is_instance_valid(bm)) else (0.82 if (br != null and is_instance_valid(br) and br.starlight_surge_t > 0.0) else 1.0)
 	cooldown_left = _get_effective_cooldown() * cd_scale * temper_cd_mult
 
-	var recoil: float = _mod_stat("recoil", float(data.get("recoil", 60.0))) * temper_recoil_mult
+	var rec_base: float = float(data.get("recoil", 60.0)) # D4I 4.3 (LxWickCombat.recoil_share): a held stream no longer slides Wick back
+	var recoil: float = (_mod_stat("recoil", rec_base) - rec_base * (1.0 - LxWickCombat.recoil_share(wick))) * temper_recoil_mult
 	wick.apply_recoil(-aim * recoil)
 	wick.fired.emit(aim, "bolt")
 	wick.muzzle_t = 0.065
@@ -223,7 +224,9 @@ func _fire_bolt() -> bool:
 	wick.spawn_sparks(b.pos, aim, 1, LxBiomePalette.col(isl_spark, "glow"), 34.0, 82.0, 0.14)
 	if not LxHudFx.flash_reduced() and LxDarknessLayer.active_instance != null and is_instance_valid(LxDarknessLayer.active_instance):
 		LxDarknessLayer.active_instance.add_burst_light(b.pos, 32.0, 0.72, 0.10)
-	wick.emit_sfx("bolt_fire", wick.global_position, false)
+	LxBoltFx.muzzle(wick, b.pos, aim, b) # D4L BOLTFEEL: the burst at the lantern, above the night
+	if wick.juice != null: wick.juice.bolt_fired(aim, b.temper) # D4B E5: a groove on exact pitches, not jitter
+	else: wick.emit_sfx("bolt_fire", wick.global_position, false)
 	return true
 
 
@@ -276,7 +279,12 @@ func tick_bolts(dt: float, world_ctx: Node) -> void:
 				continue
 			var epos: Vector2 = wick.get_entity_pos(enemy)
 			var erad: float = wick.get_entity_radius(enemy, 8.0)
-			if Geometry2D.get_closest_point_to_segment(epos, b.pos, nxt).distance_to(epos) <= erad + 2.5:
+			var ht: float = LxHurtShape.seg_t(enemy, epos, erad + 2.5, b.pos, nxt, 2.0) # the drawn body, not just the feet
+			if enemy.has_meta(&"bolt_catch"): # the Curfew Keeper takes bolts out in his dark, before they touch him
+				var ct: float = float(enemy.call("bolt_catch_t", b.pos, nxt))
+				ht = ct if (ct >= 0.0 and (ht < 0.0 or ct < ht)) else ht
+			if ht >= 0.0:
+				var cpt: Vector2 = b.pos.lerp(nxt, ht)
 				b.hit_ids.append(eid)
 				var enemy_refl: bool = enemy.has_method("is_reflective") and bool(enemy.call("is_reflective")) and enemy.has_method("reflect_dir")
 				var src: String = LxHit.SOURCE_PRISM if b.is_prism else LxHit.SOURCE_BOLT
@@ -291,8 +299,13 @@ func tick_bolts(dt: float, world_ctx: Node) -> void:
 				hit.set_meta("temper", b.temper)
 				hit.set_meta("wall_bounced", b.wall_bounced)
 				hit.set_meta("bounces", b.bounce_count)
+				hit.set_meta(&"lx_contact", cpt)
+				hit.set_meta(&"lx_speed", b.speed) # the Keeper's swallow carries the bolt on at its own speed
+				hit.set_meta(&"lx_first_land", LxBoltFx.first_land(wick)) # D4L: the flinch reads it (look only)
 				var res: int = wick.apply_hit_to_entity(enemy, hit)
-				wick.on_hit_landed(hit, res, epos, hs_chip, shake_chip)
+				LxWickCombat.land_push(enemy, hit, res) # D4H: a ~3.6 px shove on a landed bolt
+				wick.on_hit_landed(hit, res, cpt, hs_chip, shake_chip)
+				LxBoltFx.impact(wick, hit, res, cpt, b) # D4L BOLTFEEL: the impact star, above the night
 				if (b.is_prism or b.is_counter) and res > 0 and LxDarknessLayer.active_instance != null and is_instance_valid(LxDarknessLayer.active_instance):
 					var bi_p: float = 0.88 if LxHudFx.flash_reduced() else 1.38
 					LxDarknessLayer.active_instance.add_burst_light(epos, 58.0 if (b.is_counter or b.bounce_count >= 2) else 48.0, bi_p, 0.22)

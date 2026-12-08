@@ -32,6 +32,7 @@ const ISLAND_AMBIENCE: Dictionary = LxAudioMix.ISLAND_AMBIENCE
 
 const SfxMap := preload("res://luxel/core/sfx_map.gd")
 const AudioMix := preload("res://luxel/core/audio_mix.gd")
+const BossMusicBuild := preload("res://luxel/core/boss_music_build.gd") # D7: the Keeper and Valet fights build
 const SFX_POOL_SIZE: int = 12
 const SFX_2D_POOL_SIZE: int = 12
 const SFX_MIN_INTERVAL_S: float = 0.05
@@ -70,7 +71,7 @@ var _sfx_last_t: Dictionary = {}; var _sfx_variant_idx: Dictionary = {}
 var _sfx_clock: float = 0.0
 var _shard_streak: int = 0; var _shard_streak_t: float = -10.0
 var _mirror_streak: int = 0; var _mirror_streak_t: float = -10.0
-var _saved_positions: Dictionary = {}
+var _saved_positions: Dictionary = {}; var _build: BossMusicBuild = BossMusicBuild.new()
 
 var current_track_group: String = ""
 var current_mode: String = "explore"
@@ -140,7 +141,6 @@ func _ensure_bus(bus_name: String) -> int:
 		AudioServer.set_bus_send(idx, "Master")
 	return idx
 
-
 func _setup_players() -> void:
 	_explore_player = AudioStreamPlayer.new()
 	_explore_player.bus = BUS_MUSIC; _explore_player.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -170,7 +170,6 @@ func _setup_players() -> void:
 		sp2.bus = BUS_SFX; sp2.process_mode = Node.PROCESS_MODE_ALWAYS
 		sp2.max_distance = 360.0; sp2.panning_strength = 0.72; sp2.attenuation = 0.85
 		add_child(sp2); _sfx_2d_pool.append(sp2); _sfx_2d_pool_ids[i] = ""
-
 
 func _handoff_to_fade_deck(fade_rate: float = 1.0 / CUE_XFADE_S, prev_blend: float = 0.0, prev_cue: String = "") -> void:
 	if _fade_player == null: return
@@ -244,11 +243,11 @@ func start_region_music(island_id: int, region_id: String, region_data: Dictiona
 	var did: String = Lx.packs.dungeon_of(island_id, region_id) if Lx.packs != null else ""
 	var dmeta: Dictionary = Lx.packs.dungeon(did) if (Lx.packs != null and not did.is_empty()) else {}
 	var cue: String = str(region_data.get("music", "")).strip_edges()
-	if cue.is_empty(): cue = str(rmeta.get("music", "")).strip_edges()
+	cue = AudioMix.room_cue(cue if not cue.is_empty() else str(rmeta.get("music", "")).strip_edges(), island_id, region_id) # D4I
 	var is_explore_cue: bool = cue == "explore" or cue == ("island%d_explore" % island_id)
 	var is_dng: bool = false if is_explore_cue else bool(region_data.get("is_dungeon", not did.is_empty() or region_id != "overworld"))
 	if cue.is_empty() and is_dng: cue = str(dmeta.get("music", "")).strip_edges()
-	var custom_amb: Array = AudioMix.resolve_ambience_arg(region_data.get("ambience", null))
+	var custom_amb: Array = AudioMix.room_bed(island_id, region_id, region_data.get("ambience", null)) # N3: per-room beds
 	if custom_amb.is_empty(): custom_amb = AudioMix.resolve_ambience_arg(rmeta.get("ambience", null))
 	if not cue.is_empty() and not is_explore_cue:
 		if custom_amb.is_empty(): _start_island_ambience(island_id)
@@ -265,13 +264,14 @@ func start_region_music(island_id: int, region_id: String, region_data: Dictiona
 
 
 func _is_boss_cue(cue: String) -> bool:
+	if cue.begins_with("keeper_dread") or BossMusicBuild.is_build_cue(cue): return true
 	if Lx.packs != null: return Lx.packs.is_boss_music_cue(cue)
 	return cue.contains("_boss_")
 
-
 func _is_phase_pair(prev_cue: String, next_cue: String) -> bool:
 	if prev_cue.is_empty() or next_cue.is_empty() or prev_cue == next_cue: return false
-	if Lx.packs != null and Lx.packs.is_boss_phase_pair(prev_cue, next_cue): return true
+	if BossMusicBuild.same_build(prev_cue, next_cue): return true # D7: steps of one build share length and grid
+	if next_cue == prev_cue + "_p2" or (Lx.packs != null and Lx.packs.is_boss_phase_pair(prev_cue, next_cue)): return true
 	return prev_cue.ends_with("_p1") and next_cue.ends_with("_p2") and prev_cue.trim_suffix("_p1") == next_cue.trim_suffix("_p2")
 
 
@@ -330,6 +330,8 @@ func _fade_out_ambience(immediate: bool = false) -> void:
 
 
 func play_cue(cue_name: String) -> void:
+	cue_name = _build.route(AudioMix.room_cue(cue_name), self) # D4I quiet Manor rooms; D7 the boss builds ("" = wait for the bar)
+	if cue_name.is_empty(): return
 	if cue_name == "explore" or cue_name == "combat":
 		set_music_mode(cue_name, true); return
 	if cue_name == "silence":
@@ -357,15 +359,15 @@ func play_cue(cue_name: String) -> void:
 		_music_fade_target = 1.0; return
 	var prev_group: String = current_track_group
 	var prev_blend: float = combat_blend
-	var boss_carry: bool = _is_phase_pair(current_track_group, cue_name)
-	var carry_pos: float = _explore_player.get_playback_position() if (boss_carry and _explore_player.playing) else -1.0
+	var carry_xf: float = AudioMix.carry_xfade_s(current_track_group, cue_name, _is_phase_pair(current_track_group, cue_name))
+	var carry_pos: float = _explore_player.get_playback_position() if (carry_xf > 0.0 and _explore_player.playing) else -1.0
 	if current_track_group != "" and _explore_player.playing:
 		_saved_positions[current_track_group] = _explore_player.get_playback_position()
 	current_track_group = cue_name; current_mode = cue_name
 	_target_combat_blend = 0.0; combat_blend = 0.0; _combat_request_timer = 0.0; _combat_tail_timer = 0.0
 	var st: AudioStream = _load_music_stream(cue_name, "title")
 	if st != null:
-		var xfade_rate: float = 1.0 / (0.35 if boss_carry else CUE_XFADE_S)
+		var xfade_rate: float = 1.0 / (carry_xf if carry_xf > 0.0 else CUE_XFADE_S)
 		_handoff_to_fade_deck(xfade_rate, prev_blend, prev_group)
 		if _explore_player.playing: _explore_player.stop()
 		_explore_player.stream = st
@@ -386,7 +388,7 @@ func silence_music(fade_s: float = 0.85) -> void:
 
 
 func set_music_mode(mode: String, immediate: bool = false) -> void:
-	mode_switch_count += 1
+	mode_switch_count += 1; mode = AudioMix.room_cue(mode) # D4I: "explore" in the gardens is the quiet Manor cue
 	if mode == "combat":
 		if not _is_overworld_layer_active(): return
 		current_mode = "combat"; _combat_tail_timer = COMBAT_TAIL_S
@@ -433,12 +435,12 @@ func tick(dt: float, in_combat: bool = false) -> void:
 		_amb_gains[i] = move_toward(_amb_gains[i], _amb_target_gains[i], amb_step)
 		if i < _amb_fade_gains.size() and _amb_fade_gains[i] > 0.0:
 			_amb_fade_gains[i] = move_toward(_amb_fade_gains[i], 0.0, amb_step)
+	_build.tick(dt, self) # D7: a boss build steps up on the bar line
 	_update_layer_volumes()
-
 
 func _update_layer_volumes() -> void:
 	var cue_trim: float = AudioMix.cue_trim_db(current_track_group)
-	var duck: float = (PAUSE_DUCK_DB if is_paused else 0.0) - _music_duck_cur
+	var duck: float = (PAUSE_DUCK_DB if is_paused else 0.0) - _music_duck_cur + AudioMix.explore_bed_db # N3 resting bed
 	var in_curve: float = sin(clampf(_music_fade, 0.0, 1.0) * PI * 0.5)
 	var out_curve: float = sin(clampf(_fade_out_gain, 0.0, 1.0) * PI * 0.5)
 	var exp_gain: float = cos(combat_blend * PI * 0.5) * in_curve
@@ -452,7 +454,7 @@ func _update_layer_volumes() -> void:
 			if _fade_player.playing: _fade_player.stop()
 	if _combat_player != null and _combat_player.stream != null:
 		_combat_player.volume_db = BASE_MUSIC_DB + cue_trim + duck + linear_to_db(maxf(cmb_gain, 0.0001)) if cmb_gain > 0.001 else SILENT_DB
-	var amb_duck: float = (AMB_PAUSE_DUCK_DB if is_paused else 0.0) + (AMB_INDOOR_DUCK_DB if _is_indoor else 0.0)
+	var amb_duck: float = (AMB_PAUSE_DUCK_DB if is_paused else 0.0) + (AMB_INDOOR_DUCK_DB if _is_indoor else 0.0) + AudioMix.ambience_bed_db
 	amb_duck += AMB_COMBAT_DUCK_DB * (1.0 if _is_boss_cue(current_track_group) else combat_blend)
 	for i: int in range(_amb_players.size()):
 		var ap: AudioStreamPlayer = _amb_players[i]; var g: float = sin(clampf(_amb_gains[i], 0.0, 1.0) * PI * 0.5)

@@ -1,0 +1,178 @@
+{
+  "pace": 1.0,
+  "steps": [
+    {
+      "id": "firedog_light",
+      "when": "foe:firedog_r8_rug && lantern && !it:hook_r8_lamp.hooked",
+      "act": "hang",
+      "target": "hook_r8_lamp",
+      "intro": true
+    },
+    {
+      "id": "firedog_shadow",
+      "when": "foe:firedog_r8_rug && !lantern",
+      "act": "stand",
+      "target": [
+        214,
+        176
+      ]
+    },
+    {
+      "id": "lamp",
+      "when": "!flag:manor_r8_fire_screened && !it:gate_r8_east.opened && !it:hook_r8_lamp.hooked && wx<300",
+      "act": "hang",
+      "target": "hook_r8_lamp"
+    },
+    {
+      "id": "inglenook",
+      "when": "!flag:manor_r8_fire_screened && (near:screen_r8:200:72:24 || near:screen_r8:240:72:24 || near:screen_r8:280:72:24 || near:screen_r8:316:72:24)",
+      "act": "push",
+      "target": "screen_r8",
+      "via": [
+        [
+          168,
+          72
+        ]
+      ]
+    },
+    {
+      "id": "door",
+      "when": "!flag:manor_r8_fire_screened && it:gate_r8_east.opened && near:screen_r8:284:120:22",
+      "act": "push",
+      "target": "screen_r8",
+      "via": [
+        [
+          320,
+          120
+        ],
+        [
+          320,
+          72
+        ],
+        [
+          168,
+          72
+        ]
+      ],
+      "pace": 2.5
+    },
+    {
+      "id": "wing",
+      "when": "!flag:manor_r8_fire_screened && near:screen_r8:344:112:40",
+      "act": "push",
+      "target": "screen_r8",
+      "via": [
+        [
+          320,
+          72
+        ],
+        [
+          168,
+          72
+        ]
+      ]
+    },
+    {
+      "id": "east",
+      "when": "!flag:manor_r8_fire_screened && !it:gate_r8_east.opened",
+      "act": "push",
+      "target": "screen_r8",
+      "via": [
+        [
+          280,
+          120
+        ]
+      ],
+      "intro": true
+    },
+    {
+      "id": "hearth",
+      "when": "!flag:manor_r8_fire_screened",
+      "act": "push",
+      "target": "screen_r8",
+      "via": [
+        [
+          280,
+          120
+        ],
+        [
+          320,
+          120
+        ],
+        [
+          320,
+          72
+        ],
+        [
+          168,
+          72
+        ]
+      ],
+      "pace": 2.5
+    },
+    {
+      "id": "coat",
+      "when": "!flag:clue_steward",
+      "act": "go",
+      "target": "clue_r8_steward",
+      "pace": 0.5
+    },
+    {
+      "id": "key",
+      "when": "!flag:manor_balcony_key",
+      "act": "go",
+      "target": "manor_balcony_key",
+      "pace": 0.4
+    },
+    {
+      "id": "study",
+      "when": "!it:door_r8_study.opened",
+      "act": "go",
+      "target": "door_r8_study",
+      "lead": true,
+      "pace": 1.2
+    },
+    {
+      "id": "out",
+      "act": "go",
+      "target": "exit:exit_r8_north",
+      "pace": 1.5
+    }
+  ],
+  "moments": [
+    {
+      "id": "hide_firedog",
+      "do": "hide",
+      "when": "foe:firedog_r8_rug && lantern",
+      "target": [
+        214,
+        178
+      ],
+      "near": 110,
+      "once": false,
+      "cooldown": 30
+    },
+    {
+      "id": "closet_look",
+      "do": "look",
+      "when": "!flag:manor_r8_fire_screened && wx>300 && wy<104",
+      "target": "gate_r8_closet",
+      "edge": true
+    },
+    {
+      "id": "coat_notice",
+      "do": "notice",
+      "when": "flag:manor_r8_fire_screened && !flag:clue_steward",
+      "target": "clue_r8_steward",
+      "edge": true
+    },
+    {
+      "id": "hook_perch",
+      "do": "perch",
+      "when": "flag:manor_r8_fire_screened && it:hook_r8_lamp.hooked",
+      "target": "hook_r8_lamp",
+      "near": 90,
+      "hold": 3.5
+    }
+  ]
+}

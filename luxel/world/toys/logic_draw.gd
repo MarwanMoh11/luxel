@@ -66,6 +66,7 @@ static func to_hit_color(raw: String) -> String:
 
 
 static func draw_contact_shadow(ci: CanvasItem, center: Vector2, rx: float, ry: float) -> void:
+	if LxGrounding.is_grounded(ci): return # the painted footing replaces it (D5_GROUNDED)
 	var c: Vector2 = center.round()
 	var w: float = maxf(2.0, roundf(rx * 2.0))
 	var h: float = maxf(1.0, roundf(ry * 2.0))

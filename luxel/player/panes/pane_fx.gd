@@ -151,7 +151,7 @@ func tick(dt: float) -> void:
 				if w.has_method("is_entity_alive") and not bool(w.call("is_entity_alive", ev)):
 					continue
 				var epos: Vector2 = w.call("get_entity_pos", ev) as Vector2
-				if epos.distance_to(opos) <= 13.0:
+				if LxHurtShape.dist(ev as Object, epos, 0.0, opos) <= 13.0:
 					var hit: LxHit = LxHit.make(LxHit.SOURCE_BOLT, 0.45, (epos - opos).normalized(), opos, 0.25, false, false, w)
 					w.call("apply_hit_to_entity", ev, hit)
 					o["hit_cd"] = 0.35
@@ -197,7 +197,7 @@ func _apply_decoy_pulse(d: Dictionary, w: Node2D, enemies: Array) -> void:
 		if w.has_method("is_entity_alive") and not bool(w.call("is_entity_alive", ev)):
 			continue
 		var epos: Vector2 = w.call("get_entity_pos", ev) as Vector2
-		if epos.distance_to(dpos) <= 26.0:
+		if LxHurtShape.dist(ev as Object, epos, 0.0, dpos) <= 26.0:
 			var hit: LxHit = LxHit.make(LxHit.SOURCE_BOLT, 0.35, (epos - dpos).normalized(), dpos, 0.2, false, false, w)
 			w.call("apply_hit_to_entity", ev, hit)
 

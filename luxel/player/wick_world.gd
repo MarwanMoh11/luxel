@@ -186,8 +186,72 @@ func is_snatcher_entity(entity: Object) -> bool:
 	return false
 
 
+## FEEL-2: a chip that cost the target under this share of the hit's damage reads as resisted.
+const RESIST_SHARE: float = 0.6
+
+
 func apply_hit_to_entity(entity: Object, hit: LxHit) -> int:
-	return int(entity.call("take_hit", hit)) if (entity != null and is_instance_valid(entity) and entity.has_method("take_hit")) else -1
+	if entity == null or not is_instance_valid(entity) or not entity.has_method("take_hit"):
+		return -1
+	var hp0: Variant = entity.get("hp")
+	var dmg0: float = hit.damage if hit != null else 0.0
+	var res: int = int(entity.call("take_hit", hit))
+	if hit != null:
+		hit.set_meta(&"lx_eater", is_snatcher_entity(entity)) # for the rejected-hit look (WickCombat._reject)
+		var rv: Variant = entity.get("body_radius")
+		hit.set_meta(&"lx_target_r", float(rv) if (rv is float or rv is int) else 7.0)
+		hit.resisted = false
+		if res == LxEnemyBrain.HitResult.CHIPPED and hp0 is float and dmg0 > 0.0 and is_instance_valid(entity):
+			var hp1: Variant = entity.get("hp")
+			hit.resisted = hp1 is float and float(hp0) - float(hp1) < dmg0 * RESIST_SHARE
+		var hr: Node = (entity as Node).get_node_or_null(NodePath(String(LxHitReact.NODE_NAME))) if (is_instance_valid(entity) and entity is Node) else null
+		if hr is LxHitReact and (hr as LxHitReact).host != null:
+			var hrr: LxHitReact = hr as LxHitReact
+			hit.set_meta(&"lx_centre", hrr.host.global_position + hrr.centre()) # the sprite's body, where a block lands
+			hit.set_meta(&"lx_target_r", hrr.extent())
+			if hit.resisted: hrr.soften() # resisted is known only now: take back the hurt flash (D3_CLEAN rejected hits)
+		if hit.is_bolt() and (res == LxEnemyBrain.HitResult.OPENED or (res == LxEnemyBrain.HitResult.CHIPPED and not hit.resisted)):
+			bolt_nudge(entity, hit.dir)
+		if hit.is_bolt() and (res <= 0 or hit.resisted) and hit.has_meta(&"lx_contact") and not hit.has_meta(&"swallowed") and LxGuardContact.enabled:
+			guard_face(entity, hit)
+	return res
+
+
+## CHAND_DEFLECT: a guarded bolt is decided on the feet circle / padded boxes, up to ~16-29 px short of any pixel the foe
+## drew; its turn is drawn where its line meets the drawn body (LxGuardContact): the bolt is seen flying the last bit in
+## from where it was decided (lx_lead_from), turning off the face's normal (lx_face_n); a line that never meets the body
+## gets a ward at the decided point (lx_ward). Drawing only: the result, the damage and the timing are already decided.
+static func guard_face(entity: Object, hit: LxHit) -> void:
+	var c: Vector2 = hit.get_meta(&"lx_contact") as Vector2
+	var f: Dictionary = LxGuardContact.find(entity, c, hit.dir)
+	hit.set_meta(&"lx_contact", f["at"] as Vector2)
+	hit.set_meta(&"lx_face_n", f["n"] as Vector2)
+	hit.set_meta(&"lx_lead_from", c)
+	hit.set_meta(&"lx_ward", not bool(f["body"]))
+	if f.has("c"): hit.set_meta(&"lx_ward_c", f["c"] as Vector2) # the ward is an arc of the catch circle round the feet
+
+
+## D4_W1 bolt weight: a bolt that lands pushes the foe a hair along the shot (BOLT_NUDGE px/s; the brain's knock decays
+## at 600 px/s/s, so ~2 px). Never mid-tell or mid-attack (the push must not move a telegraphed lane or interrupt
+## anything), never a boss or the Curfew Keeper, and only topped up to the nudge (a brain's own bigger knock stays).
+const BOLT_NUDGE: float = 48.0
+## D4_W4: the Iron Colossus's slag slimes are its pendulum's set piece (frozen in the arc, smashed for its 2.4 s opening):
+## bolts fired at the Heart pushed the slime in the way into it, so the opening came early and its last phase lasted ~9 s.
+const NUDGE_SKIP_KINDS: PackedStringArray = ["slag_slime"]
+
+
+static func bolt_nudge(entity: Object, dir: Vector2) -> void:
+	if not (entity is LxEnemyBrain) or not is_instance_valid(entity):
+		return
+	var e: LxEnemyBrain = entity as LxEnemyBrain
+	if e.is_boss or e.kind == "curfew_keeper" or e.state in [LxEnemyBrain.State.TELL, LxEnemyBrain.State.COMMIT, LxEnemyBrain.State.DEAD]:
+		return
+	if NUDGE_SKIP_KINDS.has(e.kind):
+		return
+	var d: Vector2 = dir.normalized()
+	var along: float = e.knock.dot(d)
+	if along < BOLT_NUDGE:
+		e.knock += d * (BOLT_NUDGE - along)
 
 
 func get_method_arity(obj: Object, method_name: String) -> int:

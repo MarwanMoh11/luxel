@@ -33,6 +33,12 @@ var stagger_duration: float = 1.45
 var stagger_decay: float = 0.35
 var post_stagger_immunity: float = 4.0
 var stagger_immunity_t: float = 0.0
+## No stagger lock (D4, Marwan 2026-12-04: "the boss fights shouldn't get stagger locked"): after any stagger (a meter
+## break or a designed opening: the Valet's unwind, a snapped chain) the boss owes nothing until it has had its turn:
+## no new stagger or opening until it starts an attack (COMMIT), or owed_max passes with it free to act.
+var owed_max: float = 3.5 # a slow attacker sets more (the Chandelier)
+var owes_turn: bool = false
+var owed_t: float = 0.0
 var punish_dmg_mult: float = 1.25
 var post_recover_cd: float = 0.32
 var move_speed: float = 42.0
@@ -148,7 +154,7 @@ func reset_encounter() -> void:
 	_ensure_kit()
 	hp = max_hp; phase = 1; pos = home; position = pos.round()
 	knock = Vector2.ZERO; flash_t = 0.0; clank_t = 0.0; awaken_t = 0.0; alert_t = 0.0
-	cooldown = 0.25; stagger_meter = 0.0; stagger_immunity_t = 0.0; engaged = false; _wick_entered_arena = false
+	cooldown = 0.25; stagger_meter = 0.0; stagger_immunity_t = 0.0; owes_turn = false; owed_t = 0.0; engaged = false; _wick_entered_arena = false
 	active_attack_id = ""; last_attack_id = ""
 	_commit_elapsed = 0.0; _commit_hit_done = false
 	_death_emitted = false; _reward_granted = false; _had_telegraph_for_commit = false
@@ -170,6 +176,10 @@ func _on_reset_encounter() -> void: pass
 
 
 func _set_boss_state(next_st: int, dur: float = 0.0) -> void:
+	if boss_state == BossState.STAGGER and next_st != BossState.STAGGER and next_st != BossState.DEATH:
+		owes_turn = true; owed_t = owed_max # out of a stagger: its turn comes before the next opening
+	elif next_st == BossState.COMMIT:
+		owes_turn = false; owed_t = 0.0
 	boss_state = next_st
 	state_timer = dur
 	match next_st:
@@ -206,6 +216,9 @@ func _step_brain(dt: float) -> void:
 		_attack_cds[id] = maxf(0.0, float(_attack_cds[id]) - dt)
 	if stagger_immunity_t > 0.0:
 		stagger_immunity_t = maxf(0.0, stagger_immunity_t - dt)
+	if owes_turn and boss_state != BossState.STAGGER:
+		owed_t = maxf(0.0, owed_t - dt)
+		if owed_t <= 0.0: owes_turn = false
 	if stagger_meter > 0.0 and boss_state != BossState.STAGGER:
 		stagger_meter = maxf(0.0, stagger_meter - stagger_decay * dt)
 
@@ -403,17 +416,17 @@ func take_hit(hit: LxHit) -> int:
 func add_stagger(amount: float) -> bool:
 	if boss_state in [BossState.DEATH, BossState.INTRO, BossState.PHASE_SHIFT, BossState.STAGGER]:
 		return false
-	if stagger_immunity_t > 0.0:
+	if stagger_immunity_t > 0.0 or owes_turn:
 		return false
 	stagger_meter += maxf(0.0, amount)
 	if stagger_meter >= stagger_threshold:
 		stagger_meter = 0.0; _release_token(); active_attack_id = ""
-		_set_boss_state(BossState.STAGGER, stagger_duration)
+		_set_boss_state(BossState.STAGGER, stagger_duration + LxGuardChip.take_dent_bonus(self)) # dents: a longer guard break (D4B_E3)
 		staggered.emit(stagger_duration)
 		if Lx.hitstop != null and is_instance_valid(Lx.hitstop): Lx.hitstop.trigger(0.065)
 		if Lx.player != null and is_instance_valid(Lx.player):
-			if Lx.player.has_method("spawn_ring"): Lx.player.call("spawn_ring", pos, body_radius + 2.0, body_radius + 24.0, 0.30, PAL["gold"] as Color, 2.0)
-			if Lx.player.has_method("spawn_sparks"): Lx.player.call("spawn_sparks", pos, Vector2.UP, 8, PAL["cream"] as Color, 32.0, 96.0, 0.28)
+			if Lx.player.has_method("spawn_ring"): Lx.player.call("spawn_ring", pos, body_radius + 2.0, body_radius + 10.0, 0.18, PAL["gold"] as Color, 1.0)
+			if Lx.player.has_method("spawn_sparks"): Lx.player.call("spawn_sparks", pos, Vector2.UP, 3, PAL["cream"] as Color, 32.0, 96.0, 0.28)
 		LxDamageFx.boss_impact(pos, 0.18, 76.0, 82.0, 80.0, 1.38, 0.32)
 		_emit_sfx("stagger_break")
 		return true
@@ -453,7 +466,7 @@ func _finalize_death() -> void:
 	if director != null:
 		director.release_light(self); director.unregister(self)
 	stage.lock_arena(false, world_ctx)
-	if Lx.state != null and shard_drop > 0: Lx.state.add_shards(shard_drop + (1 if opened_kill else 0))
+	if Lx.state != null and shard_drop > 0: LxShardDrops.drop(self, shard_drop + (1 if opened_kill else 0))
 	_grant_heart_reward()
 	if Lx.events != null:
 		Lx.events.enemy_killed.emit(self, kind, pos, opened_kill)
@@ -506,6 +519,8 @@ func emit_boss_damage(hit_dir: Vector2, dmg: float, src: String = "", from_pos: 
 
 
 func get_arena_rect() -> Rect2: return arena_rect
+## A designed opening (the Valet's key, a brittle chain) may take the boss now: not mid-stagger, nor before its turn.
+func can_open() -> bool: return not owes_turn and boss_state not in [BossState.STAGGER, BossState.DEATH, BossState.INTRO, BossState.PHASE_SHIFT]
 func is_punishable() -> bool: return boss_state == BossState.RECOVER or boss_state == BossState.STAGGER
 func is_flash_reduced() -> bool: return LxHudFx.flash_reduced()
 func get_tell_scale() -> float: return _assist_tell_scale()
@@ -544,31 +559,20 @@ func _draw_extra(off: Vector2) -> void:
 	if patterns != null: patterns.draw_patterns(self, pos)
 	var c_off: Vector2 = off.round()
 	var fred_b: bool = is_flash_reduced()
-	if boss_state == BossState.INTRO or boss_state == BossState.PHASE_SHIFT:
-		var dur_s: float = maxf(0.15, intro_duration if boss_state == BossState.INTRO else phase_shift_duration)
+	if boss_state == BossState.PHASE_SHIFT: # (no ring on the intro: the boss's own entrance is the read, D4C N4)
+		var dur_s: float = maxf(0.15, phase_shift_duration)
 		var rp: float = 1.0 - clampf(state_timer / dur_s, 0.0, 1.0)
-		var rr: float = roundf(body_radius + 6.0 + rp * (16.0 if boss_state == BossState.INTRO else 22.0))
-		var bcol: Color = LxBiomePalette.col(island_id, "glow")
-		var alpha_s: float = (1.0 - rp * 0.65) * (0.55 if fred_b else 0.88)
-		draw_arc(c_off, rr, 0.0, TAU, 24, Color(PAL["void"] as Color, alpha_s * 0.8), 3.0)
-		draw_arc(c_off, rr, 0.0, TAU, 24, Color(bcol, alpha_s), 1.0)
-		for ki: int in range(4):
-			var ka: float = float(ki) * (PI * 0.5) + rp * (0.25 if fred_b else 0.75)
-			var kp: Vector2 = (c_off + Vector2.from_angle(ka) * rr).round()
-			draw_rect(Rect2(kp - Vector2.ONE, Vector2(2.0, 2.0)), Color(PAL["cream"] as Color, alpha_s))
+		var rr: float = roundf(body_radius + 6.0 + rp * 22.0)
+		LxTellFx.arc(self, c_off, rr, 0.0, TAU, LxBiomePalette.col(island_id, "glow"), (1.0 - rp) * (0.5 if fred_b else 0.8), 3.0)
 	elif boss_state == BossState.STAGGER:
-		var s_pulse: float = 0.0 if fred_b else sin(anim_t * 10.0) * 1.2
-		var sr: float = roundf(body_radius + 6.5 + s_pulse)
-		draw_arc(c_off, sr, 0.0, TAU, 20, PAL["void"] as Color, 3.0)
-		draw_arc(c_off, sr, 0.0, TAU, 20, PAL["gold"] as Color, 2.0)
+		LxTellFx.open_mark(self, c_off + Vector2(0.0, roundf(body_radius * 0.35)), body_radius, 0.9 if fred_b else 0.75 + 0.2 * sin(anim_t * 5.0))
 	if stagger_meter > stagger_threshold * 0.25 and boss_state != BossState.STAGGER and boss_state != BossState.DEATH:
 		var frac: float = clampf(stagger_meter / maxf(stagger_threshold, 0.01), 0.0, 1.0)
-		var bw: float = roundf(body_radius * 2.2)
-		var bp: Vector2 = (c_off + Vector2(-bw * 0.5, body_radius + 4.0)).round()
-		draw_rect(Rect2(bp - Vector2.ONE, Vector2(bw + 2.0, 4.0)), PAL["void"] as Color)
-		draw_rect(Rect2(bp, Vector2(bw, 2.0)), PAL["night"] as Color)
-		var fw: float = roundf(bw * frac)
-		draw_rect(Rect2(bp, Vector2(fw, 2.0)), (PAL["cream"] if frac >= 0.78 else PAL["gold"]) as Color)
+		var bw: float = roundf(body_radius * 1.8)
+		var bp: Vector2 = (c_off + Vector2(-bw * 0.5, body_radius + 5.0)).round()
+		draw_rect(Rect2(bp - Vector2(0.0, 1.0), Vector2(bw, 3.0)), Color(PAL["void"] as Color, 0.5))
+		draw_rect(Rect2(bp, Vector2(bw, 1.0)), PAL["night"] as Color)
+		draw_rect(Rect2(bp, Vector2(roundf(bw * frac), 1.0)), (PAL["cream"] if frac >= 0.78 else PAL["gold"]) as Color)
 	_draw_boss_extra(off)
 
 

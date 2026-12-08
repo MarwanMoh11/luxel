@@ -1,0 +1,125 @@
+{
+  "pace": 1.0,
+  "setback": "mg_relay.whistles",
+  "steps": [
+    {
+      "id": "walk",
+      "when": "!flag:manor_portico_open && !it:mg_relay.is_rung(mg_bell_walk)",
+      "act": "wait",
+      "from": [
+        96,
+        252
+      ],
+      "target": "mg_bell_walk",
+      "cue": "it:mg_butler_walk.ri=3 && near:mg_butler_walk:100:136:40 && !it:mg_butler_walk.post_bell",
+      "intro": true
+    },
+    {
+      "id": "rose",
+      "when": "!flag:manor_portico_open && !it:mg_relay.is_rung(mg_bell_rose)",
+      "act": "wait",
+      "from": [
+        548,
+        358
+      ],
+      "target": "mg_bell_rose",
+      "cue": "it:mg_butler_rose.ri=0 && near:mg_butler_rose:500:392:76 && !it:mg_butler_rose.post_bell"
+    },
+    {
+      "id": "door",
+      "when": "!flag:manor_portico_open && it:mg_relay.is_rung(mg_bell_gate) && it:mg_butler_porter.post_bell=mg_bell_walk || !flag:manor_portico_open && it:mg_relay.is_rung(mg_bell_gate) && !near:mg_butler_porter:384:124:56 && !near:mg_butler_porter:384:206:56",
+      "act": "shoot",
+      "from": [
+        330,
+        130
+      ],
+      "target": "mg_bell_door",
+      "lead": true,
+      "pace": 0.8
+    },
+    {
+      "id": "pull_away",
+      "when": "!flag:manor_portico_open && it:mg_butler_porter.post_bell=mg_bell_gate",
+      "act": "shoot",
+      "from": [
+        96,
+        252
+      ],
+      "target": "mg_bell_walk",
+      "pace": 0.55
+    },
+    {
+      "id": "gate",
+      "when": "!flag:manor_portico_open",
+      "act": "shoot",
+      "from": [
+        300,
+        252
+      ],
+      "target": "mg_bell_gate"
+    },
+    {
+      "id": "town",
+      "when": "obj:DEMO_OBJ_TOWN",
+      "act": "go",
+      "target": "exit:exit_mg_forecourt",
+      "lead": true,
+      "pace": 1.6
+    },
+    {
+      "id": "manor",
+      "when": "!flag:manor_cleared",
+      "act": "go",
+      "target": "exit:exit_mg_manor",
+      "lead": true,
+      "pace": 1.6
+    }
+  ],
+  "moments": [
+    {
+      "id": "hide_walk",
+      "do": "hide",
+      "when": "it:mg_butler_walk.noticing && !it:mg_relay.is_showing_out",
+      "target": "mg_butler_walk",
+      "near": 130,
+      "edge": true,
+      "once": false,
+      "cooldown": 20
+    },
+    {
+      "id": "hide_porter",
+      "do": "hide",
+      "when": "it:mg_butler_porter.noticing && !it:mg_relay.is_showing_out",
+      "target": "mg_butler_porter",
+      "near": 130,
+      "edge": true,
+      "once": false,
+      "cooldown": 20
+    },
+    {
+      "id": "hide_rose",
+      "do": "hide",
+      "when": "it:mg_butler_rose.noticing && !it:mg_relay.is_showing_out",
+      "target": "mg_butler_rose",
+      "near": 130,
+      "edge": true,
+      "once": false,
+      "cooldown": 20
+    },
+    {
+      "id": "goal",
+      "do": "notice",
+      "when": "!flag:manor_portico_open && !it:mg_relay.is_running && !it:mg_relay.is_showing_out",
+      "target": "arch_mg_manor",
+      "near": 150
+    },
+    {
+      "id": "first_clean",
+      "do": "dance",
+      "when": "!flag:manor_portico_open && it:mg_relay.is_rung(mg_bell_walk)",
+      "target": "mg_bell_walk",
+      "edge": true,
+      "col": "gold"
+    }
+  ]
+}

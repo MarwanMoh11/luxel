@@ -25,11 +25,66 @@ uniform float biome_phase : hint_range(0.0, 1.0) = 0.5;
 // Up to 24 camera-prioritized light pools: xy = world pos, z = radius (px), w = intensity (0..2)
 uniform vec4 lights[24];
 uniform int light_count = 0;
+uniform bool demo_lighting = false;
+uniform int lantern_count = 0;
+// Dawn, Dusk and War in order. XY is the world origin, Z radius, W strength.
+uniform vec4 bell_lights[3];
+// Bell Isle night (N3, 2026-12-04): indoor = candle-lit house, outdoor = moonlit air. Knobs: night_cool_* (how
+// much of the art survives outside the light, per channel), night_far (extra dark away from the lantern), night_haze
+// (warm spill round lights), night_mist (slow drifting air over outdoor ground), night_shape (darks sink, light tops hold).
+uniform float indoor : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 night_cool_out = vec3(0.21, 0.26, 0.44); // darker 2026-12-04 (was 0.30, 0.36, 0.58): the world sits nearer the dark foes
+uniform vec3 night_cool_in = vec3(0.21, 0.175, 0.28); // was 0.30, 0.25, 0.38
+uniform float night_far : hint_range(0.0, 1.0) = 0.38;
+uniform float night_haze : hint_range(0.0, 0.5) = 0.16;
+uniform float night_mist : hint_range(0.0, 0.3) = 0.08;
+uniform float night_shape : hint_range(0.0, 1.0) = 0.40;
+// How deep the night starts (Marwan, 2026-12-04: "originally darker, as dark as when you ring the bell ... the light
+// eventually lights it up one by one"): 1 = the Dusk bell's night everywhere, falling as beacons are lit. Lamps and the
+// lantern still light their pools (only the Dusk bell itself drains them).
+uniform float night_depth : hint_range(0.0, 1.0) = 0.0;
 
 // Up to 8 feathered zone relight rectangles: xy = top-left world pos, zw = size (world px)
 uniform vec4 lit_zones[8];
 uniform float lit_zone_fade[8];
 uniform int lit_zone_count = 0;
+// D5 (2026-12-05): light runs out FROM each lit source (LxLightLift). Each: xy, reach, strength; front = how far its
+// light has run out so far. Depth per pixel = product of (1 - strength * falloff * front); the third beacon's flood
+// sources reach everything at strength 1 (the island lit).
+uniform bool lift_spatial = false;
+uniform vec4 lift_src[24];
+uniform float lift_front[24];
+uniform int lift_count = 0;
+uniform float lit_level = 0.30;
+// D5: a lit beacon's fire warms the stones of its own footing (x, y, reach, strength), so beacon and ground read as one.
+uniform vec4 warm_pools[3];
+uniform int warm_count = 0;
+// D5 spooky night (LxSpookyLook; spooky_on false = the look before 2026-12-05): see D5_DARKTEST.md
+uniform bool spooky_on = false;
+uniform float sp_pool = 1.0;
+uniform float sp_soft = 0.0;
+uniform float sp_ragged = 0.0;
+uniform float sp_flick = 0.0;
+uniform float sp_ambient = 1.0;
+uniform float sp_accent = 1.0;
+uniform float sp_cold = 0.0;
+uniform float sp_fog = 0.0;
+uniform float sp_vig = 0.0;
+uniform vec4 sp_foes[4]; // engaged foes: x, y, radius, strength (the dark eases round them)
+uniform int sp_foe_count = 0;
+uniform float sp_lamp = 1.0;
+uniform float sp_shade = 0.0;
+// D10 LITFLOOR (LxFightFloor, fight_floor.gd): while a fight's foes are awake its arena floor lifts to a mid value
+// (the art x fight_tint), the world outside stays dark. Rects xywh (world), corner round, fade; Dusk's night still wins.
+uniform vec4 fight_rects[6];
+uniform float fight_round[6];
+uniform float fight_fade[6];
+uniform int fight_count = 0;
+uniform float fight_feather = 28.0;
+uniform vec3 fight_tint_out = vec3(0.62, 0.70, 0.92);
+uniform vec3 fight_tint_in = vec3(0.76, 0.64, 0.80);
+uniform sampler2D fight_mask : hint_default_white, filter_linear; // walkable floor 1, walls ~0.4, void 0 (a texel a tile)
+uniform vec2 fight_mask_px = vec2(1.0, 1.0);
 
 // Locked Last Light palette tint colours
 uniform vec3 col_void = vec3(0.05098, 0.04314, 0.11765);   // #0d0b1e
@@ -42,6 +97,28 @@ uniform vec3 col_jade = vec3(0.29804, 0.61961, 0.47059);   // #4c9e78
 uniform vec3 col_rose = vec3(0.92549, 0.62353, 0.65882);   // #ec9fa8
 uniform vec3 col_gold = vec3(1.0, 0.85098, 0.54902);       // #ffd98c
 uniform vec3 col_cream = vec3(1.0, 0.95686, 0.86275);      // #fff4dc
+uniform vec3 col_deep = vec3(0.14902, 0.21961, 0.45098);   // #263873
+uniform vec3 col_dusk = vec3(0.23922, 0.17255, 0.36078);   // #3d2c5c
+uniform vec3 col_plum = vec3(0.41569, 0.23922, 0.43529);   // #6a3d6f
+
+float bell_reach(vec4 wave, vec2 world_px) {
+	return wave.w * (1.0 - smoothstep(wave.z - 48.0, wave.z, distance(world_px, wave.xy)));
+}
+
+// The strongest lit fight floor over a world pixel: a rounded rect per arena, its edge feathered across the border.
+float fight_weight(vec2 p) {
+	float w = 0.0;
+	for (int i = 0; i < 6; i++) {
+		if (i >= fight_count) break;
+		vec4 r = fight_rects[i];
+		vec2 half_sz = r.zw * 0.5;
+		float rr = min(fight_round[i], min(half_sz.x, half_sz.y));
+		vec2 q = abs(p - (r.xy + half_sz)) - (half_sz - vec2(rr));
+		float sd = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - rr;
+		w = max(w, (1.0 - smoothstep(-fight_feather * 0.5, fight_feather * 0.5, sd)) * fight_fade[i]);
+	}
+	return w;
+}
 
 void fragment() {
 	vec3 src = texture(screen_tex, SCREEN_UV).rgb;
@@ -69,6 +146,14 @@ void fragment() {
 		src = graded_src;
 		vec2 screen_px = floor(UV * view_size) + vec2(0.5);
 		vec2 world_px = cam_origin + screen_px;
+		float dawn = 0.0;
+		float dusk = 0.0;
+		float war = 0.0;
+		if (demo_lighting) {
+			dawn = bell_reach(bell_lights[0], world_px);
+			dusk = bell_reach(bell_lights[1], world_px);
+			war = bell_reach(bell_lights[2], world_px);
+		}
 
 		// Softly feathered relit zones (wide 84 px smoothstep avoids hard rectangle edges)
 		float lit = 0.0;
@@ -81,6 +166,9 @@ void fragment() {
 			float edge_dist = length(dxy);
 			float zone_l = (1.0 - smoothstep(0.0, 84.0, edge_dist)) * f;
 			lit = max(lit, zone_l);
+		}
+		if (demo_lighting) {
+			lit *= mix(0.30, 0.03, dusk);
 		}
 
 		// Expanding dawn relight wave
@@ -97,37 +185,203 @@ void fragment() {
 
 		// Smooth radial light pools (Wick lantern, thrown lantern, beacons, lamps, bursts)
 		float warm_glow = 0.0;
+		float lantern_light = 0.0;
+		float night_haze_amt = 0.0;
+		float near_lantern = lantern_count > 0 ? 0.0 : 0.5;
 		for (int i = 0; i < 24; i++) {
 			if (i >= light_count) break;
 			vec4 L = lights[i];
 			if (L.z <= 1.0 || L.w <= 0.001) continue;
 			float dist = distance(world_px, L.xy);
+			if (demo_lighting) {
+				if (i < lantern_count) {
+					if (spooky_on) {
+						L.z *= sp_pool * (1.0 + sp_flick * (sin(shader_clock * 11.3 + float(i)) * 0.6 + sin(shader_clock * 3.7) * 0.4));
+						vec2 dv = world_px - L.xy;
+						float ang = atan(dv.y, dv.x);
+						dist *= 1.0 + sp_ragged * (sin(ang * 7.0 + shader_clock * 3.1) * 0.6 + sin(ang * 13.0 - shader_clock * 5.3) * 0.4);
+					}
+					L.z *= mix(0.86, 0.55, dusk);
+					L.w *= mix(1.0, 0.72, dusk);
+					float nd = clamp(1.0 - dist / (L.z * 2.3), 0.0, 1.0);
+					near_lantern = max(near_lantern, nd * nd * (3.0 - 2.0 * nd));
+				} else {
+					L.w *= mix(0.85, 0.08, dusk) * (spooky_on ? sp_lamp : 1.0);
+				}
+				float hz = clamp(1.0 - dist / (L.z * 1.45), 0.0, 1.0);
+				night_haze_amt = max(night_haze_amt, hz * hz * hz * min(L.w, 1.2));
+			}
 			if (dist >= L.z) continue;
 			float n = 1.0 - dist / L.z;
 			float smooth_n = n * n * (3.0 - 2.0 * n);
-			float contrib = smooth_n * L.w;
-			lit = max(lit, clamp(contrib * 1.35, 0.0, 1.0));
+			float contrib = (demo_lighting ? pow(smooth_n, 1.25 + ((spooky_on && i < lantern_count) ? sp_soft : 0.0)) : smooth_n) * L.w;
+			float pool_light = clamp(contrib * 1.35, 0.0, 1.0);
+			lit = max(lit, pool_light);
+			if (demo_lighting && i < lantern_count) {
+				lantern_light = max(lantern_light, pool_light);
+			}
 			float halo = smoothstep(0.0, 0.55, n) * (1.0 - smoothstep(0.55, 1.0, n));
 			warm_glow = max(warm_glow, halo * min(L.w, 1.2) * 0.14);
 		}
 
-		float shadow_amt = clamp((1.0 - lit) * darkness_strength, 0.0, 1.0);
+		float nd = demo_lighting ? night_depth : 0.0;
+		float shade_base = darkness_strength;
+		float lift_rim = 0.0;
+		if (demo_lighting && lift_spatial) {
+			float keep = 1.0;
+			for (int i = 0; i < 24; i++) {
+				if (i >= lift_count) break;
+				vec4 S = lift_src[i];
+				float fr = lift_front[i];
+				float d = distance(world_px, S.xy);
+				float f = 1.0 - smoothstep(fr - 56.0, fr, d);
+				float fall = 1.0 - smoothstep(S.z * 0.25, S.z, d);
+				keep *= 1.0 - S.w * fall * f;
+				if (S.z >= 150.0) {
+					// a warm rim on the edge of the light as it runs out (fades as the front nears its reach)
+					float rim_fade = S.w >= 0.99 ? (1.0 - smoothstep(900.0, 1500.0, fr)) : (1.0 - smoothstep(S.z * 0.45, S.z, fr));
+					float edge = 1.0 - smoothstep(0.0, 7.0, abs(d - (fr - 26.0)));
+					float trail = (d < fr - 26.0) ? (1.0 - smoothstep(0.0, 80.0, fr - 26.0 - d)) * 0.45 : 0.0; // warm wash behind the edge
+					lift_rim = max(lift_rim, max(edge, trail) * rim_fade * S.w * fall);
+				}
+			}
+			nd = keep;
+			shade_base = mix(lit_level, darkness_strength, nd);
+		}
+		float deep = max(dusk, nd);
+		float shade = mix(shade_base, 0.99, deep);
+		float sp_ease = 0.0;
+		if (spooky_on) {
+			for (int i = 0; i < 4; i++) {
+				if (i >= sp_foe_count) break;
+				vec4 F = sp_foes[i];
+				sp_ease = max(sp_ease, (1.0 - smoothstep(F.z * 0.45, F.z, distance(world_px, F.xy))) * F.w);
+			}
+			shade = max(shade, sp_shade * mix(0.85, 1.0, nd) * (1.0 - 0.35 * sp_ease)); // lit places keep only a little of their lift
+		}
+		float shadow_amt = clamp((1.0 - lit) * shade, 0.0, 1.0);
 		vec3 out_col = src;
 
 		if (shadow_amt > 0.002) {
-			// Preserve bright emissive pixels (flames, eyes, golden tells) cleanly in twilight
 			float luma = dot(src, vec3(0.299, 0.587, 0.114));
 			float bright_guard = smoothstep(0.58, 0.84, luma);
-			float eff = shadow_amt * (1.0 - bright_guard * 0.88);
-
-			// Luma-preserving shadow floor: keep deep col_void abyss pixels dark while preventing
-			// walkable dungeon bricks (luma >= ~0.12) from crushing below readable twilight.
 			float floor_guard = smoothstep(0.065, 0.115, luma);
-			vec3 night_graded = max(src * biome_tint + col_night * (0.14 * floor_guard), col_night * (0.85 * floor_guard));
-			vec3 deep_tint = biome_tint * vec3(0.88, 0.88, 0.94);
-			vec3 deep_graded = max(mix(src * deep_tint, col_night, 0.16 * floor_guard), col_night * (0.78 * floor_guard));
-			vec3 dark_col = mix(night_graded, deep_graded, smoothstep(0.48, 1.0, eff));
-			out_col = mix(src, dark_col, eff);
+			if (demo_lighting) {
+				// Keep tonal separation in the floor even where the bell drains the lamps.
+				// Dusk is a real night: everything outside the lantern's pool drops to a deep blue-black (Marwan, 2026-12-01).
+				vec3 dusk_cool = vec3(0.09, 0.14, 0.34);
+				float keep = mix(1.0, 0.42, deep);
+				vec3 ambient_old = max(src * mix(vec3(0.36, 0.44, 0.64), dusk_cool, dusk) + col_night * (0.11 * floor_guard * keep),
+					col_deep * (0.32 * floor_guard * keep));
+				// N3: a deeper, calmer night. Moonlit blue outdoors, plum candle-dark indoors; darks sink while light
+				// tops hold (depth), and the night deepens away from the lantern.
+				vec3 cool = mix(mix(night_cool_out, night_cool_in, indoor), dusk_cool, deep);
+				float shape = 1.0 - night_shape * 0.5 + night_shape * luma;
+				vec3 base_tint = mix(col_deep, (col_dusk + col_plum) * 0.5, indoor);
+				vec3 ambient = max(src * cool * shape + col_night * (mix(0.08, 0.06, indoor) * floor_guard * keep),
+					base_tint * (0.19 * floor_guard * keep)); // floor of the dark, was 0.26
+				ambient *= 1.0 - night_far * (1.0 - near_lantern);
+				if (night_mist > 0.0 && indoor < 0.5) {
+					// Slow world-anchored air: banks of mist drift over the ground, lightening it a little toward moon-blue.
+					float m = 0.5 + 0.5 * sin(world_px.x * 0.011 + shader_clock * 0.07 + sin(world_px.y * 0.017 - shader_clock * 0.05) * 1.7);
+					m *= 0.5 + 0.5 * sin(world_px.y * 0.009 - shader_clock * 0.04 + world_px.x * 0.004);
+					ambient = mix(ambient, ambient + col_deep * 0.35, m * night_mist * floor_guard * (1.0 - deep));
+				}
+				// Accents (tells, eyes, cool rims, pickups: saturated or near-white pixels) never sink below the old night.
+				float chroma = max(src.r, max(src.g, src.b)) - min(src.r, min(src.g, src.b));
+				float accent = max(smoothstep(0.40, 0.52, chroma), smoothstep(0.80, 0.92, luma));
+				ambient = mix(ambient, max(ambient, ambient_old), accent);
+				float guard = bright_guard * mix(0.38, 0.15, deep);
+				if (spooky_on) {
+					// D5: colder, blacker shadow; accents (tells, foe rims) keep sp_accent of their floor and no cold grade.
+					float a_luma = dot(ambient, vec3(0.299, 0.587, 0.114));
+					ambient = mix(ambient, vec3(a_luma) * vec3(0.55, 0.70, 1.25), sp_cold * (1.0 - accent) * (1.0 - 0.6 * sp_ease));
+					float amb_k = mix(sp_ambient, max(sp_ambient, 0.75), sp_ease);
+					ambient = max(ambient * mix(amb_k, sp_accent, accent), col_void * (0.9 * floor_guard));
+					guard *= 1.0 - sp_cold * 0.8 * (1.0 - accent);
+				}
+				out_col = mix(src, ambient, shadow_amt * (1.0 - guard));
+			} else {
+				// Preserve emissive tells and keep dungeon bricks above the shadow floor.
+				float eff = shadow_amt * (1.0 - bright_guard * 0.88);
+				vec3 night_graded = max(src * biome_tint + col_night * (0.14 * floor_guard), col_night * (0.85 * floor_guard));
+				vec3 deep_tint = biome_tint * vec3(0.88, 0.88, 0.94);
+				vec3 deep_graded = max(mix(src * deep_tint, col_night, 0.16 * floor_guard), col_night * (0.78 * floor_guard));
+				vec3 dark_col = mix(night_graded, deep_graded, smoothstep(0.48, 1.0, eff));
+				out_col = mix(src, dark_col, eff);
+			}
+		}
+
+		// D10 LITFLOOR: an awake fight's arena floor at a mid value (never darker than it was), under the Dusk bell's night.
+		float ff = 0.0;
+		if (demo_lighting && fight_count > 0) {
+			ff = fight_weight(world_px) * (1.0 - dusk) * texture(fight_mask, world_px / fight_mask_px).r;
+			if (ff > 0.001) {
+				vec3 lit_floor = src * mix(fight_tint_out, fight_tint_in, indoor);
+				out_col = mix(out_col, max(out_col, lit_floor), ff);
+			}
+		}
+
+		if (demo_lighting) {
+			// Candlelight reveals the nearby art, with gold falloff over the floor.
+			float wax = lantern_light * (1.0 - 0.48 * dusk);
+			// Pool a little dimmer (Marwan, 2026-12-04: the lit ground sat a couple of shades above the dark foes): was (1.16, 1.05, 0.82), 0.78.
+			// D10 LITFLOOR: on a lit fight floor the pool stays the brightest, warmest thing (agy: "the lantern barely registers").
+			out_col = mix(out_col, src * vec3(0.98, 0.89, 0.72) * (1.0 + 0.18 * ff) + col_gold * (0.10 + 0.08 * ff), wax * (0.70 + 0.12 * ff));
+			// Warm spill and haze round every light, only where it is dark.
+			float hz_a = night_haze_amt * shadow_amt * night_haze;
+			out_col = out_col + col_gold * hz_a * 0.45 + (out_col * vec3(1.12, 1.03, 0.88) - out_col) * hz_a * 2.0;
+			float warm_f = 0.0;
+			for (int wi = 0; wi < 3; wi++) {
+				if (wi >= warm_count) break;
+				vec4 Wp = warm_pools[wi];
+				float wd = length((world_px - Wp.xy) * vec2(1.0, 1.55)) / Wp.z;
+				warm_f = max(warm_f, (1.0 - smoothstep(0.30, 1.0, wd)) * Wp.w);
+			}
+			out_col = mix(out_col, src * vec3(1.06, 0.90, 0.66) + col_gold * 0.07, warm_f * 0.55 * (1.0 - lantern_light * 0.5));
+			// D5: the rim of light running out from a beacon (or the island flood) over the dark ground.
+			out_col = mix(out_col, src * vec3(1.22, 1.02, 0.74) + col_gold * 0.24, lift_rim * 0.75 * (1.0 - lantern_light));
+			// The Dusk bell's dark runs out as a front: a thin cold rim on the edge of the falling night.
+			float dusk_d = distance(world_px, bell_lights[1].xy);
+			float dusk_rim = bell_lights[1].w * (1.0 - smoothstep(0.0, 5.0, abs(dusk_d - (bell_lights[1].z - 24.0))))
+				* (1.0 - smoothstep(300.0, 410.0, bell_lights[1].z));
+			out_col = mix(out_col, vec3(0.47, 0.66, 0.85), dusk_rim * 0.5 * (1.0 - lantern_light));
+			float gold_falloff = 1.0 - smoothstep(22.0, 154.0, distance(world_px, bell_lights[0].xy));
+			vec3 gold_light = src * vec3(1.12, 1.02, 0.81) + col_gold * 0.10;
+			out_col = mix(out_col, gold_light, dawn * gold_falloff);
+
+			// Windblown soot and sparse embers under a desaturated, iron-red sky.
+			if (war > 0.001) {
+				float luma = dot(out_col, vec3(0.299, 0.587, 0.114));
+				vec3 ash = mix(vec3(luma), out_col, 0.22) * vec3(1.24, 0.82, 0.75);
+				vec2 drift = world_px + vec2(-shader_clock * 28.0, shader_clock * 9.0);
+				float smoke = smoothstep(0.12, 0.85,
+					sin(drift.y * 0.046 + sin(drift.x * 0.025) * 1.2) * sin(drift.x * 0.011 + drift.y * 0.034));
+				ash = mix(ash, col_wine * 0.44 + col_void * 0.56, 0.18 + smoke * 0.47);
+				vec2 cell = floor(drift / vec2(31.0, 23.0));
+				vec2 ember = fract(sin(vec2(dot(cell, vec2(31.3, 29.7)),
+					dot(cell, vec2(18.9, 63.5)))) * 4375.13);
+				vec2 pixel = floor(mod(drift, vec2(31.0, 23.0)));
+				float spark = step(abs(pixel.x - floor(ember.x * 29.0)), 0.0)
+					* step(abs(pixel.y - floor(ember.y * 21.0)), 0.0);
+				ash = mix(ash, col_apricot, spark * 0.61);
+				out_col = mix(out_col, ash, war * (1.0 - lantern_light * 0.64));
+			}
+			if (spooky_on) {
+				// D5: fog drifting through the lantern's edge, cold fog in the dark, a vignette (far eyes dropped: they read as foes).
+				vec2 fp = world_px + vec2(shader_clock * 9.0, -shader_clock * 3.5);
+				float f1 = 0.5 + 0.5 * sin(fp.x * 0.031 + sin(fp.y * 0.043 + shader_clock * 0.4) * 2.1);
+				float f2 = 0.5 + 0.5 * sin(fp.y * 0.027 - shader_clock * 0.3 + sin(fp.x * 0.019) * 1.6);
+				float fog = smoothstep(0.35, 0.95, f1 * f2 * 1.6);
+				float edge = near_lantern * (1.0 - lantern_light * 0.85);
+				float in_dark = shadow_amt * (1.0 - lantern_light);
+				fog *= (1.0 - 0.5 * sp_ease) * (1.0 - 0.5 * ff);
+				out_col = mix(out_col, mix(col_dusk, col_apricot, 0.25) * 0.55, fog * edge * sp_fog * 0.85);
+				out_col = mix(out_col, col_deep * 0.42, fog * in_dark * (1.0 - edge) * sp_fog * 0.45);
+				vec2 uv_s = (UV - vec2(0.5)) * vec2(1.0, 0.92);
+				float sv = smoothstep(0.30, 0.74, length(uv_s)) * sp_vig * (1.0 - lantern_light) * (1.0 - 0.45 * ff);
+				out_col = mix(out_col, col_void, clamp(sv, 0.0, 0.6));
+			}
 		}
 
 		// Warm candlelight transition bloom at pool rims in shadowed areas
@@ -200,7 +454,7 @@ void fragment() {
 		}
 
 		// World-anchored per-island atmospheric shader signature (no screen-sliding glass patterns)
-		if (biome_id == 1 && shadow_amt > 0.06) {
+		if (biome_id == 1 && !demo_lighting && shadow_amt > 0.06) {
 			float chime_w = pow(max(0.0, sin((world_px.x * 0.028 + world_px.y * 0.036) - shader_clock * 0.38)), 6.0);
 			out_col = mix(out_col, col_apricot * 0.55 + col_gold * 0.45, chime_w * shadow_amt * 0.06);
 		} else if (biome_id == 2 && shadow_amt > 0.06) {

@@ -56,8 +56,8 @@ func on_ring(tone: String, _dir: Vector2) -> void:
 	if state == State.DEAD:
 		return
 	var t: String = tone.strip_edges().to_lower()
-	if t == "dusk":
-		# Dusk sinks the skeletal hand harmlessly underground for 2.5s!
+	if t == "dawn":
+		# D4C: the light bell stuns, the Darkness bell doesn't (Marwan, 2026-12-04): the light drives the hand under for 2.5 s
 		_release_token()
 		sunk_t = DUSK_SINK_TIME
 		snare_t = 0.0
@@ -70,7 +70,7 @@ func on_ring(tone: String, _dir: Vector2) -> void:
 		cooldown = minf(cooldown, 0.20)
 		if state == State.ROUTINE or state == State.STAGGER:
 			_enter_notice()
-	elif t == "dawn":
+	elif t == "dusk":
 		if sunk_t <= 0.0:
 			tap_t = 0.0
 

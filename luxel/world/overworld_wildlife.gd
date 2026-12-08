@@ -13,7 +13,8 @@ extends Node2D
 ## - Island 8 (The Long Night): Memory Sparrows shifting plum->gold as Dawn Seals break
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 196.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 196.0 + LxView.pad()
 const HALF_H: float = 124.0
 
 var _island_id: int = 1

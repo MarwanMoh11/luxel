@@ -1,11 +1,20 @@
 class_name LxMinimap
 extends RefCounted
-## Compact 52x30 Last Light corner minimap rendered from Lx.world (LxRegionLoader).
+## Compact 52x30 corner minimap of the current room, drawn as the same map as the full one (LxUiMap):
+## same terrain colours, same fog, same Wick glyph.
 
 const PANEL_W: float = 52.0
 const PANEL_H: float = 30.0
 const INNER_W: float = 48.0
 const INNER_H: float = 26.0
+
+static var _tex: ImageTexture = null
+static var _tex_stamp: String = ""
+
+
+## D10 BEACON: a place the island is sending the player to (the demo's Manor bridge after the third beacon): an
+## expanding gold ring pulses round it on the minimap. INF = none. Set by the island's set pieces.
+static var goal_pulse: Vector2 = Vector2.INF
 
 
 static func draw_minimap(c: CanvasItem, origin: Vector2, blink_t: float) -> void:
@@ -22,12 +31,13 @@ static func draw_minimap(c: CanvasItem, origin: Vector2, blink_t: float) -> void
 	var isl_id: int = int(Lx.world.get("current_island_id")) if Lx.world.get("current_island_id") != null else 1
 	LxPixelFont.draw_panel(c, Rect2(o, Vector2(PANEL_W, PANEL_H)), "night", LxBiomePalette.key(isl_id, "border"), "void")
 	var inner := Rect2(o + Vector2(2.0, 2.0), Vector2(INNER_W, INNER_H))
-	_draw_zones(c, bounds, inner)
-	_draw_terrain_silhouette(c, inner)
+	_draw_terrain(c, inner)
 	_draw_frame_accents(c, o, inner, isl_id)
 	_draw_exits(c, bounds, inner)
+	_draw_way_back(c, bounds, inner)
 	_draw_interactables(c, bounds, inner, blink_t)
 	_draw_boss_alerts(c, bounds, inner, blink_t)
+	_draw_goal_pulse(c, bounds, inner, blink_t)
 	_draw_player(c, bounds, inner, blink_t)
 	_draw_map_hint(c, o)
 
@@ -76,34 +86,10 @@ static func _draw_frame_accents(c: CanvasItem, o: Vector2, inner: Rect2, isl_id:
 			c.draw_rect(Rect2(sc, Vector2.ONE), LxPalette.PAL["cream"] as Color)
 
 
-static func _draw_zones(c: CanvasItem, bounds: Rect2, inner: Rect2) -> void:
-	if not Lx.world.has_method("get_zones"):
-		return
-	var zones_v: Variant = Lx.world.call("get_zones")
-	if not (zones_v is Array):
-		return
-	for item: Variant in (zones_v as Array):
-		if not (item is Dictionary):
-			continue
-		var z: Dictionary = item as Dictionary
-		var zrect: Rect2 = LxMapFormat.to_rect2(z.get("rect", []))
-		if zrect.size.x <= 0.0 or zrect.size.y <= 0.0:
-			continue
-		var lit: bool = Lx.world.has_method("is_zone_lit") and bool(Lx.world.call("is_zone_lit", str(z.get("id", ""))))
-		var rx0: float = floorf(inner.position.x + clampf((zrect.position.x - bounds.position.x) / bounds.size.x, 0.0, 1.0) * inner.size.x)
-		var ry0: float = floorf(inner.position.y + clampf((zrect.position.y - bounds.position.y) / bounds.size.y, 0.0, 1.0) * inner.size.y)
-		var rx1: float = ceilf(inner.position.x + clampf((zrect.end.x - bounds.position.x) / bounds.size.x, 0.0, 1.0) * inner.size.x)
-		var ry1: float = ceilf(inner.position.y + clampf((zrect.end.y - bounds.position.y) / bounds.size.y, 0.0, 1.0) * inner.size.y)
-		var r := Rect2(rx0, ry0, clampf(maxf(1.0, rx1 - rx0), 0.0, inner.end.x - rx0), clampf(maxf(1.0, ry1 - ry0), 0.0, inner.end.y - ry0))
-		if r.size.x <= 0.0 or r.size.y <= 0.0:
-			continue
-		var z_isl: int = int(Lx.world.get("current_island_id")) if Lx.world.get("current_island_id") != null else 1
-		c.draw_rect(r, LxBiomePalette.col(z_isl, "mid") if lit else LxPalette.PAL["dusk"])
-		if r.size.x > 2.0 and r.size.y > 2.0:
-			c.draw_rect(r.grow(-1.0), LxBiomePalette.col(z_isl, "dark") if lit else LxPalette.PAL["void"])
-
-
-static func _draw_terrain_silhouette(c: CanvasItem, inner: Rect2) -> void:
+## Terrain as the island map draws it (D4M): outdoors it samples that map's own images (LxMapTerrain "terrain" where
+## Wick has been, "shape" where he hasn't: the same coast, roads and water in night colours); indoors the dungeon's
+## look. Cached as one small image; rebuilt only when the room or the fog changes.
+static func _draw_terrain(c: CanvasItem, inner: Rect2) -> void:
 	var grid_v: Variant = Lx.world.get("grid")
 	if not (grid_v is Array) or (grid_v as Array).is_empty():
 		return
@@ -112,20 +98,93 @@ static func _draw_terrain_silhouette(c: CanvasItem, inner: Rect2) -> void:
 	var gw: int = (grid[0] as PackedStringArray).size()
 	if gw <= 0 or gh <= 0:
 		return
-	var isl_id: int = int(Lx.world.get("current_island_id")) if Lx.world.get("current_island_id") != null else 1
-	var col_land: Color = LxBiomePalette.col(isl_id, "mid")
-	var col_haz: Color = (LxPalette.PAL["coral"] if isl_id == 6 else (LxPalette.PAL["teal"] if isl_id == 4 else LxPalette.PAL["deep"])) as Color
-	var step: int = 2
-	for py: int in range(0, int(INNER_H), step):
-		var ty: int = clampi(int(floor(float(py) / INNER_H * float(gh))), 0, gh - 1)
+	var key: String = _fog_key()
+	var stamp: String = "%s|%s|%d|%d|%d" % [str(Lx.world.get("current_island_id")), str(Lx.world.get("current_region_id")), gw, gh, LxMapFog.revision() if not key.is_empty() else 0]
+	if stamp != _tex_stamp or _tex == null:
+		_tex = ImageTexture.create_from_image(_build_image(grid, gw, gh, key))
+		_tex_stamp = stamp
+	c.draw_texture(_tex, inner.position)
+
+
+static func _build_image(grid: Array, gw: int, gh: int, key: String) -> Image:
+	var iw: int = int(INNER_W); var ih: int = int(INNER_H)
+	var img: Image = Image.create(iw, ih, false, Image.FORMAT_RGBA8)
+	img.fill(LxPalette.color(LxMapTerrain.SEA))
+	var land_c: Color = LxPalette.color(LxMapTerrain.LAND)
+	var fog_c: Color = LxPalette.color(LxMapTerrain.FOG_LAND)
+	var cols: Dictionary = {}
+	for k: String in LxMapTerrain.TILE_COL.keys():
+		cols[k] = LxPalette.color(str(LxMapTerrain.TILE_COL[k]))
+	# Indoors: the dungeon's own interior look (LxMapStyle), never the outdoor sea and teal land.
+	var isl_v: Variant = Lx.world.get("current_island_id")
+	var rid_v: Variant = Lx.world.get("current_region_id")
+	var style: Dictionary = LxMapStyle.for_region(int(isl_v) if isl_v is int else 1, str(rid_v) if rid_v is String else "")
+	if not style.is_empty():
+		img.fill(LxMapStyle.col(style, "bg"))
+		land_c = LxMapStyle.col(style, "floor")
+		for k2: String in ["path", "rail", "stairs", "carpet"]:
+			cols[k2] = LxMapStyle.col(style, "grain")
+		cols["pit"] = LxMapStyle.col(style, "bg")
+	var size_t := Vector2i(gw, gh)
+	if style.is_empty() and not key.is_empty() and _paint_from_island(img, gw, gh, key, size_t):
+		return img
+	for py: int in range(ih):
+		var ty: int = clampi(int(floor((float(py) + 0.5) / INNER_H * float(gh))), 0, gh - 1)
 		var row: PackedStringArray = grid[ty] as PackedStringArray
-		for px: int in range(0, int(INNER_W), step):
-			var tx: int = clampi(int(floor(float(px) / INNER_W * float(gw))), 0, gw - 1)
+		for px: int in range(iw):
+			var tx: int = clampi(int(floor((float(px) + 0.5) / INNER_W * float(gw))), 0, row.size() - 1)
 			var t: String = row[tx]
-			if t in ["ground", "path", "bridge", "mirror", "glass"]:
-				c.draw_rect(Rect2(inner.position.x + float(px), inner.position.y + float(py), float(step), float(step)), Color(col_land, 0.55))
-			elif t in ["water", "tide"] or (isl_id == 6 and t == "pit"):
-				c.draw_rect(Rect2(inner.position.x + float(px), inner.position.y + float(py), float(step), float(step)), Color(col_haz, 0.35))
+			if t == "void":
+				continue
+			var seen: bool = key.is_empty() or LxMapFog.is_seen(key, size_t, Vector2(tx, ty))
+			img.set_pixel(px, py, (cols.get(t, land_c) as Color) if seen else fog_c)
+	return img
+
+
+## Samples the island map's images for this outdoor room, so the corner and the full map read as one map. False when
+## the room isn't drawn on the island map (the caller falls back to the plain tile colours).
+static func _paint_from_island(img: Image, gw: int, gh: int, key: String, size_t: Vector2i) -> bool:
+	var isl: int = int(key.get_slice(":", 0)); var rid: String = key.get_slice(":", 1)
+	var data: Dictionary = LxMapTerrain.get_island(isl)
+	var regs: Dictionary = data.get("regions", {}) as Dictionary
+	if not regs.has(rid) or not (data.get("terrain") is Image) or not (data.get("shape") is Image):
+		return false
+	var o: Vector2i = (regs[rid] as Dictionary)["origin"] as Vector2i
+	var terrain: Image = data["terrain"] as Image; var shape: Image = data["shape"] as Image
+	var full: bool = LxMapFog.is_full(key)
+	for py: int in range(img.get_height()):
+		var ty: int = clampi(int(floor((float(py) + 0.5) / INNER_H * float(gh))), 0, gh - 1)
+		for px: int in range(img.get_width()):
+			var tx: int = clampi(int(floor((float(px) + 0.5) / INNER_W * float(gw))), 0, gw - 1)
+			var mp := Vector2i(o.x + tx, o.y + ty)
+			if mp.x < 0 or mp.y < 0 or mp.x >= terrain.get_width() or mp.y >= terrain.get_height():
+				continue
+			var seen: bool = full or LxMapFog.is_seen(key, size_t, Vector2(tx, ty))
+			img.set_pixel(px, py, (terrain if seen else shape).get_pixelv(mp))
+	return true
+
+
+## "<island>:<region>" when this room keeps a fog record (outdoor regions); "" means draw it all as seen.
+static func _fog_key() -> String:
+	var isl_v: Variant = Lx.world.get("current_island_id")
+	var rid_v: Variant = Lx.world.get("current_region_id")
+	if not (isl_v is int) or not (rid_v is String) or (rid_v as String).is_empty() or _prop_bool(Lx.world, "is_dungeon"):
+		return ""
+	if not LxMapTerrain.is_outdoor(isl_v as int, rid_v as String):
+		return ""
+	return "%d:%s" % [isl_v as int, rid_v as String]
+
+
+## False for a world point on land Wick hasn't seen yet, so markers don't give away the fog.
+static func _seen_at(wpos: Vector2, bounds: Rect2) -> bool:
+	var key: String = _fog_key()
+	if key.is_empty():
+		return true
+	var ts: float = float(maxi(1, int(Lx.world.get("tile_size"))))
+	var w: int = int(Lx.world.get("width")); var h: int = int(Lx.world.get("height"))
+	if w <= 0 or h <= 0:
+		return true
+	return LxMapFog.is_seen(key, Vector2i(w, h), (wpos - bounds.position) / ts)
 
 
 static func _draw_interactables(c: CanvasItem, bounds: Rect2, inner: Rect2, blink_t: float) -> void:
@@ -144,11 +203,15 @@ static func _draw_interactables(c: CanvasItem, bounds: Rect2, inner: Rect2, blin
 		var kind: String = str(obj.get("kind"))
 		var wpos_v: Variant = obj.get("pos")
 		var wpos: Vector2 = (wpos_v as Vector2) if wpos_v is Vector2 else ((obj as Node2D).global_position if obj is Node2D else Vector2.ZERO)
+		if kind != "beacon" and not _seen_at(wpos, bounds): # beacons are on the chart from the start (D4M)
+			continue
 		match kind:
-			"beacon":
-				var b_isl: int = int(Lx.world.get("current_island_id")) if Lx.world.get("current_island_id") != null else 1
-				var col: Color = LxBiomePalette.col(b_isl, "glow") if _prop_bool(obj, "lit") else (LxPalette.PAL["coral"] if pulse_on else LxPalette.PAL["apricot"])
-				_draw_pip(c, wpos, bounds, inner, 2.0, col)
+			"beacon": # the island map's colours: gold lit, ice unlit, on a void ground so it reads on any terrain
+				var bp: Vector2 = _map_pt(wpos, bounds, inner, 2.0, 2.0)
+				c.draw_rect(Rect2(bp - Vector2.ONE, Vector2(4.0, 4.0)), LxPalette.PAL["void"])
+				var bid: String = str(obj.get("id"))
+				var b_lit: bool = _prop_bool(obj, "lit") or (Lx.state != null and (Lx.state.lit_beacons.has(bid) or bool(Lx.state.story_flags.get(bid, false))))
+				c.draw_rect(Rect2(bp, Vector2(2.0, 2.0)), LxPalette.PAL["gold" if b_lit else "ice"])
 			"shrine":
 				if not _prop_bool(obj, "claimed"):
 					var sp: Vector2 = _map_pt(wpos, bounds, inner, 2.0, 2.0)
@@ -232,6 +295,16 @@ static func _draw_exits(c: CanvasItem, bounds: Rect2, inner: Rect2) -> void:
 			_draw_pip(c, r.get_center(), bounds, inner, 2.0, LxPalette.PAL["gold"])
 
 
+## The door Wick came in by: a pale chevron on its wall pointing out (LxMapWayBack).
+static func _draw_way_back(c: CanvasItem, bounds: Rect2, inner: Rect2) -> void:
+	var wb: Dictionary = LxMapWayBack.entry_exit()
+	if wb.is_empty():
+		return
+	var side: Vector2i = wb["side"] as Vector2i
+	var p: Vector2 = _map_pt((wb["rect"] as Rect2).get_center(), bounds, inner.grow(-2.0), 1.0, 1.0)
+	LxMapWayBack.draw_chevron(c, p, side)
+
+
 static func _draw_boss_alerts(c: CanvasItem, bounds: Rect2, inner: Rect2, blink_t: float) -> void:
 	if not Lx.world.has_method("get_enemies"):
 		return
@@ -265,12 +338,9 @@ static func _draw_player(c: CanvasItem, bounds: Rect2, inner: Rect2, blink_t: fl
 			var lp: Vector2 = _map_pt(lpos_v as Vector2, bounds, inner, 2.0, 2.0)
 			var stolen: bool = int((lan_v as Object).get("state")) == 4
 			c.draw_rect(Rect2(lp, Vector2(2.0, 2.0)), LxPalette.PAL["coral"] if (stolen and (LxHudFx.flash_reduced() or fmod(blink_t, 0.4) < 0.2)) else LxPalette.PAL["gold"])
-	var p: Vector2 = _map_pt((Lx.player as Node2D).global_position, bounds, inner.grow(-2.0), 2.0, 2.0)
-	var border_col: Color = LxPalette.PAL["gold"] if (LxHudFx.flash_reduced() or fmod(blink_t, 0.6) < 0.35) else LxPalette.PAL["apricot"]
-	c.draw_rect(Rect2(p.x - 1.0, p.y - 2.0, 4.0, 6.0), border_col)
-	c.draw_rect(Rect2(p.x - 2.0, p.y - 1.0, 6.0, 4.0), border_col)
-	c.draw_rect(Rect2(p.x - 1.0, p.y - 1.0, 4.0, 4.0), LxPalette.PAL["void"])
-	c.draw_rect(Rect2(p.x, p.y, 2.0, 2.0), LxPalette.PAL["cream"])
+	var p: Vector2 = _map_pt((Lx.player as Node2D).global_position, bounds, inner.grow(-3.0), 1.0, 1.0)
+	var f_v: Variant = Lx.player.get("facing")
+	LxMapGlyphs.draw_wick(c, p, (f_v as Vector2) if f_v is Vector2 else Vector2.DOWN, blink_t)
 
 
 static func _draw_map_hint(c: CanvasItem, origin: Vector2) -> void:
@@ -298,3 +368,14 @@ static func _draw_pip(c: CanvasItem, wpos: Vector2, bounds: Rect2, inner: Rect2,
 static func _prop_bool(obj: Object, prop: String) -> bool:
 	var v: Variant = obj.get(prop)
 	return v is bool and bool(v)
+
+
+static func _draw_goal_pulse(c: CanvasItem, bounds: Rect2, inner: Rect2, blink_t: float) -> void:
+	if not goal_pulse.is_finite() or Lx.state == null or Lx.state.island_id != 1 or Lx.state.region_id != "overworld":
+		return
+	var pt: Vector2 = _map_pt(goal_pulse, bounds, inner, 2.0, 2.0) + Vector2.ONE
+	var ph: float = 0.0 if LxHudFx.flash_reduced() else fmod(blink_t, 1.0)
+	var r: float = roundf(2.0 + ph * 5.0)
+	var col: Color = LxPalette.PAL["gold" if ph < 0.5 else "apricot"] as Color
+	c.draw_rect(Rect2(pt + Vector2(-r, -r), Vector2(r * 2.0, r * 2.0)), col, false, 1.0)
+	c.draw_rect(Rect2(pt - Vector2.ONE, Vector2(2.0, 2.0)), LxPalette.PAL["cream"] as Color)

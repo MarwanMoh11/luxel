@@ -5,6 +5,12 @@ extends Node2D
 
 enum State { IN_HAND, FLYING, HANGING, RECALLING, CARRIED }
 
+const AUTO_RECALL_DISTANCE: float = 192.0
+const AUTO_RECALL_THROW_MARGIN: float = 48.0
+const DEFAULT_HANG_TIME: float = 2.0
+## FEEL-13: the thrown or recalled lantern's hit pad around a target's body (was 3.5; a size, not aim assist).
+const HIT_PAD: float = 5.5
+
 const PAL_NIGHT: Color = Color("211a3b")
 const PAL_DUSK: Color = Color("3d2c5c")
 const PAL_CORAL: Color = Color("e2725b")
@@ -20,7 +26,7 @@ var dir: Vector2 = Vector2.RIGHT
 var dist_traveled: float = 0.0
 var max_range: float = 108.0
 var hang_timer: float = 0.0
-var hang_max: float = 4.5
+var hang_max: float = DEFAULT_HANG_TIME
 var throw_speed: float = 360.0
 var recall_speed: float = 440.0
 var throw_damage: float = 2.0
@@ -69,7 +75,7 @@ func get_light_radius() -> float:
 	var panes: LxPanes = LxPanes.current()
 	if panes != null and not panes.equipped_ids().is_empty():
 		base_r = panes.modify_stat("light_radius", base_r, {"wick": _owner_wick})
-	return base_r * scale_m
+	return base_r * scale_m * float(get_meta(&"lx_pin_light", 1.0)) # D10: pinned / snuffed by the Keeper's pounce
 
 
 func throw_out(
@@ -136,7 +142,7 @@ func start_recall(wick: LxWick, world_ctx: Node, slam_radius: float = 18.0, hs: 
 			if not wick.is_entity_alive(enemy):
 				continue
 			var epos: Vector2 = wick.get_entity_pos(enemy)
-			if epos.distance_to(pos) <= slam_radius:
+			if LxHurtShape.dist(enemy, epos, 0.0, pos) <= slam_radius: # the slam reaches the drawn body
 				var eid: int = enemy.get_instance_id()
 				hit_ids.append(eid)
 				var kdir: Vector2 = (epos - pos).normalized() if epos.distance_to(pos) > 0.1 else (wick.global_position - pos).normalized()
@@ -144,8 +150,9 @@ func start_recall(wick: LxWick, world_ctx: Node, slam_radius: float = 18.0, hs: 
 					LxHit.SOURCE_RECALL, recall_damage, kdir, pos,
 					shield_wear, true, false, wick, false
 				)
+				hit.set_meta(&"lx_contact", LxHurtShape.nearest(enemy, epos, pos))
 				var res: int = wick.apply_hit_to_entity(enemy, hit)
-				wick.on_hit_landed(hit, res, epos, hs, sh)
+				wick.on_hit_landed(hit, res, hit.get_meta(&"lx_contact") as Vector2, hs, sh)
 		# Pull-ring / recall-sensitive interactables at lantern anchor position
 		var r_inters: Array = wick.world_get_interactables(world_ctx)
 		var pull_dir: Vector2 = (wick.global_position - pos).normalized() if wick.global_position.distance_to(pos) > 0.5 else -dir
@@ -215,7 +222,7 @@ func on_dropped(at_pos: Vector2) -> void:
 	global_position = at_pos.round()
 	vel = Vector2.ZERO
 	var tdata: Dictionary = Lx.get_move_data("throw")
-	hang_max = float(tdata.get("hang_time", 4.5))
+	hang_max = float(tdata.get("hang_time", DEFAULT_HANG_TIME))
 	hang_timer = hang_max
 	harmless_recall = false
 	hit_ids.clear()
@@ -291,12 +298,20 @@ func tick_sim(dt: float, wick: LxWick, world_ctx: Node) -> void:
 		State.HANGING:
 			vel = Vector2.ZERO
 			hang_timer -= dt
-			if hang_timer < hang_max - 0.15 and not wick.is_zipping() and wick.global_position.distance_to(pos) <= 8.0:
-				catch_by_wick(wick)
-			elif hang_timer <= 0.0:
-				state = State.RECALLING; harmless_recall = false; _begin_recall_arc(wick); hit_ids.clear()
-				if Lx.events != null: Lx.events.lantern_recalled.emit(pos)
-				wick.emit_sfx("lantern_recall", pos, true)
+			if not wick.is_zipping():
+				var distance_sq: float = wick.global_position.distance_squared_to(pos)
+				var recall_distance: float = maxf(AUTO_RECALL_DISTANCE, max_range + AUTO_RECALL_THROW_MARGIN)
+				var beyond_recall_distance: bool = distance_sq >= recall_distance * recall_distance
+				if hang_timer < hang_max - 0.15 and distance_sq <= 8.0 * 8.0:
+					catch_by_wick(wick)
+				elif hang_timer <= 0.0 or (beyond_recall_distance and not _is_on_hook(wick, world_ctx)):
+					state = State.RECALLING
+					harmless_recall = false
+					_begin_recall_arc(wick)
+					hit_ids.clear()
+					if Lx.events != null:
+						Lx.events.lantern_recalled.emit(pos)
+					wick.emit_sfx("lantern_recall", pos, true)
 		State.RECALLING:
 			var to_w: Vector2 = wick.global_position - pos
 			var dlen: float = to_w.length()
@@ -328,6 +343,15 @@ func tick_sim(dt: float, wick: LxWick, world_ctx: Node) -> void:
 		wick.spawn_sparks(pos, Vector2.UP, 1, LxBiomePalette.col(isl_s, "hi"), 4.0, 14.0, 0.16)
 	_notify_light(wick, world_ctx)
 	queue_redraw()
+
+
+func _is_on_hook(wick: LxWick, world_ctx: Node) -> bool:
+	for item: Variant in wick.world_get_interactables(world_ctx):
+		if is_instance_valid(item) and item is LxLanternHook:
+			var hook: LxLanternHook = item as LxLanternHook
+			if hook.active and hook.hooked and hook.pos.is_equal_approx(pos):
+				return true
+	return false
 
 
 func _land_hanging(wick: LxWick) -> void:
@@ -373,8 +397,9 @@ func _sweep_hits(wick: LxWick, world_ctx: Node, move_dir: Vector2, hit_source: S
 			continue
 		var epos: Vector2 = wick.get_entity_pos(enemy)
 		var erad: float = wick.get_entity_radius(enemy, 8.0)
-		var pad: float = 8.0 if (state == State.RECALLING and wick.is_snatcher_entity(enemy)) else 3.5
-		if Geometry2D.get_closest_point_to_segment(epos, prev_pos, pos).distance_to(epos) > erad + pad:
+		var pad: float = 8.0 if (state == State.RECALLING and wick.is_snatcher_entity(enemy)) else HIT_PAD
+		var lt: float = LxHurtShape.seg_t(enemy, epos, erad + pad, prev_pos, pos, minf(pad, 5.0)) # the drawn body, not just the feet
+		if lt < 0.0:
 			continue
 
 		hit_ids.append(eid)
@@ -386,8 +411,9 @@ func _sweep_hits(wick: LxWick, world_ctx: Node, move_dir: Vector2, hit_source: S
 			hit_source, dmg, move_dir, epos - move_dir * 10.0,
 			shield_wear, true, false, wick, false
 		)
+		hit.set_meta(&"lx_contact", prev_pos.lerp(pos, lt))
 		var res: int = wick.apply_hit_to_entity(enemy, hit)
-		wick.on_hit_landed(hit, res, epos, hs, sh)
+		wick.on_hit_landed(hit, res, prev_pos.lerp(pos, lt), hs, sh)
 		if res == 0 and state == State.FLYING:
 			var back: Vector2 = pos - move_dir * 6.0
 			if not wick.world_lantern_blocked(world_ctx, pos, back):
@@ -508,7 +534,7 @@ func _draw() -> void:
 		var rel_wick: Vector2 = (_owner_wick.global_position - global_position).round()
 		var t_a: Vector2 = center if state == State.RECALLING else rel_wick + Vector2(0.0, -5.0)
 		var t_b: Vector2 = rel_wick + Vector2(0.0, -5.0) if state == State.RECALLING else center
-		_draw_lantern_tether(t_a, t_b, flash_red, state == State.CARRIED)
+		LxLanternDraw.tether(self, t_a, t_b, flash_red, state == State.CARRIED, _anim_t, global_position)
 
 	var isl_id: int = Lx.state.island_id if Lx.state != null else 1
 	var flame_col: Color = get_flame_color()
@@ -520,14 +546,14 @@ func _draw() -> void:
 	draw_circle(center, 9.0 * pulse, Color(hi_col, 0.16 * glow_sc))
 	if (state == State.FLYING or state == State.RECALLING) and vel.length_squared() > 400.0:
 		var v_ang: float = (-vel).angle()
-		draw_arc(center, 8.5, v_ang - 0.85, v_ang + 0.85, 10, Color(glow_col, 0.62 * glow_sc), 2.0)
+		draw_arc(center, 8.5, v_ang - 0.85, v_ang + 0.85, 10, Color(glow_col, 0.62 * glow_sc), 1.0)
 		draw_arc(center, 11.0, v_ang - 0.55, v_ang + 0.55, 8, Color(PAL_CREAM, 0.46 * glow_sc), 1.0)
 
 	# Hang timer arc (shifts coral in final 1.1s before auto-recall) + 2 orbiting rising candlelight motes
 	if state == State.HANGING and hang_max > 0.05:
 		var frac: float = clampf(hang_timer / hang_max, 0.0, 1.0)
-		var urgent_arc: bool = hang_timer <= 1.1 and (flash_red or fmod(_anim_t * 6.0, 1.0) < 0.6)
-		draw_arc(center, 7.5, -PI * 0.5, -PI * 0.5 + TAU * frac, 20, Color(PAL_CORAL if urgent_arc else flame_col, 0.85 if urgent_arc else 0.72), 2.0 if urgent_arc else 1.0)
+		var urgent_arc: bool = hang_timer <= 1.1 # the last second turns the arc coral, steady and 1 px (D3_UI.md)
+		draw_arc(center, 7.5, -PI * 0.5, -PI * 0.5 + TAU * frac, 20, Color(PAL_CORAL if urgent_arc else flame_col, 0.85 if urgent_arc else 0.72), 1.0)
 		for mi: int in range(2):
 			var m_ph: float = fmod(_anim_t * 0.72 + float(mi) * 0.5, 1.0)
 			var m_ang: float = _anim_t * 1.85 + float(mi) * PI
@@ -570,25 +596,3 @@ func _draw() -> void:
 	draw_rect(Rect2(center + Vector2(-2.0, 3.0), Vector2(4.0, 1.0)), PAL_DUSK)
 	draw_rect(Rect2(center + Vector2(-1.0, 4.0), Vector2(2.0, 1.0)), PAL_APRICOT)
 	draw_rect(Rect2(center + Vector2(0.0, 4.0), Vector2(1.0, 1.0)), PAL_GOLD)
-
-
-func _draw_lantern_tether(a: Vector2, b: Vector2, flash_red: bool, stolen: bool = false) -> void:
-	var delta: Vector2 = b - a
-	var total: float = delta.length()
-	if total <= 2.0:
-		return
-	var step_dir: Vector2 = delta / total
-	var isl_t: int = Lx.state.island_id if Lx.state != null else 1
-	var line_c: Color = PAL_CORAL if stolen else LxBiomePalette.col(isl_t, "hi")
-	var bead_c: Color = PAL_CORAL if stolen else LxBiomePalette.col(isl_t, "glow")
-	var hi_c: Color = PAL_APRICOT if stolen else LxBiomePalette.col(isl_t, "core")
-	draw_line(a, b, Color(line_c, 0.30 if stolen else 0.22), 1.0)
-	var cursor: float = fmod(_anim_t * (20.0 if (stolen and not flash_red) else (14.0 if flash_red else 24.0)), 7.0)
-	var idx: int = 0
-	while cursor < total:
-		var edge: float = clampf(minf(cursor, total - cursor) / 9.0, 0.28, 1.0)
-		var bp: Vector2 = (a + step_dir * cursor).round()
-		draw_rect(Rect2(bp - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), Color(bead_c, (0.55 if stolen else 0.42) * edge))
-		draw_rect(Rect2(bp, Vector2(1.0, 1.0)), Color(hi_c if (idx % 2 == 0) else bead_c, 0.90 * edge))
-		cursor += 7.0
-		idx += 1

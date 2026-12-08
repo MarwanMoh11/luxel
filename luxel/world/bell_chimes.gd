@@ -6,7 +6,8 @@ extends Node2D
 ## Strictly uses the 20 opaque Last Light palette colours (LxPalette.PAL).
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 196.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 196.0 + LxView.pad()
 const HALF_H: float = 124.0
 
 static var active_instance: LxBellChimes = null
@@ -35,7 +36,8 @@ func _exit_tree() -> void:
 
 func configure(rules: LxBiomeRules, region_node: Node) -> void:
 	active_instance = self
-	_active = rules != null and rules.island_id == 1 and not rules.is_dungeon
+	# Chime posts are placed for 1:overworld only; other outdoor Bell Isle rooms (town, graveyard, gardens) have their own layouts.
+	_active = rules != null and rules.island_id == 1 and not rules.is_dungeon and region_node != null and str(region_node.get("current_region_id")) == "overworld"
 	_clock = 0.0
 	_cam_center = rules.bounds.get_center() if rules != null else Vector2.ZERO
 	_chimes.clear()
@@ -47,12 +49,12 @@ func configure(rules: LxBiomeRules, region_node: Node) -> void:
 		queue_redraw()
 		return
 	var candidates: Array[Vector2] = [
-		Vector2(576.0, 396.0), # Sundial Plaza west garland
-		Vector2(704.0, 396.0), # Sundial Plaza east terrace
-		Vector2(304.0, 224.0), # Lantern Orchard path
-		Vector2(264.0, 368.0), # Observatory terrace
-		Vector2(640.0, 512.0), # Glasshouse approach
-		Vector2(936.0, 396.0), # Moonlit Bridge south grass verge
+		Vector2(496.0, 352.0), # fork: beacon road / observatory road, outside the bowl's west stair
+		Vector2(784.0, 344.0), # fork: river road / overlook walk, outside the bowl's east stair
+		Vector2(440.0, 264.0), # Lantern Orchard: the crack bridge's north end
+		Vector2(232.0, 404.0), # Observatory: the sunset bluff's stair
+		Vector2(608.0, 456.0), # fork: the bowl's south stair to the glasshouse
+		Vector2(816.0, 392.0), # fork: river road / cove rim
 	]
 	for idx: int in range(candidates.size()):
 		var pt: Vector2 = _snap_walkable(region_node, candidates[idx])
@@ -225,21 +227,29 @@ func _draw() -> void:
 		var rung: bool = bool(ch["rung"])
 		var ph: float = float(ch["phase"])
 		var sway: float = 0.0 if fred else roundf(sin(_clock * (12.0 if sw_t > 0.0 else 2.2) + ph) * (2.5 if sw_t > 0.0 else 0.8))
-		# Ground shadow + slender stone/brass bell-chime post
-		draw_rect(Rect2(cp + Vector2(-4.0, 1.0), Vector2(8.0, 2.0)), Color(PAL["void"] as Color, 0.48))
+		# Ground shadow + outlined stone/brass wind-chime post with 3 hanging bell chimes
+		draw_rect(Rect2(cp + Vector2(-5.0, 1.0), Vector2(10.0, 2.0)), Color(PAL["void"] as Color, 0.48))
 		if rung:
 			var d_c: float = cp.distance_to(wp_d)
 			var halo_a: float = 0.34 if (harm_1 and d_c <= 42.0) else 0.18
 			draw_arc(cp + Vector2(0.0, 1.0), 8.0 if (harm_1 and d_c <= 42.0) else 6.0, 0.0, TAU, 12, Color(PAL["gold"] as Color, halo_a), 1.0)
-		draw_rect(Rect2(cp + Vector2(-1.0, -13.0), Vector2(2.0, 14.0)), PAL["night"] as Color)
-		draw_rect(Rect2(cp + Vector2(-1.0, -13.0), Vector2(1.0, 13.0)), PAL["mauve"] as Color)
-		# Crossbar + 3 hanging brass chime pipes
-		draw_rect(Rect2(cp + Vector2(-4.0, -14.0), Vector2(9.0, 2.0)), PAL["apricot"] as Color)
-		draw_rect(Rect2(cp + Vector2(-3.0, -14.0), Vector2(7.0, 1.0)), PAL["gold"] as Color)
+		draw_rect(Rect2(cp + Vector2(-2.0, -13.0), Vector2(4.0, 15.0)), PAL["void"] as Color)
+		draw_rect(Rect2(cp + Vector2(-1.0, -12.0), Vector2(2.0, 13.0)), PAL["dusk"] as Color)
+		draw_rect(Rect2(cp + Vector2(-1.0, -12.0), Vector2(1.0, 12.0)), PAL["mauve"] as Color)
+		# Outlined crossbar + 3 hanging flared brass bell pendants
+		draw_rect(Rect2(cp + Vector2(-6.0, -15.0), Vector2(12.0, 4.0)), PAL["void"] as Color)
+		draw_rect(Rect2(cp + Vector2(-5.0, -14.0), Vector2(10.0, 2.0)), PAL["apricot"] as Color)
+		draw_rect(Rect2(cp + Vector2(-4.0, -14.0), Vector2(8.0, 1.0)), PAL["gold"] as Color)
 		var pipe_col: Color = (PAL["cream"] if sw_t > 0.35 else (PAL["gold"] if rung else PAL["apricot"])) as Color
-		draw_rect(Rect2(cp + Vector2(-3.0 + sway, -12.0), Vector2(1.0, 5.0)), pipe_col)
-		draw_rect(Rect2(cp + Vector2(0.0 + sway, -12.0), Vector2(1.0, 7.0)), PAL["cream"] if (sw_t > 0.0 or rung) else PAL["gold"])
-		draw_rect(Rect2(cp + Vector2(3.0 + sway, -12.0), Vector2(1.0, 5.0)), pipe_col)
+		for bell_spec: Array in [[-4.0, 4.0, pipe_col], [0.0, 6.0, PAL["cream"] if (sw_t > 0.0 or rung) else PAL["gold"]], [4.0, 4.0, pipe_col]]:
+			var bx: float = cp.x + float(bell_spec[0]) + sway
+			var by_top: float = cp.y - 12.0
+			var blen: float = float(bell_spec[1])
+			var bcol: Color = bell_spec[2] as Color
+			draw_rect(Rect2(bx, by_top, 1.0, blen), PAL["mauve"] as Color)
+			draw_rect(Rect2(bx - 1.0, by_top + blen - 2.0, 3.0, 3.0), PAL["void"] as Color)
+			draw_rect(Rect2(bx - 1.0, by_top + blen - 1.0, 3.0, 1.0), bcol)
+			draw_rect(Rect2(bx, by_top + blen - 2.0, 1.0, 2.0), PAL["cream"] as Color if (sw_t > 0.0 or rung) else bcol)
 		# Subtle inviting glint above un-rung chimes; twinkling Harmony Crown once all chimes ring
 		if not rung and (fred or fmod(_clock * 1.8 + ph, 1.4) < 0.55):
 			draw_rect(Rect2(cp + Vector2(0.0, -16.0), Vector2.ONE), PAL["cream"] as Color)

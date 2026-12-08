@@ -64,76 +64,55 @@
       }
     },
     {
-      "id": "hook_r6_west",
-      "kind": "lantern_hook",
+      "id": "bell_r6_ki",
+      "kind": "bell",
       "pos": [
-        80,
-        248
+        96,
+        268
       ],
       "props": {
-        "light_radius": 72
+        "tone": "dawn",
+        "wave_radius": 100
       }
     },
     {
-      "id": "ring_r6_curtain",
-      "kind": "pull_ring",
+      "id": "drape_r6_ki",
+      "kind": "drape",
       "pos": [
-        128,
-        104
-      ],
-      "props": {
-        "axis": "s",
-        "dist": 24,
-        "latch": true,
-        "persist": true,
-        "target_id": "mover_r6_curtain"
-      }
-    },
-    {
-      "id": "mover_r6_curtain",
-      "kind": "mover_wall",
-      "pos": [
-        168,
-        48
+        96,
+        232
       ],
       "props": {
         "size": [
-          16,
-          64
+          32,
+          16
         ],
-        "path": [
-          [
-            168,
-            48
-          ],
-          [
-            168,
-            128
-          ]
-        ],
-        "speed": 110,
-        "on_signal": "move",
+        "gather": "e",
         "persist": true
       }
     },
     {
-      "id": "bell_r6_dawn",
-      "kind": "bell",
+      "id": "ring_r6_ki",
+      "kind": "pull_ring",
       "pos": [
-        112,
-        48
+        128,
+        248
       ],
       "props": {
-        "tone": "dawn",
-        "wave_radius": 290
+        "axis": "s",
+        "dist": 16,
+        "latch": true,
+        "persist": true,
+        "target_id": "drape_r6_ki",
+        "prompt": ""
       }
     },
     {
-      "id": "door_r6_north",
+      "id": "door_r6_ki",
       "kind": "tone_door",
       "pos": [
-        368,
-        24
+        96,
+        216
       ],
       "props": {
         "tone": "dawn",
@@ -145,26 +124,187 @@
       }
     },
     {
-      "id": "gate_r6_shadow",
-      "kind": "shadow_gate",
+      "id": "bell_r6_sho",
+      "kind": "bell",
+      "pos": [
+        80,
+        184
+      ],
+      "props": {
+        "tone": "dawn",
+        "wave_radius": 110
+      }
+    },
+    {
+      "id": "fork_r6_sho",
+      "kind": "bell",
+      "pos": [
+        28,
+        144
+      ],
+      "props": {
+        "tone": "dawn",
+        "look": "fork",
+        "strike": false,
+        "relay": true,
+        "relay_delay": 2.2,
+        "wave_radius": 140
+      }
+    },
+    {
+      "id": "door_r6_sho",
+      "kind": "tone_door",
+      "pos": [
+        136,
+        128
+      ],
+      "props": {
+        "tone": "dawn",
+        "size": [
+          16,
+          32
+        ],
+        "persist": true
+      }
+    },
+    {
+      "id": "bell_r6_stage",
+      "kind": "bell",
+      "pos": [
+        208,
+        132
+      ],
+      "props": {
+        "tone": "dawn",
+        "wave_radius": 110
+      }
+    },
+    {
+      "id": "fork_r6_loft",
+      "kind": "bell",
       "pos": [
         248,
-        168
+        80
+      ],
+      "props": {
+        "tone": "dawn",
+        "look": "fork",
+        "strike": false,
+        "relay": true,
+        "relay_delay": 3.0,
+        "wave_radius": 120
+      }
+    },
+    {
+      "id": "drape_r6_a",
+      "kind": "drape",
+      "pos": [
+        216,
+        104
       ],
       "props": {
         "size": [
-          16,
-          48
+          48,
+          16
         ],
-        "threshold": 0.35
+        "gather": "e",
+        "open_when": "unpowered",
+        "speed": 110,
+        "cord": [
+          [
+            184,
+            111
+          ],
+          [
+            184,
+            79
+          ],
+          [
+            294,
+            79
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drape_r6_b",
+      "kind": "drape",
+      "pos": [
+        272,
+        104
+      ],
+      "props": {
+        "size": [
+          32,
+          16
+        ],
+        "gather": "e",
+        "open_when": "powered",
+        "speed": 110
+      }
+    },
+    {
+      "id": "ring_r6_cord",
+      "kind": "pull_ring",
+      "pos": [
+        184,
+        120
+      ],
+      "props": {
+        "axis": "s",
+        "dist": 16,
+        "latch": false,
+        "hold_secs": 5.5,
+        "retract_speed": 40,
+        "target_ids": [
+          "drape_r6_a",
+          "drape_r6_b"
+        ],
+        "grab_r": 11,
+        "prompt": ""
+      }
+    },
+    {
+      "id": "door_r6_north",
+      "kind": "tone_door",
+      "pos": [
+        304,
+        152
+      ],
+      "props": {
+        "tone": "dawn",
+        "size": [
+          32,
+          16
+        ],
+        "persist": true
+      }
+    },
+    {
+      "id": "door_r6_hood_ward",
+      "kind": "mn_hood_door",
+      "pos": [
+        368,
+        8
+      ],
+      "props": {
+        "door_kind": "ward_barrier",
+        "near_open": 48,
+        "size": [
+          32,
+          16
+        ],
+        "requires_flags": [
+          "item_shutter_hood"
+        ]
       }
     },
     {
       "id": "clue_r6_choir",
       "kind": "lore_stone",
       "pos": [
-        344,
-        128
+        336,
+        124
       ],
       "props": {
         "string_id": "ISL1_CLUE_CHOIR",
@@ -175,19 +315,19 @@
       "id": "moth_1_06",
       "kind": "moth",
       "pos": [
-        56,
-        48
+        268,
+        128
       ],
       "props": {
         "id": "moth_1_06"
       }
     },
     {
-      "id": "lamp_r6_south_w",
+      "id": "lamp_r6_vest_w",
       "kind": "road_lamp",
       "pos": [
-        168,
-        272
+        56,
+        252
       ],
       "props": {
         "zone": "mn_choir",
@@ -195,11 +335,11 @@
       }
     },
     {
-      "id": "lamp_r6_south_e",
+      "id": "lamp_r6_vest_e",
       "kind": "road_lamp",
       "pos": [
-        288,
-        272
+        296,
+        252
       ],
       "props": {
         "zone": "mn_choir",
@@ -207,11 +347,11 @@
       }
     },
     {
-      "id": "lamp_r6_ne",
+      "id": "lamp_r6_sho_n",
       "kind": "road_lamp",
       "pos": [
-        400,
-        72
+        24,
+        96
       ],
       "props": {
         "zone": "mn_choir",
@@ -219,11 +359,11 @@
       }
     },
     {
-      "id": "lamp_r6_se",
+      "id": "lamp_r6_sho_s",
       "kind": "road_lamp",
       "pos": [
-        400,
-        248
+        120,
+        196
       ],
       "props": {
         "zone": "mn_choir",
@@ -231,115 +371,95 @@
       }
     },
     {
-      "id": "door_r6_hood_ward",
-      "kind": "door",
+      "id": "lamp_r6_nook",
+      "kind": "road_lamp",
       "pos": [
-        368,
-        8
-      ],
-      "props": {
-        "door_kind": "ward_barrier",
-        "size": [
-          32,
-          16
-        ],
-        "requires_flags": [
-          "item_shutter_hood"
-        ]
-      }
-    }
-  ],
-  "enemies": [
-    {
-      "id": "butler_r6_w",
-      "kind": "lamp_butler",
-      "pos": [
-        104,
-        168
-      ],
-      "zone": "mn_choir",
-      "route": [
-        [
-          64,
-          168
-        ],
-        [
-          184,
-          168
-        ]
-      ]
-    },
-    {
-      "id": "butler_r6_e",
-      "kind": "lamp_butler",
-      "pos": [
-        360,
-        208
-      ],
-      "zone": "mn_choir",
-      "route": [
-        [
-          312,
-          208
-        ],
-        [
-          392,
-          208
-        ]
-      ]
-    }
-  ],
-  "decor": [
-    {
-      "kind": "rug",
-      "rect": [
-        48,
-        144,
         152,
-        48
+        156
       ],
-      "style": "ornate"
+      "props": {
+        "zone": "mn_choir",
+        "lit": true
+      }
     },
     {
-      "kind": "rug",
-      "rect": [
-        288,
-        104,
-        112,
-        120
-      ],
-      "style": "ornate"
-    },
-    {
-      "kind": "circle",
+      "id": "lamp_r6_parlour",
+      "kind": "road_lamp",
       "pos": [
-        344,
-        128
+        328,
+        180
       ],
-      "radius": 24,
-      "style": "ritual"
+      "props": {
+        "zone": "mn_choir",
+        "lit": true
+      }
     },
     {
-      "kind": "light_shaft",
+      "id": "voice_r6_forks",
+      "kind": "choir_fork_voice",
       "pos": [
-        112,
-        52
+        248,
+        80
       ],
-      "size": [
-        40,
-        44
-      ],
-      "tint": "warm",
-      "shear": 0.2
+      "props": {
+        "forks": [
+          "fork_r6_sho",
+          "fork_r6_loft"
+        ],
+        "cords": {
+          "fork_r6_loft": [
+            [
+              248,
+              79
+            ],
+            [
+              184,
+              79
+            ],
+            [
+              184,
+              111
+            ]
+          ]
+        },
+        "echo": {
+          "fork_r6_loft": "ring_r6_cord"
+        },
+        "rings": [
+          "ring_r6_ki",
+          "ring_r6_cord"
+        ],
+        "solved_by": {
+          "fork_r6_sho": "door_r6_sho",
+          "fork_r6_loft": "door_r6_north",
+          "ring_r6_cord": "door_r6_north"
+        }
+      },
+      "purpose": "D4I: the forks' hum window seen above the dark and heard as rising pulses; the loft fork's cord trembles toward the pull ring while it hums (blind review 3.2). Drawing and sound only. D4M PUZZLE2: each hum pulse sends a wide sound ring out (the loft fork sits under the minimap), the loft fork's countdown shows again on the cord's pull ring, and near either pull ring the throw button and a throw line replace the shared E: PULL WITH LANTERN prompt (both rings set prompt \"\")."
     }
   ],
+  "enemies": [],
+  "decor": [],
   "scenery": [
     {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
+      "sheet": "manor_choir",
+      "prop": "choir_stall",
       "pos": [
-        152,
-        40
+        212,
+        74
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_choir",
+      "prop": "organ_pipes",
+      "pos": [
+        298,
+        68
       ],
       "layer": "sort",
       "flip_x": false,
@@ -347,23 +467,128 @@
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
+      "sheet": "manor_choir",
+      "prop": "fork_rack",
       "pos": [
-        200,
-        40
+        60,
+        94
       ],
       "layer": "sort",
-      "flip_x": true,
+      "flip_x": false,
       "shadow": true,
-      "phase": 0.4
+      "phase": 0.0,
+      "solid": true
     },
     {
-      "sheet": "theme_manor",
-      "prop": "gilded_portrait_b",
+      "sheet": "manor_choir",
+      "prop": "concert_harp",
       "pos": [
-        344,
-        96
+        108,
+        104
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_choir",
+      "prop": "music_stand_b",
+      "pos": [
+        40,
+        200
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_choir",
+      "prop": "audience_chair_a",
+      "pos": [
+        184,
+        204
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_choir",
+      "prop": "audience_chair_b",
+      "pos": [
+        200,
+        204
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_choir",
+      "prop": "audience_chair_a",
+      "pos": [
+        216,
+        204
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_choir",
+      "prop": "audience_chair_b",
+      "pos": [
+        248,
+        204
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_choir",
+      "prop": "audience_chair_a",
+      "pos": [
+        264,
+        204
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_choir",
+      "prop": "music_stand_a",
+      "pos": [
+        312,
+        196
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_choir",
+      "prop": "snapped_fork",
+      "pos": [
+        352,
+        134
       ],
       "layer": "sort",
       "flip_x": false,
@@ -374,61 +599,27 @@
       "sheet": "theme_manor",
       "prop": "velvet_settee",
       "pos": [
-        88,
-        272
+        200,
+        250
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true
     },
     {
       "sheet": "theme_manor",
-      "prop": "mahogany_table",
+      "prop": "tall_grandfather_clock",
       "pos": [
-        312,
-        264
+        264,
+        248
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        408,
-        128
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.15
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
-      "pos": [
-        216,
-        128
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.5
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "bellmaker_pedestal",
-      "pos": [
-        296,
-        64
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true
     }
   ],
   "events": [
@@ -444,14 +635,14 @@
     }
   ],
   "design": {
-    "idea": "Use Shutter Hood stealth and the brass Pull-Ring to rip open the velvet stage drape, rescuing Lost Moth #6, ringing the hidden Dawn Bell to open the north door, and slipping dark through the Shadow Gate to inspect Clue #2.",
+    "idea": "Draped Choir Parlour: velvet drapes swallow bell song. Ki: gather the vestibule drape with its cord, then ring the bell so the song reaches its door. Sho: a tuning fork that can't be struck hears the bell round a pier, hums, and answers to open the next door. Ten: in the choir loft one counterweight cord swaps two drapes, so the song reaches the fork or the fork's answer reaches the exit, never both. Ketsu: the fork's hum is the window: ring the bell, and while the fork hums pull the cord.",
     "kind": "puzzle",
     "beat": "ten",
-    "teaches": "Throw+Recall on a Pull-Ring opens sightlines for Ring Waves while Shutter Hood darkness opens Choir Shadow Gates.",
-    "decisions": 10,
-    "expert_s": 55,
+    "teaches": "Song travels in straight lines and velvet stops it; a fork answers after a hum, and the hum is time to change the room.",
+    "decisions": 6,
+    "expert_s": 50,
     "reward": "clue_choir+moth_1_06",
-    "why": "First post-Shutter-Hood puzzle chaining Pull-Ring occlusion, Dawn Bell acoustics, Lost Moth rescue, and Clue #2.",
+    "why": "The Manor's sound room between the portrait gallery (sight, r7) and the study (shadow, r8); keeps Clue #2 and Lost Moth #6 on the critical path.",
     "exit": "exit_r6_north",
     "start": {
       "flags": [
@@ -461,80 +652,166 @@
     },
     "solution": [
       {
-        "op": "clear",
-        "timeout": 45.0
-      },
-      {
-        "op": "recall"
-      },
-      {
         "op": "goto",
         "to": [
           128,
-          144
+          268
         ]
       },
       {
         "op": "throw",
-        "target": "ring_r6_curtain"
+        "target": "ring_r6_ki"
       },
       {
         "op": "recall"
       },
       {
         "op": "wait_until",
-        "interactable": "ring_r6_curtain",
+        "interactable": "ring_r6_ki",
         "prop": "powered",
         "value": true,
         "timeout": 3.0
       },
       {
         "op": "wait",
-        "secs": 0.9
+        "secs": 0.6
+      },
+      {
+        "op": "shoot",
+        "from": [
+          144,
+          268
+        ],
+        "target": "bell_r6_ki"
+      },
+      {
+        "op": "wait_until",
+        "interactable": "door_r6_ki",
+        "prop": "opened",
+        "value": true,
+        "timeout": 3.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          96,
+          236
+        ]
+      },
+      {
+        "op": "goto",
+        "to": [
+          96,
+          200
+        ]
+      },
+      {
+        "op": "shoot",
+        "from": [
+          100,
+          200
+        ],
+        "target": "bell_r6_sho"
+      },
+      {
+        "op": "wait_until",
+        "interactable": "door_r6_sho",
+        "prop": "opened",
+        "value": true,
+        "timeout": 5.0
       },
       {
         "op": "goto",
         "to": [
           56,
-          48
+          176
         ]
+      },
+      {
+        "op": "goto",
+        "to": [
+          56,
+          124
+        ]
+      },
+      {
+        "op": "goto",
+        "to": [
+          124,
+          124
+        ]
+      },
+      {
+        "op": "goto",
+        "to": [
+          164,
+          124
+        ]
+      },
+      {
+        "op": "goto",
+        "to": [
+          164,
+          128
+        ]
+      },
+      {
+        "op": "shoot",
+        "from": [
+          164,
+          128
+        ],
+        "target": "bell_r6_stage"
       },
       {
         "op": "wait",
         "secs": 0.7
       },
       {
-        "op": "shoot",
-        "from": [
-          136,
-          48
-        ],
-        "target": "bell_r6_dawn"
+        "op": "throw",
+        "target": "ring_r6_cord"
+      },
+      {
+        "op": "recall"
       },
       {
         "op": "wait_until",
         "interactable": "door_r6_north",
         "prop": "opened",
         "value": true,
-        "timeout": 4.0
+        "timeout": 6.0
       },
       {
-        "op": "interact",
-        "target": "hook_r6_west"
+        "op": "goto",
+        "to": [
+          200,
+          168
+        ]
       },
       {
-        "op": "wait_until",
-        "interactable": "gate_r6_shadow",
-        "prop": "opened",
-        "value": true,
-        "timeout": 4.0
+        "op": "goto",
+        "to": [
+          304,
+          176
+        ]
+      },
+      {
+        "op": "goto",
+        "to": [
+          304,
+          136
+        ]
+      },
+      {
+        "op": "goto",
+        "to": [
+          316,
+          124
+        ]
       },
       {
         "op": "interact",
         "target": "clue_r6_choir"
-      },
-      {
-        "op": "recall"
       },
       {
         "op": "expect",
@@ -557,5 +834,6 @@
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [],
+  "is_2x2_room": true
 }

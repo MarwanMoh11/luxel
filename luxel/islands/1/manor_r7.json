@@ -42,13 +42,14 @@
       ],
       "to_region": "manor_r1",
       "to_spawn": [
-        56,
-        112
+        160,
+        40
       ],
       "requires_flags": [
         "manor_gallery_stair"
       ],
-      "locked_door_id": "door_r7_sw"
+      "locked_door_id": "door_r7_sw",
+      "passage": "stair"
     },
     {
       "id": "exit_r7_north",
@@ -70,63 +71,267 @@
       "id": "anc_r7_south",
       "kind": "room_anchor",
       "pos": [
-        272,
-        304
+        232,
+        320
       ],
       "props": {
         "auto": true
       }
     },
     {
-      "id": "lore_r7_eyes",
-      "kind": "lore_stone",
-      "pos": [
-        224,
-        296
-      ],
-      "props": {
-        "string_id": "ISL1_MN_LORE_EYES",
-        "icon": "eye"
-      }
-    },
-    {
-      "id": "eye_r7_e1",
+      "id": "eye_r7_ki",
       "kind": "lying_portrait",
       "pos": [
-        188,
-        48
+        280,
+        227
       ],
       "props": {
         "mode": "watcher",
         "suspect": "butler",
-        "dir": "s",
-        "cone_deg": 60,
-        "cone_range": 176,
+        "hang": true,
+        "seen_color": "gold",
+        "dir": [
+          -0.588,
+          0.809
+        ],
+        "cone_deg": 100,
+        "cone_range": 74,
         "sweep_deg": 0,
         "freeze_secs": 3.5,
-        "target_id": "mover_r7_m1"
+        "target_id": "shelf_r7_ki"
       }
     },
     {
-      "id": "mover_r7_m1",
+      "id": "shelf_r7_ki",
       "kind": "mover_wall",
       "pos": [
-        168,
-        152
+        224,
+        232
       ],
       "props": {
+        "look": "bookcase",
+        "sprite": "bookcase_a",
+        "jewel": "gold",
         "size": [
-          16,
-          48
+          32,
+          16
         ],
         "path": [
           [
-            168,
-            152
+            224,
+            232
           ],
           [
-            168,
-            96
+            192,
+            232
+          ]
+        ],
+        "speed": 96,
+        "on_signal": "move"
+      }
+    },
+    {
+      "id": "eye_r7_sho",
+      "kind": "lying_portrait",
+      "pos": [
+        216,
+        131
+      ],
+      "props": {
+        "mode": "watcher",
+        "suspect": "choir",
+        "hang": true,
+        "seen_color": "gold",
+        "dir": [
+          0.788,
+          0.616
+        ],
+        "cone_deg": 62,
+        "cone_range": 118,
+        "sweep_deg": 0,
+        "freeze_secs": 3.5,
+        "target_id": "shelf_r7_sho"
+      }
+    },
+    {
+      "id": "shelf_r7_sho",
+      "kind": "mover_wall",
+      "pos": [
+        128,
+        136
+      ],
+      "props": {
+        "look": "bookcase",
+        "sprite": "bookcase_b",
+        "jewel": "gold",
+        "size": [
+          32,
+          16
+        ],
+        "path": [
+          [
+            128,
+            136
+          ],
+          [
+            160,
+            136
+          ]
+        ],
+        "speed": 96,
+        "on_signal": "move"
+      }
+    },
+    {
+      "id": "hook_r7_lit",
+      "kind": "lantern_hook",
+      "pos": [
+        264,
+        178
+      ],
+      "props": {
+        "light_radius": 64
+      }
+    },
+    {
+      "id": "hook_r7_shade",
+      "kind": "lantern_hook",
+      "pos": [
+        276,
+        142
+      ],
+      "props": {
+        "light_radius": 64
+      }
+    },
+    {
+      "id": "eye_r7_butler",
+      "kind": "lying_portrait",
+      "pos": [
+        488,
+        99
+      ],
+      "props": {
+        "mode": "watcher",
+        "suspect": "butler",
+        "hang": true,
+        "seen_color": "gold",
+        "dir": [
+          -0.342,
+          0.94
+        ],
+        "cone_deg": 52,
+        "cone_range": 120,
+        "sweep_deg": 0,
+        "freeze_secs": 3.5,
+        "target_ids": [
+          "shelf_r7_exit",
+          "shelf_r7_rolling"
+        ]
+      }
+    },
+    {
+      "id": "eye_r7_steward",
+      "kind": "lying_portrait",
+      "pos": [
+        360,
+        35
+      ],
+      "props": {
+        "mode": "watcher",
+        "suspect": "steward",
+        "liar": true,
+        "hang": true,
+        "dir": [
+          0.53,
+          0.848
+        ],
+        "cone_deg": 140,
+        "cone_range": 250,
+        "sweep_deg": 0,
+        "freeze_secs": 3.5,
+        "gaze_boost": 2.0,
+        "target_id": "shelf_r7_exit"
+      }
+    },
+    {
+      "id": "shelf_r7_exit",
+      "kind": "mover_wall",
+      "pos": [
+        464,
+        40
+      ],
+      "props": {
+        "look": "bookcase",
+        "sprite": "bookcase_c",
+        "jewel": "gold",
+        "size": [
+          32,
+          16
+        ],
+        "path": [
+          [
+            464,
+            40
+          ],
+          [
+            432,
+            40
+          ]
+        ],
+        "speed": 96,
+        "on_signal": "move",
+        "veto_signals": [
+          "eye_r7_steward"
+        ],
+        "pin_flag": "manor_r7_shelf_wedged"
+      }
+    },
+    {
+      "id": "wedge_r7_exit",
+      "kind": "pressure_plate",
+      "pos": [
+        464,
+        24
+      ],
+      "props": {
+        "by": [
+          "wick"
+        ],
+        "latch": true,
+        "persist": true,
+        "skin": "hidden",
+        "size": [
+          32,
+          16
+        ],
+        "sets_flag": "manor_r7_shelf_wedged",
+        "target_id": "shelf_r7_exit"
+      }
+    },
+    {
+      "id": "shelf_r7_rolling",
+      "kind": "mover_wall",
+      "pos": [
+        368,
+        104
+      ],
+      "props": {
+        "look": "bookcase",
+        "sprite": "bookcase_a",
+        "jewel": "gold",
+        "size": [
+          32,
+          16
+        ],
+        "path": [
+          [
+            368,
+            104
+          ],
+          [
+            432,
+            104
           ]
         ],
         "speed": 110,
@@ -134,50 +339,35 @@
       }
     },
     {
-      "id": "hook_r7_h1",
+      "id": "hook_r7_west",
       "kind": "lantern_hook",
       "pos": [
-        188,
-        184
+        432,
+        161
       ],
       "props": {
-        "light_radius": 72,
-        "target_id": "mover_r7_m1"
+        "light_radius": 64,
+        "skin": "hanging"
       }
     },
     {
-      "id": "ls_r7_west",
-      "kind": "light_sensor",
+      "id": "hook_r7_east",
+      "kind": "lantern_hook",
       "pos": [
-        208,
-        168
+        480,
+        161
       ],
       "props": {
-        "need_secs": 0.2,
-        "target_id": "mover_r7_m1"
-      }
-    },
-    {
-      "id": "gate_r7_short",
-      "kind": "shadow_gate",
-      "pos": [
-        88,
-        216
-      ],
-      "props": {
-        "size": [
-          48,
-          16
-        ],
-        "threshold": 0.35
+        "light_radius": 64,
+        "skin": "hanging"
       }
     },
     {
       "id": "plate_r7_stair",
       "kind": "pressure_plate",
       "pos": [
-        88,
-        288
+        40,
+        232
       ],
       "props": {
         "by": [
@@ -208,203 +398,10 @@
       }
     },
     {
-      "id": "eye_r7_e2",
-      "kind": "lying_portrait",
-      "pos": [
-        272,
-        48
-      ],
-      "props": {
-        "mode": "watcher",
-        "suspect": "choir",
-        "dir": "s",
-        "cone_deg": 65,
-        "cone_range": 168,
-        "sweep_deg": 0,
-        "freeze_secs": 3.5,
-        "target_id": "mover_r7_m2"
-      }
-    },
-    {
-      "id": "mover_r7_m2",
-      "kind": "mover_wall",
-      "pos": [
-        328,
-        152
-      ],
-      "props": {
-        "size": [
-          16,
-          48
-        ],
-        "path": [
-          [
-            328,
-            152
-          ],
-          [
-            328,
-            96
-          ]
-        ],
-        "speed": 110,
-        "on_signal": "move"
-      }
-    },
-    {
-      "id": "hook_r7_h2",
-      "kind": "lantern_hook",
-      "pos": [
-        272,
-        160
-      ],
-      "props": {
-        "light_radius": 72,
-        "target_id": "mover_r7_m2"
-      }
-    },
-    {
-      "id": "ls_r7_center",
-      "kind": "light_sensor",
-      "pos": [
-        296,
-        152
-      ],
-      "props": {
-        "need_secs": 0.2,
-        "target_id": "mover_r7_m2"
-      }
-    },
-    {
-      "id": "bell_r7_dusk",
-      "kind": "bell",
-      "pos": [
-        272,
-        224
-      ],
-      "props": {
-        "tone": "dusk",
-        "wave_radius": 260
-      }
-    },
-    {
-      "id": "eye_r7_e3",
-      "kind": "lying_portrait",
-      "pos": [
-        376,
-        48
-      ],
-      "props": {
-        "mode": "watcher",
-        "suspect": "steward",
-        "dir": "s",
-        "cone_deg": 70,
-        "cone_range": 168,
-        "sweep_deg": 0,
-        "freeze_secs": 3.5,
-        "target_id": "mover_r7_m3"
-      }
-    },
-    {
-      "id": "mover_r7_m3",
-      "kind": "mover_wall",
-      "pos": [
-        424,
-        96
-      ],
-      "props": {
-        "size": [
-          16,
-          48
-        ],
-        "path": [
-          [
-            424,
-            96
-          ],
-          [
-            424,
-            152
-          ]
-        ],
-        "speed": 140,
-        "on_signal": "move"
-      }
-    },
-    {
-      "id": "eye_r7_e4",
-      "kind": "lying_portrait",
-      "pos": [
-        472,
-        232
-      ],
-      "props": {
-        "mode": "watcher",
-        "suspect": "steward",
-        "dir": "n",
-        "cone_deg": 75,
-        "cone_range": 152,
-        "sweep_deg": 0,
-        "freeze_secs": 3.5,
-        "target_id": "mover_r7_m4"
-      }
-    },
-    {
-      "id": "ls_r7_sanctum",
-      "kind": "light_sensor",
-      "pos": [
-        472,
-        184
-      ],
-      "props": {
-        "need_secs": 0.2,
-        "persist": true,
-        "target_id": "mover_r7_m4"
-      }
-    },
-    {
-      "id": "mover_r7_m4",
-      "kind": "mover_wall",
-      "pos": [
-        464,
-        48
-      ],
-      "props": {
-        "size": [
-          32,
-          16
-        ],
-        "path": [
-          [
-            464,
-            48
-          ],
-          [
-            504,
-            48
-          ]
-        ],
-        "speed": 110,
-        "on_signal": "move"
-      }
-    },
-    {
-      "id": "lamp_r7_south_w",
+      "id": "lamp_r7_entry_w",
       "kind": "road_lamp",
       "pos": [
-        216,
-        320
-      ],
-      "props": {
-        "zone": "mn_eyes",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_r7_south_e",
-      "kind": "road_lamp",
-      "pos": [
-        304,
+        184,
         312
       ],
       "props": {
@@ -413,145 +410,195 @@
       }
     },
     {
-      "id": "lamp_r7_nw",
+      "id": "lamp_r7_entry_e",
       "kind": "road_lamp",
-      "pos": [
-        64,
-        96
-      ],
-      "props": {
-        "zone": "mn_eyes",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_r7_sw",
-      "kind": "road_lamp",
-      "pos": [
-        136,
-        304
-      ],
-      "props": {
-        "zone": "mn_eyes",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_r7_east",
-      "kind": "road_lamp",
-      "pos": [
-        504,
-        88
-      ],
-      "props": {
-        "zone": "mn_eyes",
-        "lit": true
-      }
-    }
-  ],
-  "enemies": [],
-  "decor": [
-    {
-      "kind": "rug",
-      "rect": [
-        48,
-        128,
-        432,
-        48
-      ],
-      "style": "ornate"
-    },
-    {
-      "kind": "circle",
-      "pos": [
-        272,
-        224
-      ],
-      "radius": 28,
-      "style": "clock"
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        272,
-        160
-      ],
-      "size": [
-        44,
-        72
-      ],
-      "tint": "cool",
-      "shear": 0.25
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        472,
-        144
-      ],
-      "size": [
-        36,
-        64
-      ],
-      "tint": "warm",
-      "shear": 0.2
-    }
-  ],
-  "scenery": [
-    {
-      "sheet": "theme_manor",
-      "prop": "tall_grandfather_clock",
-      "pos": [
-        136,
-        64
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "tall_grandfather_clock",
       "pos": [
         352,
-        240
+        312
       ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.45
+      "props": {
+        "zone": "mn_eyes",
+        "lit": true
+      }
     },
     {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
+      "id": "lamp_r7_reading",
+      "kind": "road_lamp",
       "pos": [
-        64,
-        48
+        104,
+        184
+      ],
+      "props": {
+        "zone": "mn_eyes",
+        "lit": true
+      }
+    },
+    {
+      "id": "lamp_r7_stair",
+      "kind": "road_lamp",
+      "pos": [
+        72,
+        232
+      ],
+      "props": {
+        "zone": "mn_eyes",
+        "lit": true
+      }
+    },
+    {
+      "id": "lamp_r7_gallery_w",
+      "kind": "road_lamp",
+      "pos": [
+        136,
+        40
+      ],
+      "props": {
+        "zone": "mn_eyes",
+        "lit": true
+      }
+    },
+    {
+      "id": "lamp_r7_gallery_m",
+      "kind": "road_lamp",
+      "pos": [
+        264,
+        40
+      ],
+      "props": {
+        "zone": "mn_eyes",
+        "lit": true
+      }
+    },
+    {
+      "id": "cue_r7_stair",
+      "kind": "mn_link_cue",
+      "pos": [
+        40,
+        232
+      ],
+      "props": {
+        "from_id": "plate_r7_stair",
+        "to_id": "door_r7_sw",
+        "size": [
+          16,
+          48
+        ],
+        "trigger": "flag:manor_gallery_stair",
+        "narrate": "ISL1_MN_SHORTCUT",
+        "path": [
+          [
+            40,
+            296
+          ]
+        ]
+      },
+      "purpose": "D4I: the stair plate opens the back stair to the foyer under the HUD's corner: a spark runs down to it and it lights up (blind review 3.3). D4M PUZZLE2: the fuse runs along the floor (path), lights it as it goes, and the opening keeps a glow and an edge badge until Wick has seen it."
+    }
+  ],
+  "enemies": [
+    {
+      "id": "eagle_r7_hall",
+      "kind": "lectern_eagle",
+      "pos": [
+        194,
+        246
+      ],
+      "zone": "mn_eyes",
+      "facing": 0.53,
+      "ground": [
+        180,
+        228,
+        184,
+        100
+      ],
+      "leash": 150,
+      "sight": 150,
+      "gaze_deg": 80,
+      "sweep": 0.45,
+      "purpose": "The hall's own reading lectern, at the west end of the entrance hall, its gaze across the hall on the door from manor_r6: the Hall of Eyes' first lesson is that things in this house watch the lantern. It sees only light; facing the lantern in Wick's hand its brass front turns bolts and it strikes, so the hall teaches the throw as a decoy: it turns to peck the thrown lantern, and Wick zips onto it or recalls the lantern through it. 97 px from the r6 arrival, 166 px from the r1 stair door; its ground is the hall alone, so the hooks, portraits and shelves north of the Ki shelf (the puzzle) are never where it is fought."
+    },
+    {
+      "id": "firedog_r7_hall",
+      "kind": "firedog",
+      "pos": [
+        348,
+        258
+      ],
+      "zone": "mn_eyes",
+      "heat_from": [],
+      "sleeps_cold": false,
+      "leash_radius": 90,
+      "purpose": "The lower hall's second guard, an andiron walked off the entrance grate, prowls the hall's east end (the r6 arrival's right hand), 89 px from that arrival, in front of the tall clock. Only Wick's lantern heats it (heat_from []) and it never sleeps: it walks to the light Wick carries in and bounds red-hot, so the hall's two foes cross on one light. The eagle sees only that light and the dog burns on it: throw the decoy WEST past the eagle (170+ px from the dog's post, outside its 90 px leash) and the eagle turns its back to peck while the dog, out of the light's reach, cools grey and its bounds land quenched in the dark; throw it east and the eagle pecks beside a red-hot dog. Its leash keeps it in the hall's east two-thirds, off the north passage and every puzzle hook (120+ px)."
+    }
+  ],
+  "decor": [],
+  "scenery": [
+    {
+      "sheet": "manor_gallery",
+      "prop": "balustrade_left",
+      "pos": [
+        312,
+        111
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.1
+      "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
+      "sheet": "manor_gallery",
+      "prop": "balustrade_mid",
       "pos": [
-        400,
-        48
+        328,
+        111
       ],
       "layer": "sort",
-      "flip_x": true,
+      "flip_x": false,
       "shadow": true,
-      "phase": 0.5
+      "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "velvet_settee",
+      "sheet": "manor_gallery",
+      "prop": "balustrade_right",
       "pos": [
-        184,
-        296
+        344,
+        111
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_gallery",
+      "prop": "balustrade_left",
+      "pos": [
+        456,
+        111
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_gallery",
+      "prop": "balustrade_right",
+      "pos": [
+        472,
+        111
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_gallery",
+      "prop": "great_chandelier",
+      "pos": [
+        456,
+        160
       ],
       "layer": "sort",
       "flip_x": false,
@@ -560,10 +607,10 @@
     },
     {
       "sheet": "theme_manor",
-      "prop": "manor_candelabra",
+      "prop": "wall_curtain_drape",
       "pos": [
-        48,
-        272
+        216,
+        36
       ],
       "layer": "sort",
       "flip_x": false,
@@ -572,27 +619,54 @@
     },
     {
       "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
+      "prop": "wall_curtain_drape",
       "pos": [
         312,
-        288
+        36
       ],
       "layer": "sort",
-      "flip_x": false,
+      "flip_x": true,
       "shadow": true,
-      "phase": 0.35
+      "phase": 0.6
     },
     {
       "sheet": "theme_manor",
-      "prop": "bellmaker_pedestal",
+      "prop": "tall_grandfather_clock",
       "pos": [
-        504,
-        216
+        56,
+        40
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.3,
+      "solid": true
+    },
+    {
+      "sheet": "theme_manor",
+      "prop": "velvet_settee",
+      "pos": [
+        200,
+        182
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "theme_manor",
+      "prop": "tall_grandfather_clock",
+      "pos": [
+        336,
+        240
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": true,
+      "phase": 0.5,
+      "solid": true
     }
   ],
   "events": [
@@ -603,22 +677,20 @@
       "do": [
         {
           "set_flag": "manor_gallery_stair"
-        },
-        {
-          "narrate": "ISL1_MN_SHORTCUT"
         }
       ]
     }
   ],
   "design": {
-    "idea": "Hall of Shifting Eyes: four painted Watcher Portraits slide heavy bookcases whenever they see light; pin your lantern on hooks to hold gates open while slipping past hostile eyes in Shutter Hood darkness, and use Dusk to freeze their gaze.",
+    "idea": "Hall of Shifting Eyes: painted eyes roll their bookcases whenever they see light, and only your lantern is light. Ki: the butler's portrait rolls its shelf aside as you walk into its gaze. Sho: the choir portrait watches an alcove, not its own door, so you hang the lantern for it and walk the dark. Ten: in the upper gallery the butler pulls the exit shelf open, but the steward's coral eye holds it shut while it sees light. Ketsu: the butler's gaze also rolls a second shelf along the parapet; hang the lantern in that shelf's shadow and the steward goes blind.",
     "kind": "puzzle",
     "beat": "ten",
-    "teaches": "Weaponizing Shutter Hood darkness + pinned lantern hooks + Dusk freezes turns hostile Watcher Portraits into living architectural keys.",
-    "decisions": 11,
-    "expert_s": 75,
+    "teaches": "A shelf that moves is also something an eye cannot see through: put the light where the moving shelf will hide it from the liar.",
+    "aha": "Hang the lantern on the far side of the chandelier, in the shadow the rolling shelf casts across the steward's gaze.",
+    "decisions": 6,
+    "expert_s": 55,
     "reward": "manor_gallery_stair",
-    "why": "Signature astonishing centerpiece puzzle of Bellmaker's Manor unlocking Cycle #3 back to Foyer and the path to the Study.",
+    "why": "Signature puzzle of Bellmaker's Manor; opens the gallery stair back to the Foyer and the way to the Study.",
     "exit": "exit_r7_north",
     "start": {
       "flags": [
@@ -627,31 +699,110 @@
     },
     "solution": [
       {
-        "op": "goto",
-        "to": [
-          224,
-          314
+        "op": "throw",
+        "from": [
+          288,
+          292
         ],
-        "tol": 4.0
-      },
-      {
-        "op": "interact",
-        "target": "lore_r7_eyes"
-      },
-      {
-        "op": "interact",
-        "target": "hook_r7_h1"
+        "to": [
+          180,
+          272
+        ],
+        "encounter": "D10: the crossed decoy, so the clip shows it"
       },
       {
         "op": "wait",
-        "secs": 0.8
+        "secs": 1.0,
+        "encounter": true
+      },
+      {
+        "op": "recall",
+        "encounter": true
+      },
+      {
+        "op": "clear",
+        "zone": "mn_eyes",
+        "timeout": 40.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          256,
+          268
+        ],
+        "tol": 6.0
       },
       {
         "op": "wait_until",
-        "interactable": "gate_r7_short",
-        "prop": "opened",
+        "interactable": "shelf_r7_ki",
+        "prop": "powered",
         "value": true,
-        "timeout": 4.0
+        "timeout": 3.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          224,
+          252
+        ],
+        "tol": 5.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          224,
+          176
+        ],
+        "tol": 6.0
+      },
+      {
+        "op": "throw",
+        "from": [
+          236,
+          176
+        ],
+        "to": "hook_r7_lit"
+      },
+      {
+        "op": "wait_until",
+        "interactable": "hook_r7_lit",
+        "prop": "hooked",
+        "value": true,
+        "timeout": 2.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "shelf_r7_sho",
+        "prop": "powered",
+        "value": true,
+        "timeout": 3.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          128,
+          160
+        ],
+        "tol": 6.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          128,
+          72
+        ],
+        "tol": 6.0
+      },
+      {
+        "op": "recall"
+      },
+      {
+        "op": "goto",
+        "to": [
+          40,
+          72
+        ],
+        "tol": 6.0
       },
       {
         "op": "stand_on",
@@ -666,38 +817,40 @@
       {
         "op": "goto",
         "to": [
-          188,
-          152
-        ]
-      },
-      {
-        "op": "recall"
-      },
-      {
-        "op": "interact",
-        "target": "hook_r7_h2"
-      },
-      {
-        "op": "wait",
-        "secs": 0.8
-      },
-      {
-        "op": "interact",
-        "target": "bell_r7_dusk"
+          40,
+          72
+        ],
+        "tol": 8.0
       },
       {
         "op": "goto",
         "to": [
-          472,
-          152
-        ]
+          460,
+          80
+        ],
+        "tol": 6.0
       },
       {
-        "op": "recall"
+        "op": "throw",
+        "from": [
+          470,
+          80
+        ],
+        "to": "hook_r7_east"
       },
       {
-        "op": "wait",
-        "secs": 0.9
+        "op": "wait_until",
+        "interactable": "hook_r7_east",
+        "prop": "hooked",
+        "value": true,
+        "timeout": 2.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "shelf_r7_exit",
+        "prop": "powered",
+        "value": true,
+        "timeout": 4.0
       },
       {
         "op": "expect",
@@ -720,5 +873,6 @@
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [],
+  "is_2x2_room": true
 }

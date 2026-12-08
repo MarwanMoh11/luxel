@@ -4,7 +4,12 @@ extends LxToy
 ## Responds to LxRingWave `on_ring(tone, dir)` via `tone_map`:
 ##   - "dawn" -> "slide": slides along `dir` by `slide_tiles` (forming a solid walkable bridge over pits; cycles to prevent softlock)
 ##   - "dusk" -> "freeze": locks coffin in place for `freeze_secs` (2.5 s) with ice crystal rim even mid-slide
-##   - "war"  -> "shatter": shatters permanently and releases `contains` (shards, flag, or enabling a hidden interactable)
+##   - "war"  -> "shatter": shatters and releases `contains` (shards, flag, or enabling a hidden interactable)
+## A room's `tone_map` is used exactly as given (a coffin ignores tones it doesn't map); the default
+## {dawn: slide, dusk: freeze, war: shatter} applies only when the room gives no tone_map.
+## A shatter persists only when it is progress: a `solid_blocker` (opens a way), `platform_after_shatter`
+## or a `contains` reward. Any other shattered coffin is a bridge the room still needs, so it saves and
+## loads as CLOSED at its origin (this also heals old saves broken by a stray War ring).
 ## Props: tone_map {dawn,dusk,war}, dir ("n"|"e"|"s"|"w"|[dx,dy]), slide_tiles (float, default 2),
 ## steps (int, default 1), speed (float, default 48), freeze_secs (float, default 2.5), contains (String),
 ## solid_blocker (bool, default false), platform_after_shatter (bool, default false), size [w,h], persist (bool).
@@ -41,7 +46,8 @@ func _toy_setup() -> void:
 	radius = maxf(size.x, size.y) * 0.5
 	tone_map = {"dawn": "slide", "dusk": "freeze", "war": "shatter"}
 	var raw_tm: Variant = props.get("tone_map", null)
-	if raw_tm is Dictionary:
+	if raw_tm is Dictionary and not (raw_tm as Dictionary).is_empty():
+		tone_map = {}
 		for k_v: Variant in (raw_tm as Dictionary).keys():
 			tone_map[str(k_v).strip_edges().to_lower()] = str((raw_tm as Dictionary)[k_v]).strip_edges().to_lower()
 	slide_tiles = maxf(0.5, float(props.get("slide_tiles", 2.0)))
@@ -63,8 +69,13 @@ func _toy_setup() -> void:
 	queue_redraw()
 
 
+## True when a shatter is progress worth keeping (opens a way, becomes a platform, or gave a reward).
+func shatter_persists() -> bool:
+	return solid_blocker or platform_after_shatter or not contains.is_empty()
+
+
 func reset_toy() -> void:
-	if persist and state == State.SHATTERED:
+	if persist and state == State.SHATTERED and shatter_persists():
 		return
 	state = State.CLOSED
 	step_index = 0
@@ -156,7 +167,7 @@ func _shatter() -> void:
 		_spawn_contents()
 	set_powered(true)
 	_notify_linked_targets(true)
-	if persist and region != null and region.has_method("save_interactables_to_state"):
+	if persist and shatter_persists() and region != null and region.has_method("save_interactables_to_state"):
 		region.call("save_interactables_to_state")
 	queue_redraw()
 
@@ -254,10 +265,14 @@ func _pick_sfx(preferred: String, fallback: String) -> String:
 func save_state() -> Dictionary:
 	var d: Dictionary = super.save_state()
 	if persist:
-		d["state"] = state
-		d["step_index"] = step_index
-		d["pos"] = [pos.x, pos.y]
+		var keep: bool = state != State.SHATTERED or shatter_persists()
+		d["state"] = state if keep else State.CLOSED
+		d["step_index"] = step_index if keep else 0
+		var sp: Vector2 = pos if keep else origin_pos
+		d["pos"] = [sp.x, sp.y]
 		d["reward_given"] = _reward_given
+		if not keep:
+			d["powered"] = false
 	return d
 
 
@@ -270,6 +285,14 @@ func load_state(d: Dictionary) -> void:
 		position = pos.round()
 		_target_pos = pos
 		_reward_given = bool(d.get("reward_given", false))
+		if state == State.SHATTERED and not shatter_persists():
+			# Heal saves where a bridge coffin was shattered by a tone its room never meant to shatter it.
+			state = State.CLOSED
+			step_index = 0
+			pos = origin_pos
+			position = pos.round()
+			_target_pos = origin_pos
+			set_powered(false)
 		z_index = -4 if (state == State.SHATTERED or not solid_blocker) else 0
 	queue_redraw()
 

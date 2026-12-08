@@ -5,6 +5,7 @@ extends RefCounted
 ## Uses strictly the 20 opaque Last Light colours (LxPalette.PAL).
 
 
+const CueFx := preload("res://luxel/ui/cue_fx.gd")
 static func flash_reduced() -> bool:
 	return Lx.save != null and bool(Lx.save.settings.get("flash_reduction", false))
 
@@ -20,8 +21,32 @@ static func narration_has_title() -> bool:
 	return nar_v is Object and is_instance_valid(nar_v) and (nar_v as Object).has_method("is_saying") and bool((nar_v as Object).call("is_saying", "title"))
 
 
+## A title that stands as a ceremony (hides map, kit and meters); a collectible's small count card does not (D6 POLISH).
+static func narration_has_ceremony_title() -> bool:
+	if Lx.ui == null:
+		return false
+	var nar_v: Variant = Lx.ui.get("narration")
+	if not (nar_v is Object and is_instance_valid(nar_v)):
+		return false
+	if (nar_v as Object).has_method("is_saying_ceremony_title"):
+		return bool((nar_v as Object).call("is_saying_ceremony_title"))
+	return narration_has_title()
+
+
+## What hides the HUD's map, kit and meters: any ceremony, except a collectible's small count card (D6 POLISH). Foes
+## still freeze under that card (LxFairness reads is_ceremony_active), so play is unchanged; only the HUD stays up.
+static func hides_hud() -> bool:
+	return _ceremony(true)
+
+
 static func is_ceremony_active() -> bool:
-	if narration_has_title():
+	return _ceremony(false)
+
+
+static func _ceremony(skip_small_cards: bool) -> bool:
+	if narration_has_ceremony_title() if skip_small_cards else narration_has_title():
+		return true
+	if LxPipIntro.active != null and is_instance_valid(LxPipIntro.active) and LxPipIntro.active.is_letterboxed():
 		return true
 	if Lx.ui != null:
 		var hud_v: Variant = Lx.ui.get("hud")
@@ -58,14 +83,14 @@ static func sync_reticle_visibility(hud: Node) -> void:
 	var vp: Viewport = hud.get_viewport()
 	if vp == null:
 		return
-	var pos: Vector2 = vp.get_mouse_position().round()
+	var pos: Vector2 = (vp.get_mouse_position() - Vector2(LxView.pad() if LxView.wide else 0.0, 0.0)).round()
 	if Lx.input != null and Lx.input.last_device == "gamepad":
 		var center := Vector2(160.0, 90.0)
 		if Lx.player != null and Lx.camera != null and Lx.player is Node2D:
 			center = (Lx.player as Node2D).global_position - Lx.camera.global_position + Vector2(160.0, 90.0)
 		pos = (center + Lx.input.last_aim_dir.normalized() * 42.0).round()
 		pos = Vector2(clampf(pos.x, 8.0, 312.0), clampf(pos.y, 8.0, 172.0))
-	if Rect2(0.0, 150.0, 166.0, 30.0).has_point(pos) or Rect2(242.0, 156.0, 78.0, 24.0).has_point(pos):
+	if Rect2(LxView.hud_left(), 150.0, 172.0, 30.0).has_point(pos) or Rect2(242.0 + LxView.hud_right(), 156.0, 78.0, 24.0).has_point(pos):
 		(cn as CanvasItem).visible = false
 
 
@@ -74,6 +99,9 @@ static func draw_cues(hud: CanvasItem, cues: Array[Dictionary], prompt_rect: Rec
 	var has_notice: bool = notice_rect.has_area()
 	var hide_titles: bool = narration_has_title()
 	var placed: Array[Rect2] = []
+	# A boss phase callout keeps clear of the boss bar: well above a bottom bar (at 126 it sat on the bar's name, blind
+	# review 2026-12-04), below a top-band bar.
+	var callout_y: float = 40.0 if hud.get("_boss_bar_top") == true else 106.0
 	for cue: Dictionary in cues:
 		if bool(cue.get("hide_on_title", false)) and hide_titles:
 			continue
@@ -89,13 +117,13 @@ static func draw_cues(hud: CanvasItem, cues: Array[Dictionary], prompt_rect: Rec
 		if is_world and Lx.camera != null:
 			screen_pos = screen_pos - Lx.camera.global_position + Vector2(160.0, 90.0)
 		if is_boss_callout:
-			screen_pos.y = 126.0
+			screen_pos.y = callout_y
 		else:
 			screen_pos.y -= floorf(t * 14.0)
 		var txt: String = str(cue["text"])
 		var tw: float = float(LxPixelFont.width(txt, 1))
 		screen_pos.x = clampf(roundf(screen_pos.x), 8.0 + tw * 0.5, 312.0 - tw * 0.5)
-		screen_pos.y = 126.0 if is_boss_callout else clampf(roundf(screen_pos.y), 16.0, 152.0)
+		screen_pos.y = callout_y if is_boss_callout else clampf(roundf(screen_pos.y), 16.0, 152.0)
 		var pad_y: float = 1.0 if is_world else 2.0
 		var box_h: float = 7.0 if is_world else 9.0
 		var cr := Rect2(roundf(screen_pos.x - tw * 0.5) - (2.0 if is_world else 3.0), screen_pos.y - pad_y, tw + (4.0 if is_world else 6.0), box_h)
@@ -147,9 +175,12 @@ static func draw_cues(hud: CanvasItem, cues: Array[Dictionary], prompt_rect: Rec
 static func draw_indicators(hud: CanvasItem, blink_t: float, boss_active: bool, boss_phase: int) -> void:
 	var fred: bool = flash_reduced()
 	_draw_lantern_edge_compass(hud, blink_t, fred)
+	hud.draw_set_transform(Vector2(LxView.hud_left(), 0.0)) # wide mode: left corner group at the real edge
 	_draw_counter_ready_halo(hud, blink_t, fred)
-	_draw_ember_ready_halo(hud, blink_t, fred)
 	_draw_biome_rule_badge(hud, blink_t, fred)
+	hud.draw_set_transform(Vector2(LxView.hud_right(), 0.0))
+	_draw_ember_ready_halo(hud, blink_t, fred)
+	hud.draw_set_transform(Vector2.ZERO)
 	if boss_active and boss_phase >= 2:
 		_draw_boss_phase_filigree(hud, blink_t, boss_phase, fred)
 
@@ -405,19 +436,18 @@ static func _draw_counter_ready_halo(hud: CanvasItem, blink_t: float, fred: bool
 	if ct <= 0.01:
 		return
 	var frac: float = clampf(ct / 1.45, 0.0, 1.0)
-	var pulse: bool = fred or (int(blink_t * 10.0) % 2 == 0)
-	var col: Color = (LxPalette.PAL["cream"] if pulse else LxPalette.PAL["ice"]) as Color
+	var col: Color = LxPalette.PAL["ice"] as Color # steady: the draining bar is the message
 	var accent: Color = LxPalette.PAL["gold"] as Color
-	# Crisp 1-px highlight corners & draining counter bar directly above the Bolt slot (5, 160)
+	# Crisp 1-px highlight corners & draining counter bar directly above the Bolt slot (5, 158)
 	var bx: float = 5.0
-	var by: float = 158.0
-	var bar_w: float = maxf(2.0, floorf(13.0 * frac))
-	hud.draw_rect(Rect2(bx - 1.0, by - 1.0, 15.0, 3.0), LxPalette.PAL["void"] as Color)
+	var by: float = 156.0
+	var bar_w: float = maxf(2.0, floorf(15.0 * frac))
+	hud.draw_rect(Rect2(bx, by + 1.0, bar_w, 1.0), Color(LxPalette.PAL["void"] as Color, 0.7))
 	hud.draw_rect(Rect2(bx, by, bar_w, 1.0), col)
 	hud.draw_rect(Rect2(bx + bar_w - 1.0, by, 1.0, 1.0), accent)
 	# Corner sparkles framing the primary kit slot while counter empowerment is live
-	hud.draw_rect(Rect2(bx - 1.0, 160.0, 1.0, 2.0), col)
-	hud.draw_rect(Rect2(bx + 13.0, 160.0, 1.0, 2.0), col)
+	hud.draw_rect(Rect2(bx - 1.0, 158.0, 1.0, 2.0), col)
+	hud.draw_rect(Rect2(bx + 15.0, 158.0, 1.0, 2.0), col)
 
 
 static func _draw_lantern_edge_compass(hud: CanvasItem, blink_t: float, fred: bool) -> void:
@@ -437,34 +467,14 @@ static func _draw_lantern_edge_compass(hud: CanvasItem, blink_t: float, fred: bo
 	if not (lp_v is Vector2):
 		return
 	var sp: Vector2 = (lp_v as Vector2) - Lx.camera.global_position + Vector2(160.0, 90.0)
-	if sp.x >= 8.0 and sp.x <= 312.0 and sp.y >= 8.0 and sp.y <= 172.0:
+	var wpad: float = LxView.pad() # wide mode: the centred layer sees -pad..320+pad
+	if sp.x >= 8.0 - wpad and sp.x <= 312.0 + wpad and sp.y >= 8.0 and sp.y <= 172.0:
 		return
 
-	var center := Vector2(160.0, 90.0)
-	var delta: Vector2 = sp - center
-	if delta.length_squared() <= 1.0:
-		return
-	var dir: Vector2 = delta.normalized()
-	var tx: float = (148.0 / absf(dir.x)) if absf(dir.x) > 0.001 else 9999.0
-	var ty: float = (78.0 / absf(dir.y)) if absf(dir.y) > 0.001 else 9999.0
-	var edge: Vector2 = (center + dir * minf(tx, ty)).round()
-	var pulse: bool = fred or (int(blink_t * (8.0 if stolen else 4.0)) % 2 == 0)
-
-	var bg: Color = LxPalette.PAL["void"] as Color
+	# One 1 px chevron at the edge with a lantern-gold dot behind it (coral when stolen); steady (D3_UI.md).
 	var isl_c: int = Lx.state.island_id if Lx.state != null else 1
 	var rim: Color = (LxPalette.PAL["coral"] as Color) if stolen else LxBiomePalette.col(isl_c, "glow")
-	var core: Color = (LxPalette.PAL["cream"] if pulse else LxPalette.PAL["gold"]) as Color
-	hud.draw_rect(Rect2(edge + Vector2(-4.0, -4.0), Vector2(9.0, 9.0)), bg)
-	hud.draw_rect(Rect2(edge + Vector2(-3.0, -3.0), Vector2(7.0, 7.0)), rim)
-	hud.draw_rect(Rect2(edge + Vector2(-2.0, -2.0), Vector2(5.0, 5.0)), LxPalette.PAL["night"] as Color)
-	hud.draw_rect(Rect2(edge + Vector2(-1.0, -1.0), Vector2(3.0, 3.0)), core)
-	# Crisp directional pointer chevron toward the off-screen lantern
-	var tip: Vector2 = (edge + dir * 6.0).round()
-	var perp := Vector2(-dir.y, dir.x)
-	hud.draw_rect(Rect2(tip - Vector2.ONE, Vector2(3.0, 3.0)), bg)
-	hud.draw_rect(Rect2(tip, Vector2.ONE), core)
-	hud.draw_rect(Rect2((edge + dir * 4.5 + perp * 2.0).round(), Vector2.ONE), rim)
-	hud.draw_rect(Rect2((edge + dir * 4.5 - perp * 2.0).round(), Vector2.ONE), rim)
+	CueFx.edge_pointer(hud, sp, rim, 1.0, LxPalette.PAL["gold"] as Color, 7.0)
 
 
 static func _draw_boss_phase_filigree(hud: CanvasItem, blink_t: float, phase: int, fred: bool) -> void:
@@ -490,15 +500,18 @@ static func _draw_boss_phase_filigree(hud: CanvasItem, blink_t: float, phase: in
 	var arm_v: float = 16.0 if phase >= 3 else 14.0
 	var out_c := Color(LxPalette.PAL["coral"] as Color, 0.55 if fred else (0.65 + 0.30 * p_v))
 	var in_c := Color(LxPalette.PAL["gold"] as Color, 0.48 if fred else (0.55 + 0.35 * p_v))
+	var sr: Rect2 = LxView.screen_rect(hud) # the real screen corners (wide mode reaches past 0..320)
+	var xl: float = sr.position.x
+	var xr: float = sr.end.x
 	for c: Vector2 in [Vector2(0.0, 0.0), Vector2(320.0, 0.0), Vector2(0.0, 180.0), Vector2(320.0, 180.0)]:
 		var left: bool = c.x < 160.0
 		var top: bool = c.y < 90.0
-		hud.draw_rect(Rect2(0.0 if left else 320.0 - arm_h, 0.0 if top else 179.0, arm_h, 1.0), out_c)
-		hud.draw_rect(Rect2(1.0 if left else 322.0 - arm_h, 1.0 if top else 178.0, arm_h - 3.0, 1.0), in_c)
-		hud.draw_rect(Rect2(0.0 if left else 319.0, 0.0 if top else 180.0 - arm_v, 1.0, arm_v), out_c)
-		hud.draw_rect(Rect2(1.0 if left else 318.0, 1.0 if top else 182.0 - arm_v, 1.0, arm_v - 3.0), in_c)
+		hud.draw_rect(Rect2(xl if left else xr - arm_h, 0.0 if top else 179.0, arm_h, 1.0), out_c)
+		hud.draw_rect(Rect2(xl + 1.0 if left else xr + 2.0 - arm_h, 1.0 if top else 178.0, arm_h - 3.0, 1.0), in_c)
+		hud.draw_rect(Rect2(xl if left else xr - 1.0, 0.0 if top else 180.0 - arm_v, 1.0, arm_v), out_c)
+		hud.draw_rect(Rect2(xl + 1.0 if left else xr - 2.0, 1.0 if top else 182.0 - arm_v, 1.0, arm_v - 3.0), in_c)
 		if lit:
-			hud.draw_rect(Rect2(1.0 if left else 318.0, 1.0 if top else 178.0, 1.0, 1.0), LxPalette.PAL["cream"] as Color)
+			hud.draw_rect(Rect2(xl + 1.0 if left else xr - 2.0, 1.0 if top else 178.0, 1.0, 1.0), LxPalette.PAL["cream"] as Color)
 
 
 static func draw_boss_biome_header(hud: CanvasItem, island_id: int, name_w: float, bar_x: float, bar_y: float, bar_w: float, phase: int) -> void:

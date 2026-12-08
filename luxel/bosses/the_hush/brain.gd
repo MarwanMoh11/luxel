@@ -21,6 +21,7 @@ enum FinaleStage { NONE, SWELL, CHOICE, UNBROKEN_STAND, RESOLVED }
 
 const P1_SHIELD_MAX: float = 4.2
 const P1_SHIELD_REFORM: float = 5.4
+const WARD_SLIVER: float = 0.05 # D4: what the ward keeps while the Hush owes its turn (the next blow after it attacks breaks it)
 const P4_VEIL_MAX: float = 5.0
 const P4_VEIL_RES: float = 0.35
 const WARD_BASH_HIT_R: float = 34.0
@@ -284,6 +285,7 @@ func take_hit(hit: LxHit) -> int:
 			and rel.length() > 1.0 and absf(angle_difference(facing, rel.angle())) < 1.05:
 		clank_t = 0.14; _armour_glint_t = 0.22; _armour_glint_ang = rel.angle()
 		shield_hp -= wear
+		if owes_turn: shield_hp = maxf(shield_hp, WARD_SLIVER) # D4 owed turn: it wears, but breaks (a stagger) only after its attack
 		if shield_hp <= 0.001:
 			shield_hp = 0.0; shield_gone_t = P1_SHIELD_REFORM
 			_boss_impact(0.20, 82.0, 88.0); stage.play_sfx("hush_ward_break", pos)
@@ -405,7 +407,7 @@ func _on_phase_enter(new_phase: int) -> void:
 
 func _on_p1_bell_rung(_tone: String, _at: Vector2) -> void:
 	if phase == 1 and shield_hp > 0.0:
-		shield_hp = maxf(0.0, shield_hp - 2.2)
+		shield_hp = maxf(WARD_SLIVER if owes_turn else 0.0, shield_hp - 2.2) # D4: no break while it owes its turn
 		if shield_hp <= 0.001:
 			shield_hp = 0.0; shield_gone_t = P1_SHIELD_REFORM
 			stage.play_sfx("hush_ward_break", pos); add_stagger(stagger_threshold)

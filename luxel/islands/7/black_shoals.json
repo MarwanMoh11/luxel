@@ -590,6 +590,11 @@
     },
     "solution": [
       {
+        "op": "interact",
+        "target": "pool_bs_north",
+        "if_var": "world_face==silver"
+      },
+      {
         "op": "expect",
         "var": "world_face==black"
       },
@@ -602,6 +607,19 @@
       },
       {
         "op": "clear"
+      },
+      {
+        "op": "wait",
+        "secs": 0.4
+      },
+      {
+        "op": "interact",
+        "target": "pool_bs_center",
+        "if_var": "world_face==silver"
+      },
+      {
+        "op": "expect",
+        "var": "world_face==black"
       },
       {
         "op": "interact",

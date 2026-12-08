@@ -123,5 +123,8 @@ SPEC = CreatureSpec(
     draw_frame=draw_dandelion_drifter,
 )
 
+import night_theme  # noqa: E402  (D4C: every foe is a piece of the night)
+night_theme.wrap_spec(SPEC, **night_theme.cfg_for("dandelion_drifter"))
+
 if __name__ == "__main__":
     export_creature(SPEC, preview_dir=CACHE_DIR / "creatures_preview")

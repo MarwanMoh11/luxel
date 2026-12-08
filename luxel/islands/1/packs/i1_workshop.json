@@ -1,0 +1,131 @@
+{
+  "pack_id": "i1_workshop",
+  "owner": "manor_r5 rebuild",
+  "comment": "Room-owned toys of the Valet's Workshop (1:manor_r5): the three bench lamps the Clockwork Valet snuffs at half wind and trims when Wick relights one, and the dumbwaiter's call eye that answers only after he falls. Review: docs/fullgame/level_qa/manor_r5_review.md; and the three spare tick clocks on the benches that he winds into the fight (luxel/bosses/clockwork_valet/valet_clocks.gd); and the bars that hold both doors from his fall until the Shutter Hood is taken off its stand (ws_exit_hold, D4B_E2). D4J: the Valet's clock-face floor (ws_dial), his tin footmen (enemy `footman`) and the d4j_valet_* / d4j_fm_* sound ids (each id plays its own file from VALET-ART; the ratchet and the footman step trimmed per D4J_VALET.md ART notes 6).",
+  "interactables": {
+    "ws_bench_lamp": "res://luxel/islands/1/workshop/ws_bench_lamp.gd",
+    "ws_lift_call": "res://luxel/islands/1/workshop/ws_lift_call.gd",
+    "ws_bench_clock": "res://luxel/islands/1/workshop/ws_bench_clock.gd",
+    "ws_exit_hold": "res://luxel/islands/1/workshop/ws_exit_hold.gd",
+    "ws_dial": "res://luxel/islands/1/workshop/ws_dial.gd"
+  },
+  "enemies": {
+    "footman": {
+      "script": "res://luxel/enemies/footman/brain.gd",
+      "data": {
+        "max_hp": 0.7,
+        "body_radius": 5.5,
+        "routine_speed": 34.0,
+        "leash_radius": 420.0,
+        "notice_radius": 0.0,
+        "tell_time": 0.45,
+        "recover_time": 0.6,
+        "shard_drop": 1,
+        "attack_damage": 0.0,
+        "is_boss": false
+      }
+    }
+  },
+  "sfx": {
+    "d4j_valet_dial_wake": {
+      "id": "d4j_valet_dial_wake",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_ratchet": {
+      "id": "d4j_valet_ratchet",
+      "pitch": 1.0,
+      "db": -8.0
+    },
+    "d4j_valet_self_wind": {
+      "id": "d4j_valet_self_wind",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_well_tell": {
+      "id": "d4j_valet_well_tell",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_well_open": {
+      "id": "d4j_valet_well_open",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_well_close": {
+      "id": "d4j_valet_well_close",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_teeth": {
+      "id": "d4j_valet_teeth",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_grind": {
+      "id": "d4j_valet_grind",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_jam": {
+      "id": "d4j_valet_jam",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_pry": {
+      "id": "d4j_valet_pry",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_strike_tell": {
+      "id": "d4j_valet_strike_tell",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_strike": {
+      "id": "d4j_valet_strike",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_stumble": {
+      "id": "d4j_valet_stumble",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_chip": {
+      "id": "d4j_valet_chip",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_hatch": {
+      "id": "d4j_valet_hatch",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_valet_midnight": {
+      "id": "d4j_valet_midnight",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_fm_wind": {
+      "id": "d4j_fm_wind",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_fm_step": {
+      "id": "d4j_fm_step",
+      "pitch": 1.0,
+      "db": -6.0
+    },
+    "d4j_fm_pick": {
+      "id": "d4j_fm_pick",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_fm_break": {
+      "id": "d4j_fm_break",
+      "pitch": 1.0,
+      "db": 0.0
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "pack_id": "i1_manor_r10",
+  "owner": "manor_r10 rebuild",
+  "comment": "Room-owned toys of the verdict's two roads. manor_r10a (the Velvet Vault): the vault door's two drop-bolts (rods into its leaves), the Chandelier's chain shackled across the ballroom stair, its two drop-pins, the caged Lost Moth #7. manor_r10b (the Coal-Chute Cellar): the coal belts Dusk stops, which carry whatever stands on them when they restart into the boiler's fireboxes. Reviews: docs/fullgame/level_qa/manor_r10a_review.md, manor_r10b_review.md.",
+  "interactables": {
+    "mv_pin": "res://luxel/islands/1/manor_r10/mv_pin.gd",
+    "mv_bolt": "res://luxel/islands/1/manor_r10/mv_bolt.gd",
+    "mv_chain": "res://luxel/islands/1/manor_r10/mv_chain.gd",
+    "mv_caged_moth": "res://luxel/islands/1/manor_r10/mv_caged_moth.gd",
+    "cc_belt": "res://luxel/islands/1/manor_r10/cc_belt.gd"
+  }
+}

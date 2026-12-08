@@ -11,6 +11,8 @@ static func _flash_reduced() -> bool:
 static func draw_phase_sigil(enemy: LxEnemyBrain, off: Vector2) -> void:
 	if enemy == null or not enemy.is_boss or enemy.phase < 2:
 		return
+	if enemy.has_meta(&"no_phase_sigil"): # a boss whose damage states carry the phase (the Valet, the Chandelier)
+		return
 	var pal: Dictionary = LxEnemyBrain.PAL
 	var r: float = enemy.body_radius
 	var ph: int = enemy.phase
@@ -86,32 +88,18 @@ static func draw_wear(enemy: LxEnemyBrain, off: Vector2) -> void:
 	if enemy.state == LxEnemyBrain.State.STAGGER:
 		_draw_stagger_halo(enemy, off, r, t, fred)
 	var hp_ratio: float = clampf(enemy.hp / enemy.max_hp, 0.0, 1.0)
+	if LxHitReact.damage_mode(enemy) != 0: hp_ratio = 1.0 # its own damage art, or none by design (LxHitReact)
 
-	# 2. Stage 1 Wear (<= 65% HP on bosses & heavy foes): subtle hairline fracture + drifting spark
+	# 2. Wear (D4_W2: quiet, static): a hairline fracture at <= 65% HP on bosses and heavy foes, a second one at
+	# <= 35%. No drifting sparks, blinking embers or orbiting arcs: the wear reads on the body, it doesn't sparkle.
 	if hp_ratio <= 0.65 and (enemy.is_boss or enemy.max_hp >= 5.0):
 		var c1: Vector2 = (off + Vector2(-r * 0.35, -r * 0.25)).round()
 		enemy.draw_line(c1, c1 + Vector2(2.0, 3.0), pal["void"] as Color, 1.0)
 		enemy.draw_rect(Rect2(c1 + Vector2(1.0, 1.0), Vector2.ONE), pal["apricot"] as Color)
-		var dr: float = fmod(t * 1.4, 1.0)
-		var sp1: Vector2 = (off + Vector2(sin(t * 2.3) * (r * 0.6), -r * 0.3 - dr * 7.0)).round()
-		if dr < 0.72:
-			enemy.draw_rect(Rect2(sp1, Vector2.ONE), pal["apricot"] as Color)
-
-	# 3. Stage 2 Critical Wear (<= 35% HP on all foes): deep fracture + unstable coral embers
 	if hp_ratio <= 0.35:
 		var c2: Vector2 = (off + Vector2(r * 0.25, -r * 0.10)).round()
 		enemy.draw_line(c2, c2 + Vector2(-3.0, 2.0), pal["night"] as Color, 1.0)
 		enemy.draw_rect(Rect2(c2 + Vector2(-1.0, 1.0), Vector2.ONE), pal["coral"] as Color)
-		var blink_ok: bool = fred or fmod(t * 3.5, 1.0) < 0.62
-		if blink_ok:
-			var ca: float = t * 4.2
-			enemy.draw_rect(Rect2((off + Vector2(cos(ca) * (r + 1.0), -r * 0.4 + sin(ca * 1.3) * 3.0)).round(), Vector2(2.0, 1.0)), pal["coral"] as Color)
-			enemy.draw_rect(Rect2((off + Vector2(-cos(ca * 0.9) * r, -r * 0.1 + cos(ca) * 2.5)).round(), Vector2.ONE), pal["apricot"] as Color)
-		if enemy.is_boss:
-			var pulse_a: float = 0.55 if fred else (0.38 + 0.34 * absf(sin(t * 5.2)))
-			var bcol: Color = Color(pal["coral"] as Color, pulse_a)
-			enemy.draw_arc(off, r + 4.0, t * 1.5, t * 1.5 + 1.15, 10, bcol, 1.0)
-			enemy.draw_arc(off, r + 4.0, t * 1.5 + PI, t * 1.5 + PI + 1.15, 10, bcol, 1.0)
 
 
 static func draw_shield_arc(enemy: LxEnemyBrain, off: Vector2, base_col: Color) -> void:
@@ -131,13 +119,9 @@ static func draw_shield_arc(enemy: LxEnemyBrain, off: Vector2, base_col: Color) 
 	if enemy.clank_t > 0.0:
 		col = pal["cream"] as Color
 	elif sfrac <= 0.45:
-		if fred:
-			col = pal["apricot"] as Color
-		else:
-			col = (pal["coral"] if int(enemy.anim_t * 10.0) % 2 == 0 else pal["apricot"]) as Color
-
-	enemy.draw_arc(off.round(), rad, enemy.facing - 1.05, enemy.facing + 1.05, 12, pal["void"] as Color, 4.0)
-	enemy.draw_arc(off.round(), rad, enemy.facing - 1.05, enemy.facing + 1.05, 12, col, 2.0)
+		col = pal["apricot"] as Color # worn: a steady warm edge, no blink (D3_CLEAN)
+	# the guard's edge: a thin 1 px arc on its face (the sprite carries the shield itself)
+	LxTellFx.arc(enemy, off.round(), rad, enemy.facing - 1.05, enemy.facing + 1.05, col, 0.85 if not fred else 0.75, 1.0)
 
 	# Visible hairline fractures across the shield as it wears down
 	var isl_sh: int = Lx.state.island_id if Lx.state != null else 1
@@ -159,6 +143,8 @@ static func trigger_boss_awaken(boss: LxEnemyBrain) -> void:
 	if boss == null or not is_instance_valid(boss) or not boss.is_alive():
 		return
 	if boss.has_meta("_lx_awakened"):
+		return
+	if boss.get("yard_guard") == true: # the Curfew Keeper stages its own silent wake
 		return
 	boss.set_meta("_lx_awakened", true)
 	boss.awaken_t = 0.55
@@ -225,40 +211,69 @@ static func trigger_boss_phase_reset(boss: LxEnemyBrain, next_phase: int) -> voi
 static func spawn_boss_defeat_burst(boss: LxEnemyBrain) -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
+	var isl: int = boss.island_id if boss.island_id > 0 else (Lx.state.island_id if Lx.state != null else 1)
+	if LxBossDeathBeat.start(boss): # D11 HITLAND: the blow holds and the body falls first; the burst goes off at the fall
+		if LxDarknessLayer.active_instance != null and is_instance_valid(LxDarknessLayer.active_instance):
+			LxDarknessLayer.active_instance.add_burst_light(boss.pos, 72.0, 0.9 * (0.62 if LxHudFx.flash_reduced() else 1.0), 0.45) # lights the held body
+		return
+	defeat_burst_at(boss.pos, isl, true)
+
+
+## The defeat burst at `at` (rings, sparks, the floor star, a flash of light); `hold` adds its 0.14 s hit-stop.
+static func defeat_burst_at(at: Vector2, isl: int, hold: bool) -> void:
 	var fred: bool = LxHudFx.flash_reduced()
-	if Lx.hitstop != null and is_instance_valid(Lx.hitstop):
+	if hold and Lx.hitstop != null and is_instance_valid(Lx.hitstop):
 		Lx.hitstop.trigger(0.14)
 	if Lx.camera != null and is_instance_valid(Lx.camera) and Lx.camera.has_method("trigger_focus_nudge"):
-		Lx.camera.call("trigger_focus_nudge", boss.pos, 0.85)
+		Lx.camera.call("trigger_focus_nudge", at, 0.85)
 	if LxDarknessLayer.active_instance != null and is_instance_valid(LxDarknessLayer.active_instance):
 		LxDarknessLayer.active_instance.trigger_focus_flash(0.75)
-		LxDarknessLayer.active_instance.add_burst_light(boss.pos, 136.0, 1.65 * (0.62 if fred else 1.0), 0.65)
-	var isl: int = boss.island_id if boss.island_id > 0 else (Lx.state.island_id if Lx.state != null else 1)
+		LxDarknessLayer.active_instance.add_burst_light(at, 136.0, 1.65 * (0.62 if fred else 1.0), 0.65)
 	var cream_col: Color = LxPalette.PAL["cream"] as Color
 	var gold_col: Color = LxPalette.PAL["gold"] as Color
 	var bio_col: Color = LxBiomePalette.col(isl, "glow")
 	var bio_hi: Color = LxBiomePalette.col(isl, "hi")
 	if Lx.player != null and is_instance_valid(Lx.player):
 		if Lx.player.has_method("spawn_ring"):
-			Lx.player.call("spawn_ring", boss.pos, 4.0, 42.0, 0.32, cream_col, 2.2)
-			Lx.player.call("spawn_ring", boss.pos, 8.0, 66.0, 0.46, gold_col, 2.0)
-			Lx.player.call("spawn_ring", boss.pos, 12.0, 92.0, 0.58, bio_col, 1.8)
+			Lx.player.call("spawn_ring", at, 4.0, 42.0, 0.32, cream_col, 2.2)
+			Lx.player.call("spawn_ring", at, 8.0, 66.0, 0.46, gold_col, 2.0)
+			Lx.player.call("spawn_ring", at, 12.0, 92.0, 0.58, bio_col, 1.8)
 		if Lx.player.has_method("spawn_sparks"):
 			for si: int in range(5):
 				var sdir: Vector2 = Vector2.from_angle(float(si) * (TAU / 5.0))
 				var scol: Color = cream_col if si % 3 == 0 else (gold_col if si % 3 == 1 else bio_hi)
-				Lx.player.call("spawn_sparks", boss.pos, sdir, 4, scol, 36.0, 128.0, 0.55)
+				Lx.player.call("spawn_sparks", at, sdir, 4, scol, 36.0, 128.0, 0.55)
 	elif Lx.world != null and is_instance_valid(Lx.world):
 		var amb: Variant = Lx.world.get("_ambient_life")
 		if amb is Object and is_instance_valid(amb):
 			if (amb as Object).has_method("_spawn_ring"):
-				(amb as Object).call("_spawn_ring", boss.pos, 4.0, 42.0, 0.32, "cream", "gold", false)
-				(amb as Object).call("_spawn_ring", boss.pos, 8.0, 66.0, 0.46, "gold", LxBiomePalette.key(isl, "glow"), false)
-				(amb as Object).call("_spawn_ring", boss.pos, 12.0, 92.0, 0.58, LxBiomePalette.key(isl, "glow"), LxBiomePalette.key(isl, "hi"), true)
+				(amb as Object).call("_spawn_ring", at, 4.0, 42.0, 0.32, "cream", "gold", false)
+				(amb as Object).call("_spawn_ring", at, 8.0, 66.0, 0.46, "gold", LxBiomePalette.key(isl, "glow"), false)
+				(amb as Object).call("_spawn_ring", at, 12.0, 92.0, 0.58, LxBiomePalette.key(isl, "glow"), LxBiomePalette.key(isl, "hi"), true)
 			if (amb as Object).has_method("_spawn_sparks"):
-				(amb as Object).call("_spawn_sparks", boss.pos, 20, 0, 36.0, 128.0, 0.38, 0.60)
+				(amb as Object).call("_spawn_sparks", at, 20, 0, 36.0, 128.0, 0.38, 0.60)
 	if LxGroundDecals.active_instance != null and is_instance_valid(LxGroundDecals.active_instance):
-		LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.PRISM_STAR, boss.pos, 24.0, 12.0)
+		LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.PRISM_STAR, at, 24.0, 12.0)
+
+
+## D4B E5: the kill pop's parts, drawn by LxWickJuice (Wick's kill payoff; bosses keep spawn_boss_defeat_burst).
+## A 0.05 s cream core (within the 0.06 s flash rule), one thin gold ring, spokes flying out where the shards go;
+## `grow` 0..4 = the kill streak (ring +2 px, one spoke more per step). An opened kill gets a cream inner ring.
+static func kill_burst_parts(c: Vector2, grow: float, opened: bool, fred: bool) -> Array[Dictionary]:
+	var gold: Color = LxPalette.PAL["gold"] as Color
+	var cream: Color = LxPalette.PAL["cream"] as Color
+	var apricot: Color = LxPalette.PAL["apricot"] as Color
+	var out: Array[Dictionary] = []
+	out.append({"k": "core", "p": c, "t": 0.0, "life": 0.04 if fred else 0.05, "d": Vector2.ZERO, "s": 3.0, "c": cream})
+	out.append({"k": "ring", "p": c, "t": 0.0, "life": 0.2, "d": Vector2.UP, "s": 11.0 + grow * 2.0, "c": gold})
+	if opened: out.append({"k": "ring", "p": c, "t": 0.0, "life": 0.14, "d": Vector2.UP, "s": 7.0, "c": cream})
+	var n: int = 6 + int(grow)
+	var rot: float = randf() * TAU
+	for i: int in n:
+		var a: float = rot + TAU * float(i) / float(n) + randf_range(-0.15, 0.15)
+		out.append({"k": "spoke", "p": c, "t": 0.0, "life": randf_range(0.16, 0.22), "d": Vector2.from_angle(a),
+			"s": randf_range(12.0, 16.0) + grow, "c": cream if i % 3 == 0 else (gold if i % 3 == 1 else apricot)})
+	return out
 
 
 static func trigger_boss_phase_burst(boss_id: String, at_pos: Vector2) -> void:

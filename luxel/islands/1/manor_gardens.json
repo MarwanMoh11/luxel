@@ -44,15 +44,15 @@
     {
       "id": "exit_mg_forecourt",
       "rect": [
-        368,
-        496,
+        688,
+        0,
         32,
         16
       ],
       "to_region": "belfry_forecourt",
       "to_spawn": [
-        520,
-        240
+        528,
+        252
       ]
     },
     {
@@ -81,7 +81,8 @@
       "to_spawn": [
         256,
         328
-      ]
+      ],
+      "locked_door_id": "door_mg_manor"
     },
     {
       "id": "exit_mg_manor_tunnel",
@@ -93,8 +94,8 @@
       ],
       "to_region": "manor_r4",
       "to_spawn": [
-        128,
-        48
+        80,
+        264
       ],
       "requires_flags": [
         "manor_tunnel_open"
@@ -103,54 +104,38 @@
   ],
   "enemies": [
     {
-      "id": "butler_mg_1",
-      "kind": "lamp_butler",
+      "id": "thornhog_mg_lawn",
+      "kind": "thornhog",
       "pos": [
-        264,
+        192,
+        344
+      ],
+      "zone": "mg_lawn",
+      "facing": -1.5708,
+      "ground": [
+        48,
+        288,
+        232,
         160
       ],
-      "route": [
-        [
-          264,
-          136
-        ],
-        [
-          264,
-          200
-        ]
-      ],
-      "zone": "manor_gardens",
-      "leash": 120
+      "purpose": "The yew lawn is the dark way round from the plaza back to the walk's dark end (the relay's second walk-bell ring), so its hog is the garden's first real fight and the room that teaches it: it stands between Wick and that loop. It roots in the lane between the yew blocks; the answer is a dash across its roll, and a roll that misses into a yew block crashes it too. Its flip squeal carries 80 px: fought deep in the lawn's south half the walk butler never hears it, fought by the gap to the walk he comes to look, so the relay makes the player choose where to take the fight. Its ground stops short of the plaza (x 280): the walk-and-plaza route never wakes it. 160+ px from the west gate."
     },
     {
-      "id": "butler_mg_2",
-      "kind": "lamp_butler",
+      "id": "thornhog_mg_roses",
+      "kind": "thornhog",
       "pos": [
-        504,
-        192
+        544,
+        440
       ],
-      "route": [
-        [
-          472,
-          192
-        ],
-        [
-          536,
-          192
-        ]
+      "zone": "mg_roses",
+      "facing": 0.0,
+      "ground": [
+        432,
+        376,
+        256,
+        72
       ],
-      "zone": "manor_gardens",
-      "leash": 120
-    },
-    {
-      "id": "mimic_mg_1",
-      "kind": "pew_mimic",
-      "pos": [
-        528,
-        368
-      ],
-      "zone": "manor_gardens",
-      "leash": 112
+      "purpose": "The rose garden's south half, between and behind the beds the rose butler walks through, where the moth hides (600, 432): the same foe as the lawn's, now inside a guard's round. Its squeals and crashes bring the rose butler round the beds, and his lamp freezes it in its routine or dazzles it mid-fight (open from the dark): fight it while he is at the far end, or let his light pin it. Its ground starts south of the north aisle, so the relay's route to the rose bell never wakes it."
     }
   ],
   "interactables": [
@@ -167,75 +152,365 @@
       }
     },
     {
-      "id": "trial_mg_relay",
-      "kind": "ow_chime_relay",
+      "id": "mg_relay",
+      "kind": "mg_relay",
       "pos": [
-        160,
-        336
+        88,
+        216
       ],
       "props": {
         "bells": [
-          "bell_mg_1",
-          "bell_mg_2",
-          "bell_mg_3",
-          "bell_mg_4"
+          "mg_bell_walk",
+          "mg_bell_gate",
+          "mg_bell_rose",
+          "mg_bell_door"
+        ],
+        "butlers": [
+          "mg_butler_walk",
+          "mg_butler_porter",
+          "mg_butler_rose"
+        ],
+        "arch_id": "arch_mg_manor",
+        "door_id": "door_mg_manor",
+        "shards": 45,
+        "target_id": "door_mg_manor"
+      }
+    },
+    {
+      "id": "mg_bell_walk",
+      "kind": "mg_bell",
+      "pos": [
+        198,
+        212
+      ],
+      "props": {
+        "tone": "dawn",
+        "wave_radius": 214,
+        "look": "bracket",
+        "watch": [
+          [
+            198,
+            232
+          ],
+          [
+            184,
+            236
+          ],
+          [
+            212,
+            236
+          ]
+        ],
+        "search": [
+          180,
+          150,
+          210
+        ],
+        "mark": "walk"
+      },
+      "purpose": "D4M PUZZLE2: mark 'walk': its sign on a plaque above it and under its bell on the relay's board."
+    },
+    {
+      "id": "mg_bell_gate",
+      "kind": "mg_bell",
+      "pos": [
+        375,
+        189
+      ],
+      "props": {
+        "tone": "dawn",
+        "wave_radius": 120,
+        "look": "jamb",
+        "watch": [
+          [
+            384,
+            206
+          ],
+          [
+            370,
+            210
+          ],
+          [
+            398,
+            210
+          ]
+        ],
+        "watch_facing": -1.5708,
+        "search": [
+          90,
+          130,
+          50,
+          90,
+          130,
+          50,
+          90,
+          90
+        ],
+        "mark": "gate"
+      },
+      "purpose": "D4M PUZZLE2: mark 'gate': its sign on a plaque above it and under its bell on the relay's board."
+    },
+    {
+      "id": "mg_bell_rose",
+      "kind": "mg_bell",
+      "pos": [
+        664,
+        392
+      ],
+      "props": {
+        "tone": "dawn",
+        "wave_radius": 96,
+        "look": "post",
+        "watch": [
+          [
+            640,
+            392
+          ],
+          [
+            640,
+            372
+          ],
+          [
+            640,
+            412
+          ]
+        ],
+        "search": [
+          180,
+          210,
+          150
+        ],
+        "mark": "rose"
+      },
+      "purpose": "D4M PUZZLE2: mark 'rose': its sign on a plaque above it and under its bell on the relay's board."
+    },
+    {
+      "id": "mg_bell_door",
+      "kind": "mg_bell",
+      "pos": [
+        300,
+        104
+      ],
+      "props": {
+        "tone": "dawn",
+        "wave_radius": 64,
+        "look": "bracket",
+        "watch": [
+          [
+            300,
+            124
+          ],
+          [
+            286,
+            124
+          ],
+          [
+            314,
+            124
+          ]
+        ],
+        "search": [
+          90,
+          45,
+          135
+        ],
+        "mark": "door"
+      },
+      "purpose": "D4M PUZZLE2: mark 'door': its sign on a plaque above it and under its bell on the relay's board."
+    },
+    {
+      "id": "mg_butler_walk",
+      "kind": "mg_butler",
+      "pos": [
+        236,
+        240
+      ],
+      "props": {
+        "relay_id": "mg_relay",
+        "route": [
+          {
+            "p": [
+              236,
+              240
+            ],
+            "wait": 2.0,
+            "look": [
+              180,
+              0
+            ]
+          },
+          {
+            "p": [
+              228,
+              196
+            ],
+            "wait": 0.0,
+            "look": []
+          },
+          {
+            "p": [
+              224,
+              136
+            ],
+            "wait": 1.2,
+            "look": [
+              180
+            ]
+          },
+          {
+            "p": [
+              100,
+              136
+            ],
+            "wait": 1.6,
+            "look": [
+              180,
+              90,
+              0
+            ]
+          },
+          {
+            "p": [
+              224,
+              136
+            ],
+            "wait": 0.0,
+            "look": []
+          },
+          {
+            "p": [
+              228,
+              196
+            ],
+            "wait": 0.0,
+            "look": []
+          }
+        ]
+      },
+      "purpose": "D4M (the gardens' waiting, 2026-12-05, Marwan via the coordinator): parterre wait 2.4 -> 1.6 s."
+    },
+    {
+      "id": "mg_butler_porter",
+      "kind": "mg_butler",
+      "pos": [
+        384,
+        124
+      ],
+      "props": {
+        "relay_id": "mg_relay",
+        "route": [
+          {
+            "p": [
+              384,
+              124
+            ],
+            "wait": 4.4,
+            "look": [
+              90,
+              80,
+              90,
+              100
+            ]
+          }
         ]
       }
     },
     {
-      "id": "bell_mg_1",
-      "kind": "bell",
+      "id": "mg_butler_rose",
+      "kind": "mg_butler",
       "pos": [
-        176,
-        176
+        460,
+        392
       ],
       "props": {
-        "tone": "dusk",
-        "wave_radius": 136
+        "relay_id": "mg_relay",
+        "route": [
+          {
+            "p": [
+              460,
+              392
+            ],
+            "wait": 1.6,
+            "look": [
+              180,
+              270
+            ]
+          },
+          {
+            "p": [
+              632,
+              392
+            ],
+            "wait": 1.6,
+            "look": [
+              0,
+              180
+            ]
+          }
+        ]
+      },
+      "purpose": "D4M (the gardens' waiting, 2026-12-05, Marwan via the coordinator): both waits 2.4 -> 1.6 s."
+    },
+    {
+      "id": "door_mg_manor",
+      "kind": "door",
+      "pos": [
+        384,
+        88
+      ],
+      "props": {
+        "door_kind": "switch_door",
+        "requires_signals": [
+          "mg_relay"
+        ],
+        "sets_flag": "manor_portico_open",
+        "persistent": true,
+        "size": [
+          64,
+          16
+        ]
       }
     },
     {
-      "id": "bell_mg_2",
-      "kind": "bell",
+      "id": "mg_area_door",
+      "kind": "mg_area_door",
       "pos": [
-        288,
-        368
+        576,
+        80
       ],
       "props": {
-        "tone": "dawn",
-        "wave_radius": 136
+        "flag": "manor_tunnel_open",
+        "size": [
+          32,
+          32
+        ]
       }
     },
     {
-      "id": "bell_mg_3",
-      "kind": "bell",
+      "id": "arch_mg_manor",
+      "kind": "mn_coral_arch",
       "pos": [
-        464,
-        288
+        384,
+        84
       ],
       "props": {
-        "tone": "dusk",
-        "wave_radius": 136
-      }
-    },
-    {
-      "id": "bell_mg_4",
-      "kind": "bell",
-      "pos": [
-        560,
-        128
-      ],
-      "props": {
-        "tone": "dawn",
-        "wave_radius": 144
+        "door_id": "door_mg_manor",
+        "bells": [
+          "mg_bell_walk",
+          "mg_bell_gate",
+          "mg_bell_rose",
+          "mg_bell_door"
+        ],
+        "persist": true,
+        "relay_id": "mg_relay"
       }
     },
     {
       "id": "hide_moth_garden",
       "kind": "ow_hide_moth",
       "pos": [
-        608,
-        128
+        600,
+        432
       ],
       "props": {
         "spot_id": "i1_garden",
@@ -246,56 +521,8 @@
       "id": "lamp_mg_w",
       "kind": "road_lamp",
       "pos": [
-        96,
-        224
-      ],
-      "props": {
-        "zone": "manor_gardens",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_mg_nw",
-      "kind": "road_lamp",
-      "pos": [
-        192,
-        112
-      ],
-      "props": {
-        "zone": "manor_gardens",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_mg_portico_w",
-      "kind": "road_lamp",
-      "pos": [
-        320,
-        112
-      ],
-      "props": {
-        "zone": "manor_gardens",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_mg_portico_e",
-      "kind": "road_lamp",
-      "pos": [
-        448,
-        112
-      ],
-      "props": {
-        "zone": "manor_gardens",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_mg_ne",
-      "kind": "road_lamp",
-      "pos": [
-        608,
-        176
+        64,
+        222
       ],
       "props": {
         "zone": "manor_gardens",
@@ -306,32 +533,8 @@
       "id": "lamp_mg_s",
       "kind": "road_lamp",
       "pos": [
-        352,
-        432
-      ],
-      "props": {
-        "zone": "manor_gardens",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_mg_sw",
-      "kind": "road_lamp",
-      "pos": [
-        224,
-        368
-      ],
-      "props": {
-        "zone": "manor_gardens",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_mg_se",
-      "kind": "road_lamp",
-      "pos": [
-        480,
-        368
+        360,
+        448
       ],
       "props": {
         "zone": "manor_gardens",
@@ -342,8 +545,8 @@
       "id": "lamp_mg_e",
       "kind": "road_lamp",
       "pos": [
-        656,
-        224
+        664,
+        216
       ],
       "props": {
         "zone": "manor_gardens",
@@ -368,114 +571,18 @@
     {
       "id": "midnight_gardens",
       "when": "bell_hour==midnight",
-      "tint": "midnight",
-      "disable": [
-        "butler_mg_1",
-        "butler_mg_2"
-      ]
+      "tint": "midnight"
     }
   ],
   "events": [],
-  "decor": [
-    {
-      "kind": "circle",
-      "pos": [
-        384,
-        256
-      ],
-      "radius": 34,
-      "style": "mosaic"
-    },
-    {
-      "kind": "stain",
-      "pos": [
-        608,
-        128
-      ],
-      "radius": 24,
-      "style": "petal"
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        384,
-        128
-      ],
-      "size": [
-        44,
-        60
-      ],
-      "tint": "warm",
-      "shear": 0.25
-    }
-  ],
+  "decor": [],
   "scenery": [
     {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        344,
-        108
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        424,
-        108
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
-      "pos": [
-        264,
-        104
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
-      "pos": [
-        504,
-        104
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "velvet_settee",
-      "pos": [
-        288,
-        408
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "bellmaker_pedestal",
+      "sheet": "manor_gardens",
+      "prop": "fountain",
       "pos": [
         384,
-        200
+        286
       ],
       "layer": "sort",
       "flip_x": false,
@@ -483,187 +590,427 @@
       "phase": 0.0
     },
     {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_bloom",
+      "sheet": "manor_gardens",
+      "prop": "yew_finial",
       "pos": [
-        128,
-        144
+        264,
+        190
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "wind": 9
     },
     {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_warm",
+      "sheet": "manor_gardens",
+      "prop": "yew_finial",
       "pos": [
-        624,
-        336
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_lantern_garden",
-      "pos": [
-        200,
-        360
+        264,
+        262
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "wind": 9
     },
     {
-      "sheet": "island1_scenery",
-      "prop": "stone_lantern_garden",
+      "sheet": "manor_gardens",
+      "prop": "yew_finial",
       "pos": [
-        624,
-        208
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_warm",
-      "pos": [
-        272,
-        272
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.2
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_cool",
-      "pos": [
-        464,
-        224
-      ],
-      "layer": "ground",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.5
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_warm",
-      "pos": [
-        544,
-        288
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.8
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_bench",
-      "pos": [
-        160,
-        296
+        488,
+        238
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "wind": 9
     },
     {
-      "sheet": "island1_scenery",
-      "prop": "mossy_column",
+      "sheet": "manor_gardens",
+      "prop": "yew_finial",
       "pos": [
-        464,
-        416
+        488,
+        294
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "wind": 9
     }
   ],
   "triggers": [],
   "design": {
-    "idea": "Aristocratic hedge maze with patrolling Lamp Butlers, the 4-bell Estate Chime Relay stealth trial, and Midnight shift that pulls patrols indoors and opens the Tool Shed.",
+    "idea": "The Manor's night butlers keep rounds, answer bells and search: a garden bell's song calls every butler it reaches to come and look, then they go back to their rounds. The Manor door opens only to a clean relay (the four garden bells rung, nobody caught); caught, the bells go dark and the staff show Wick out.",
     "kind": "story",
     "beat": "sho",
-    "teaches": "Hedge lanes and Dusk bells control Lamp Butler vision cones; Midnight pulls estate guards indoors to reveal hidden paths.",
-    "decisions": 6,
-    "expert_s": 70,
-    "reward": "trial_relay_shards+q1_moth_garden+cave_shed_access",
-    "why": "Eastern estate district leading to Bellmaker's Manor, Cave Shed, and Belfry Forecourt.",
-    "optional": true,
-    "start": {
-      "vars": {
-        "bell_hour": "midnight"
-      }
-    },
-    "exit": "exit_mg_shed",
+    "teaches": "Lamp cones, a suspicion that fills before it catches, hedges and beds as cover, rounds that can be read and timed; a bell is a lure that moves the staff for a while, and where its song reaches decides who comes.",
+    "decisions": 8,
+    "expert_s": 95,
+    "reward": "manor_portico_open+trial_relay_shards+clue_manor_relay",
+    "why": "The Manor's front garden: the way from the east rope bridge into the Manor (whodunit), south to the Belfry forecourt, east to the shed.",
+    "optional": false,
+    "start": {},
+    "exit": "exit_mg_manor",
     "solution": [
       {
-        "op": "interact",
-        "target": "ws_manor_gardens"
-      },
-      {
-        "op": "interact",
-        "target": "trial_mg_relay"
-      },
-      {
-        "op": "shoot",
-        "from": [
-          176,
-          224
+        "op": "wait_phase",
+        "target": "mg_butler_walk",
+        "near": [
+          100,
+          136
         ],
-        "target": "bell_mg_1"
+        "tol": 3,
+        "timeout": 25.0,
+        "prop": "waiting",
+        "value": true
       },
       {
-        "op": "shoot",
-        "from": [
-          288,
-          320
+        "op": "goto",
+        "to": [
+          96,
+          252
         ],
-        "target": "bell_mg_2"
+        "tol": 4.0
       },
       {
         "op": "shoot",
-        "from": [
+        "target": "mg_bell_walk"
+      },
+      {
+        "op": "goto",
+        "to": [
+          180,
+          262
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          250,
+          262
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          272,
+          236
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          300,
+          300
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "wait_phase",
+        "target": "mg_butler_rose",
+        "near": [
+          560,
+          392
+        ],
+        "tol": 50,
+        "timeout": 25.0,
+        "prop": "ri",
+        "value": 1
+      },
+      {
+        "op": "goto",
+        "to": [
+          440,
+          312
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
           464,
-          256
+          344
         ],
-        "target": "bell_mg_3"
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          548,
+          358
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "wait_phase",
+        "target": "mg_butler_rose",
+        "near": [
+          530,
+          392
+        ],
+        "tol": 40,
+        "timeout": 25.0,
+        "prop": "ri",
+        "value": 0
+      },
+      {
+        "op": "goto",
+        "to": [
+          620,
+          358
+        ],
+        "tol": 4.0
       },
       {
         "op": "shoot",
-        "from": [
-          520,
-          128
+        "target": "mg_bell_rose"
+      },
+      {
+        "op": "goto",
+        "to": [
+          548,
+          358
         ],
-        "target": "bell_mg_4"
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          464,
+          344
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          464,
+          316
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          420,
+          306
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          300,
+          300
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          248,
+          304
+        ],
+        "tol": 6.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          208,
+          312
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          208,
+          412
+        ],
+        "tol": 6.0
+      },
+      {
+        "op": "clear",
+        "zone": "mg_lawn",
+        "timeout": 40.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          208,
+          312
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          300,
+          300
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          300,
+          252
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "shoot",
+        "target": "mg_bell_gate"
+      },
+      {
+        "op": "goto",
+        "to": [
+          280,
+          300
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          120,
+          300
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          56,
+          296
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          56,
+          270
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          96,
+          252
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "wait_phase",
+        "target": "mg_butler_porter",
+        "near": [
+          384,
+          206
+        ],
+        "tol": 3,
+        "timeout": 10.0,
+        "prop": "post_bell",
+        "value": "mg_bell_gate"
+      },
+      {
+        "op": "shoot",
+        "target": "mg_bell_walk"
+      },
+      {
+        "op": "goto",
+        "to": [
+          56,
+          270
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          56,
+          300
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          150,
+          300
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "wait_phase",
+        "target": "mg_butler_porter",
+        "near": [
+          230,
+          232
+        ],
+        "tol": 40,
+        "timeout": 10.0,
+        "prop": "post_bell",
+        "value": "mg_bell_walk"
+      },
+      {
+        "op": "goto",
+        "to": [
+          290,
+          296
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          384,
+          214
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          384,
+          160
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          330,
+          132
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "shoot",
+        "target": "mg_bell_door"
       },
       {
         "op": "wait_until",
-        "flag": "trial_relay_rewarded",
-        "timeout": 3.5
+        "flag": "manor_portico_open",
+        "timeout": 3.0
       },
       {
-        "op": "wait_until",
-        "flag": "quest:hide:i1_garden",
-        "timeout": 3.5
+        "op": "expect",
+        "flag": "trial_relay_rewarded"
       },
       {
         "op": "expect_exit",
-        "exit": "exit_mg_shed"
+        "exit": "exit_mg_manor"
       }
     ]
   },
-  "theme": "bell_outer"
+  "theme": "manor_gardens"
 }

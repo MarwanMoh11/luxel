@@ -28,7 +28,9 @@ var _last_zone_id: String = ""
 var _pending_ending_t: float = 0.0
 
 
-func _ready() -> void: _boot_services(); _apply_debug_args()
+func _ready() -> void:
+	if LxView.wanted(): LxView.enable(get_window()) # phones, or `-- wide` on desktop
+	_boot_services(); _apply_debug_args()
 
 
 func _boot_services() -> void:
@@ -235,7 +237,7 @@ func load_island_region(island_id: int, region_id: String, spawn_override: Vecto
 		if _region_loader.get("is_dungeon") == true or region_id != "overworld" or LxBossHud.region_has_live_boss(_region_loader):
 			_region_loader.call("set_room_anchor", spawn_at)
 	if _region_loader != null and _region_loader.has_method("get_bounds"):
-		Lx.camera.set_bounds(_region_loader.call("get_bounds"), _region_loader.get("is_dungeon") == true)
+		Lx.camera.set_bounds(_region_loader.call("get_bounds"))
 		Lx.camera.snap_to(spawn_at)
 	if _darkness_layer != null:
 		if _darkness_layer.has_method("reset_zones"): _darkness_layer.call("reset_zones")
@@ -316,12 +318,8 @@ func retry_from_death() -> void:
 	var in_dng: bool = was_boss or (_region_loader != null and _region_loader.get("is_dungeon") == true) \
 		or (Lx.packs != null and not Lx.packs.dungeon_of(Lx.state.island_id, Lx.state.region_id).is_empty()) \
 		or Lx.state.region_id != "overworld"
-	if in_dng:
-		var anch: Vector2 = LxRunPersistence.resolve_dungeon_respawn(Lx.state, _region_loader)
-		load_island_region(Lx.state.island_id, Lx.state.region_id, anch)
-	else:
-		var loc: Dictionary = LxRunPersistence.resolve_overworld_respawn(Lx.state)
-		load_island_region(int(loc.get("island", Lx.state.island_id)), str(loc.get("region", "overworld")), loc.get("pos", Vector2(-1.0, -1.0)) as Vector2)
+	var loc: Dictionary = LxRunPersistence.resolve_death_respawn(Lx.state, _region_loader, in_dng)
+	load_island_region(int(loc.get("island", Lx.state.island_id)), str(loc.get("region", "overworld")), loc.get("pos", Vector2(-1.0, -1.0)) as Vector2)
 	flow = Flow.PLAY
 	Lx.audio.set_paused(false)
 	_sync_ui_flow()
@@ -466,7 +464,7 @@ func _step_launch_pad(lp: LaunchPad, dt: float, raw_dt: float) -> void:
 		if hud_n != null and hud_n.has_method("tick_sim"): hud_n.call("tick_sim", raw_dt)
 		if nar_n != null and nar_n.has_method("tick_sim"): nar_n.call("tick_sim", raw_dt)
 	var res: Dictionary = lp.step_launch(dt, raw_dt, _wick)
-	Lx.camera.follow(lp.get_camera_target(), raw_dt)
+	Lx.camera.follow(_wick.global_position if _wick != null else lp.get_camera_target(), raw_dt) # stays on Wick through the take-off
 	if _darkness_layer != null and _darkness_layer.has_method("sync"): _darkness_layer.call("sync", raw_dt, _region_loader)
 	if bool(res.get("done", false)): load_island_region(int(res.get("island", 2)), str(res.get("region", "overworld")), res.get("spawn", Vector2(-1.0, -1.0)) as Vector2, true)
 
@@ -557,7 +555,8 @@ func _sync_zone_banner(wpos: Vector2) -> void:
 			var nar: Node = Lx.ui.get("narration") as Node if (Lx.ui != null and Lx.ui.get("narration") != null) else null
 			if nar != null and nar.has_method("is_letterbox_on") and not bool(nar.call("is_letterbox_on")) and nar.has_method("unsay"):
 				nar.call("unsay", "main")
-		if not nk.is_empty() and LxStrings.has_id(nk) and Lx.ui != null and Lx.ui.get("hud") != null:
+		var opening: bool = prev_zone.is_empty() and Lx.state != null and Lx.state.island_id == 1 and Lx.state.region_id == "overworld" and not Lx.state.has_lantern() # first arrival out of the intro: no name card
+		if not opening and not nk.is_empty() and LxStrings.has_id(nk) and Lx.ui != null and Lx.ui.get("hud") != null:
 			(Lx.ui.get("hud") as Node).call("show_notice", nk, 2.8)
 
 func _run_smoke_mode() -> void:

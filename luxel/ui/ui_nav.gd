@@ -6,7 +6,10 @@ extends RefCounted
 const TAB_BAR_Y: float = 0.0
 const TAB_BAR_H: float = 11.0
 const TAB_IDS: Array[String] = ["PAUSE_TITLE", "PAUSE_MAP", "PAUSE_JOURNAL", "PAUSE_PANES"]
-const TAB_SCREENS: Array[int] = [3, 4, 13, 14] # LxUiRoot.Screen: PAUSE, MAP, JOURNAL, PANES
+## Ids each tab screen passes to the tab-bar helpers (pause 3, map 4, journal 13, panes 14). They are NOT all
+## LxUiRoot.Screen values: switching uses TAB_TARGETS, the real enum (PAUSE 4, MAP 5, JOURNAL 13, PANES 14).
+const TAB_SCREENS: Array[int] = [3, 4, 13, 14]
+const TAB_TARGETS: Array[int] = [4, 5, 13, 14]
 const ONE_DAY_SECS: int = 86400
 
 static var _region_exits_cache: Dictionary = {} # isl_id -> Dictionary[reg -> Array[{to, center}]]
@@ -41,43 +44,57 @@ static func format_epic_time(seconds: float) -> String:
 static func should_show_pause_tabs(active_screen: int) -> bool:
 	if Lx.ui == null:
 		return false
-	if active_screen == 14: # PANES: hide pause bar when opened from Rest Shop/Workshop
+	if active_screen == 14 or active_screen == 13: # PANES/JOURNAL: hide the pause bar unless opened from pause/map tabs
 		var ret_v: Variant = Lx.ui.get("_return_screen")
 		var ret: int = int(ret_v) if (ret_v is int or ret_v is float) else 0
-		if ret != 3 and ret != 4 and ret != 13 and ret != 14:
+		if not TAB_TARGETS.has(ret):
 			return false
 	return TAB_SCREENS.has(active_screen)
 
 
+## D11 UXBUGS item 11 (blind round 7: the demo's Panes showed full-game scaffolding, 0/32 and 8 island tabs): the demo
+## has no lantern panes in any of its rooms, so its bar has no PANES tab (PAUSED, MAP, JOURNAL, centred).
+static func tab_count() -> int:
+	return TAB_IDS.size() - 1 if LxDemo.active() else TAB_IDS.size()
+
+
 static func tab_rect(idx: int) -> Rect2:
-	var start_x: float = 52.0
 	var w: float = 52.0
 	var gap: float = 3.0
+	var n: int = tab_count()
+	var start_x: float = roundf(160.0 - (float(n) * w + float(n - 1) * gap) * 0.5) # 52 with four tabs (as before)
 	return Rect2(start_x + float(idx) * (w + gap), TAB_BAR_Y, w, TAB_BAR_H)
 
 
-static func draw_pause_tab_bar(ci: CanvasItem, active_screen: int) -> void:
+## focus_idx: a tab highlighted by keyboard/gamepad/mouse on the pause screen (-1 = none). On the pause screen
+## small chevrons at both ends say the bar is reachable with left/right.
+static func draw_pause_tab_bar(ci: CanvasItem, active_screen: int, focus_idx: int = -1) -> void:
 	if not should_show_pause_tabs(active_screen):
 		return
 	var pal: Dictionary = LxPalette.PAL
-	ci.draw_rect(Rect2(48.0, 0.0, 224.0, 11.0), pal["void"] as Color)
-	for i: int in range(TAB_IDS.size()):
+	var n_tabs: int = tab_count()
+	ci.draw_rect(Rect2(tab_rect(0).position.x - 12.0, 0.0, tab_rect(n_tabs - 1).end.x - tab_rect(0).position.x + 24.0, 12.0), pal["void"] as Color)
+	for i: int in range(n_tabs):
 		var r: Rect2 = tab_rect(i)
 		var is_act: bool = TAB_SCREENS[i] == active_screen
-		LxPixelFont.draw_panel(ci, r, "plum" if is_act else "night", "gold" if is_act else "dusk", "void")
+		var is_foc: bool = (not is_act) and i == focus_idx
+		LxPixelFont.draw_panel(ci, r, "plum" if (is_act or is_foc) else "night", "gold" if is_act else ("sky" if is_foc else "dusk"), "void")
 		var lbl: String = LxFolkData.tr_id(TAB_IDS[i]).substr(0, 7)
-		var tc: Color = (pal["gold"] if is_act else pal["stone"]) as Color
+		var tc: Color = (pal["gold"] if is_act else (pal["ice"] if is_foc else pal["stone"])) as Color
 		LxPixelFont.draw_centered(ci, lbl, r.get_center().x, r.position.y + 3.0, tc, 1)
+	# D4M: boxed Q and E keycaps at the bar's ends on every tab: they step between the tabs everywhere now.
+	var pad: bool = Lx.input != null and str(Lx.input.get("last_device")) == "gamepad"
+	LxCueFx.keycap(ci, Vector2(tab_rect(0).position.x - 7.0, 6.0), "LB" if pad else "Q", false, 1.0)
+	LxCueFx.keycap(ci, Vector2(tab_rect(n_tabs - 1).end.x + 7.0, 6.0), "RB" if pad else "E", false, 1.0)
 
 
 static func handle_tab_bar_click(pos: Vector2, active_screen: int) -> bool:
 	if not should_show_pause_tabs(active_screen):
 		return false
-	for i: int in range(TAB_SCREENS.size()):
-		if tab_rect(i).has_point(pos):
-			var target: int = TAB_SCREENS[i]
-			if target != active_screen and Lx.ui != null and Lx.ui.has_method("switch_pause_tab"):
-				Lx.ui.call("switch_pause_tab", target)
+	for i: int in range(tab_count()):
+		if LxTouchUi.hits(tab_rect(i), pos):
+			if TAB_SCREENS[i] != active_screen and Lx.ui != null and Lx.ui.has_method("switch_pause_tab"):
+				Lx.ui.call("switch_pause_tab", TAB_TARGETS[i])
 			return true
 	return false
 
@@ -92,12 +109,36 @@ static func handle_tab_bar_key(event: InputEvent, active_screen: int) -> bool:
 		elif kc == KEY_F2: idx = 1
 		elif kc == KEY_F3: idx = 2
 		elif kc == KEY_F4: idx = 3
+		if idx >= tab_count(): idx = -1 # the demo has no PANES tab: F4 does nothing there
 		if idx >= 0:
-			var target: int = TAB_SCREENS[idx]
-			if target != active_screen and Lx.ui != null and Lx.ui.has_method("switch_pause_tab"):
-				Lx.ui.call("switch_pause_tab", target)
+			if TAB_SCREENS[idx] != active_screen and Lx.ui != null and Lx.ui.has_method("switch_pause_tab"):
+				Lx.ui.call("switch_pause_tab", TAB_TARGETS[idx])
+			return true
+	# D4M (blind round 2, item 7): Q/E and LB/RB step to the previous/next tab on EVERY pause tab (on MAP they zoomed,
+	# in JOURNAL they turned pages and in PANES they changed island, so a player couldn't walk the tabs with them).
+	# Inside a tab, paging and zoom use Z/X (and the wheel, PgUp/PgDn).
+	var step: int = 0
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kq: Key = (event as InputEventKey).keycode
+		step = -1 if kq == KEY_Q else (1 if kq == KEY_E else 0)
+	elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var jb: int = (event as InputEventJoypadButton).button_index
+		step = -1 if jb == JOY_BUTTON_LEFT_SHOULDER else (1 if jb == JOY_BUTTON_RIGHT_SHOULDER else 0)
+	if step != 0 and active_screen != 3:
+		var cur: int = TAB_SCREENS.find(active_screen)
+		if cur >= 0 and Lx.ui != null and Lx.ui.has_method("switch_pause_tab"):
+			Lx.ui.call("switch_pause_tab", TAB_TARGETS[wrapi(cur + step, 0, tab_count())])
 			return true
 	return false
+
+
+## Z / X: the in-tab page or zoom step on a pause tab, -1 / +1, else 0 (it works the same opened on its own).
+static func page_step(event: InputEvent) -> int:
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc: Key = (event as InputEventKey).keycode
+		if kc == KEY_Z: return -1
+		if kc == KEY_X: return 1
+	return 0
 
 
 # ---- Options: Next Light Diegetic Mote Toggle ----

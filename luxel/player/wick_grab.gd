@@ -53,6 +53,18 @@ static func get_interact_candidates(wick: LxWick, world_ctx: Node) -> Array[Dict
 	return candidates
 
 
+## What the HUD's E prompt names: the first candidate E itself would try that has a prompt (D6 INTEGRATE). One rule
+## for both (the HUD used its own reach, radius + 10 from `pos`, while E reached radius + 6 from the node: a prompt
+## could show where E did nothing). Null when none.
+static func prompt_target(wick: LxWick, world_ctx: Node) -> Object:
+	if wick == null or not is_instance_valid(wick):
+		return null
+	for cand: Dictionary in get_interact_candidates(wick, world_ctx):
+		if bool(cand.get("prompted", false)):
+			return cand["obj"] as Object
+	return null
+
+
 static func call_interact_on(wick: LxWick, cand_obj: Object, world_ctx: Node) -> bool:
 	if cand_obj == null or not is_instance_valid(cand_obj) or not cand_obj.has_method("interact"):
 		return false

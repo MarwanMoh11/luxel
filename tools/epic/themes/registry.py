@@ -7,6 +7,17 @@ from .island_1_2 import SPECS_1_2
 from .island_3_4 import SPECS_3_4
 from .island_5_6 import SPECS_5_6
 from .island_7_8 import SPECS_7_8, build_archive_painters
+from .bell_isle import SPECS_BELL_ISLE
+from .foundry import SPECS_FOUNDRY
+from .gardens import SPECS_GARDENS; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_GARDENS  # noqa: E702 (1:manor_gardens, one line)
+from .kitchen import SPECS_KITCHEN; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_KITCHEN  # noqa: E702 (1:manor_r4, one line)
+from .forecourt import SPECS_FORECOURT; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_FORECOURT  # noqa: E702 (1:belfry_forecourt, one line)
+from .manor_banquet import SPECS_MANOR_BANQUET; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_MANOR_BANQUET  # noqa: E702 (1:manor_r2, one line)
+from .valet_workshop import SPECS_WORKSHOP; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_WORKSHOP  # noqa: E702 (1:manor_r5, one line)
+from .verdict import SPECS_VERDICT; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_VERDICT  # noqa: E702 (1:manor_r9, one line)
+from .manor_r10 import SPECS_MANOR_R10; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_MANOR_R10  # noqa: E702 (1:manor_r10a/b, one line)
+from .ballroom import SPECS_BALLROOM; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_BALLROOM  # noqa: E702 (1:manor_r11, one line)
+from .pantry import SPECS_MANOR_PANTRY; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_MANOR_PANTRY  # noqa: E702 (1:manor_r3, one line)
 
 _PAINTERS: dict[str, ThemePainter] = {}
 _SPECS: dict[str, ThemeSpec] = {}
@@ -58,7 +69,7 @@ ALIASES: dict[str, str] = {
 def _init_registry() -> None:
     if _PAINTERS:
         return
-    for spec, cls in SPECS_1_2 + SPECS_3_4 + SPECS_5_6 + SPECS_7_8:
+    for spec, cls in SPECS_1_2 + SPECS_3_4 + SPECS_5_6 + SPECS_7_8 + SPECS_BELL_ISLE + SPECS_FOUNDRY:
         _SPECS[spec.id] = spec
         _PAINTERS[spec.id] = cls(spec)
     for spec, painter in build_archive_painters():
@@ -67,6 +78,12 @@ def _init_registry() -> None:
     for spec, painter in build_cave_painters():
         _SPECS[spec.id] = spec
         _PAINTERS[spec.id] = painter
+    from .calm_floor import wrap_painter as calm_wrap  # D10 CALMFLOOR: calmer floors in fight zones (before footings)
+    for painter in _PAINTERS.values():
+        calm_wrap(painter)
+    from .footings import wrap_painter  # every object stands in its ground (D5_GROUNDED)
+    for painter in _PAINTERS.values():
+        wrap_painter(painter)
 
 
 def resolve_theme_id(theme_id: str) -> str:

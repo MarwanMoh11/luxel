@@ -1,0 +1,106 @@
+{
+  "pace": 0.9,
+  "steps": [
+    {
+      "id": "case_e",
+      "when": "!flag:manor_verdict_right && !flag:manor_verdict_wrong && it:case_r9_steward.is_found && wx>226",
+      "done": "it:case_r9_steward.read_done",
+      "latch": true,
+      "act": "go",
+      "target": "case_r9_steward",
+      "intro": true
+    },
+    {
+      "id": "case_w",
+      "when": "!flag:manor_verdict_right && !flag:manor_verdict_wrong && it:case_r9_butler.is_found && wx<106",
+      "done": "it:case_r9_butler.read_done",
+      "latch": true,
+      "act": "go",
+      "target": "case_r9_butler"
+    },
+    {
+      "id": "case_c",
+      "when": "!flag:manor_verdict_right && !flag:manor_verdict_wrong && it:case_r9_choir.is_found",
+      "done": "it:case_r9_choir.read_done",
+      "latch": true,
+      "act": "go",
+      "target": "case_r9_choir"
+    },
+    {
+      "id": "case_b",
+      "when": "!flag:manor_verdict_right && !flag:manor_verdict_wrong && it:case_r9_butler.is_found",
+      "done": "it:case_r9_butler.read_done",
+      "latch": true,
+      "act": "go",
+      "target": "case_r9_butler"
+    },
+    {
+      "id": "case_s",
+      "when": "!flag:manor_verdict_right && !flag:manor_verdict_wrong && it:case_r9_steward.is_found",
+      "done": "it:case_r9_steward.read_done",
+      "latch": true,
+      "act": "go",
+      "target": "case_r9_steward"
+    },
+    {
+      "id": "rope",
+      "when": "!flag:manor_verdict_right && !flag:manor_verdict_wrong",
+      "done": "wx>172 && wx<228 && wy>104 && wy<168",
+      "latch": true,
+      "act": "go",
+      "target": "rope_r9_newel",
+      "pace": 2.8,
+      "for": [
+        "case_r9_steward",
+        "bell_r9_steward"
+      ]
+    },
+    {
+      "id": "vault",
+      "when": "flag:manor_verdict_right && !flag:manor_cleared",
+      "act": "go",
+      "target": "exit:exit_r9_vault",
+      "lead": true,
+      "pace": 1.2
+    },
+    {
+      "id": "out",
+      "when": "flag:manor_verdict_right || flag:manor_verdict_wrong",
+      "act": "go",
+      "target": "next_exit",
+      "pace": 1.5
+    }
+  ],
+  "moments": [
+    {
+      "id": "case_to_rope",
+      "do": "look",
+      "when": "it:case_r9_steward.read_done && wy<104",
+      "target": "rope_r9_newel",
+      "edge": true
+    },
+    {
+      "id": "rope_to_coil",
+      "do": "look",
+      "when": "it:rope_r9_newel.is_matching && wy>104",
+      "target": "case_r9_steward",
+      "edge": true
+    },
+    {
+      "id": "portrait_opens",
+      "do": "dance",
+      "when": "flag:manor_verdict_right && !flag:manor_cleared",
+      "target": "portrait_r9_steward",
+      "edge": true,
+      "col": "gold"
+    },
+    {
+      "id": "stair_lamp",
+      "do": "perch",
+      "when": "true",
+      "target": "lamp_r9_stair_e",
+      "near": 36,
+      "hold": 3.0
+    }
+  ]
+}

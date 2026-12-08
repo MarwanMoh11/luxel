@@ -1,5 +1,6 @@
 class_name LxPanesMenu
 extends Node2D
+const LxUiJuiceRef := preload("res://luxel/ui/ui_juice.gd")
 ## Stained-Glass Lantern Panes Menu (SPEC 3.5).
 ## Editable at rest shrines and Wick House Pane Workshop; read-only from Pause menu.
 ## Supports mouse (click + drag-and-drop onto lantern slots), keyboard, and gamepad.
@@ -41,6 +42,7 @@ var _dragging_from_slot: int = -1
 var _drag_pos: Vector2 = Vector2.ZERO
 var _drag_start: Vector2 = Vector2.ZERO
 var _drag_active: bool = false
+var _drag_scroll := LxTouchUi.DragScroll.new()
 
 
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; visible = false
@@ -77,11 +79,14 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
 	if not visible:
 		return
 	if LxUiNav.handle_tab_bar_key(event, 14):
 		get_viewport().set_input_as_handled()
 		return
+	var dn: int = _drag_scroll.feed(event, 12.0) if _dragging_id.is_empty() else 0 # touch: a drag off a pane scrolls
+	if dn != 0: _scroll_row = clampi(_scroll_row + dn, 0, maxi(0, ceili(float(_panes.size()) / float(GRID_COLS)) - GRID_ROWS)); queue_redraw(); get_viewport().set_input_as_handled(); return
 	if event is InputEventMouseMotion:
 		_handle_mouse_motion((event as InputEventMouseMotion).position)
 		return
@@ -93,11 +98,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_play_sfx("menu_close")
 		closed.emit()
 		get_viewport().set_input_as_handled()
-	elif _key_just(event, KEY_Q) or _key_just(event, KEY_PAGEUP) or _joy_btn(event, JOY_BUTTON_LEFT_SHOULDER):
+	elif LxUiNav.page_step(event) < 0 or _key_just(event, KEY_Q) or _key_just(event, KEY_PAGEUP) or _joy_btn(event, JOY_BUTTON_LEFT_SHOULDER):
 		_focus_slots = false
 		_switch_island(-1)
 		get_viewport().set_input_as_handled()
-	elif _key_just(event, KEY_E) or _key_just(event, KEY_TAB) or _key_just(event, KEY_PAGEDOWN) or _joy_btn(event, JOY_BUTTON_RIGHT_SHOULDER):
+	elif LxUiNav.page_step(event) > 0 or _key_just(event, KEY_E) or _key_just(event, KEY_TAB) or _key_just(event, KEY_PAGEDOWN) or _joy_btn(event, JOY_BUTTON_RIGHT_SHOULDER):
 		_focus_slots = false
 		_switch_island(1)
 		get_viewport().set_input_as_handled()
@@ -163,13 +168,13 @@ func _handle_mouse_button(mb: InputEventMouseButton) -> void:
 		if LxUiNav.handle_tab_bar_click(pos, 14):
 			get_viewport().set_input_as_handled()
 			return
-		if _close_btn_rect().has_point(pos):
+		if LxTouchUi.hits(_close_btn_rect(), pos):
 			_play_sfx("menu_close")
 			closed.emit()
 			get_viewport().set_input_as_handled()
 			return
 		for fi: int in range(9):
-			if _filter_rect(fi).has_point(pos):
+			if LxTouchUi.hits(_filter_rect(fi), pos):
 				_island_filter = fi
 				_rebuild_list()
 				_play_sfx("ui_move")
@@ -380,7 +385,7 @@ func _draw() -> void:
 
 	# Footer hint + Close button
 	var hint_id: String = "PANES_HINT_VIEW" if read_only else "PANES_HINT_EDIT"
-	LxPixelFont.draw_left(self, LxFolkData.tr_id(hint_id), Vector2(22.0, 160.0), LxPalette.PAL["stone"], 1)
+	LxPixelFont.draw_left(self, LxTouchUi.hint(hint_id), Vector2(22.0, 160.0), LxPalette.PAL["stone"], 1)
 	var cr: Rect2 = _close_btn_rect()
 	LxPixelFont.draw_panel(self, cr, "plum" if _close_hover else "night", "gold" if _close_hover else "mauve", "void")
 	var close_lbl: String = LxStrings.text("OPT_BACK") if (read_only or LxUiNav.should_show_pause_tabs(14)) else LxFolkData.tr_id("SHOP_CLOSE")
@@ -478,7 +483,7 @@ func _draw_inspector(pm: LxPanes) -> void:
 		if _slot_cursor < eq_s.size():
 			p = pm.get_pane(eq_s[_slot_cursor])
 		if p == null:
-			LxPixelFont.draw_centered(self, LxFolkData.tr_id("PANES_HINT_EDIT" if not read_only else "PANES_HINT_VIEW"), box.get_center().x, box.position.y + 11.0, LxPalette.PAL["stone"], 1)
+			LxPixelFont.draw_centered(self, LxTouchUi.hint("PANES_HINT_EDIT" if not read_only else "PANES_HINT_VIEW"), box.get_center().x, box.position.y + 11.0, LxPalette.PAL["stone"], 1)
 			return
 	else:
 		if _idx < 0 or _idx >= _panes.size():
@@ -580,8 +585,7 @@ func _grid_index_at(pos: Vector2) -> int:
 
 
 func _play_sfx(sfx_id: String) -> void:
-	if Lx.audio != null:
-		Lx.audio.play_sfx(sfx_id, Vector2.ZERO, false, true)
+	LxUiJuiceRef.ui_sfx(sfx_id, self) # scale-walked cursor, quiet layers, a settle on open (D4B_E1)
 
 
 static func _key_just(event: InputEvent, kc: Key) -> bool:

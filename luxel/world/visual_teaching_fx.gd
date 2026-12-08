@@ -6,7 +6,8 @@ extends Node2D
 
 const PAL: Dictionary = LxPalette.PAL
 const PULSE_HZ: float = 10.0
-const HALF_W: float = 196.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 196.0 + LxView.pad()
 const HALF_H: float = 124.0
 const PHANTOM_NEAR_SQ: float = 18496.0 # 136 px
 const OWL_NEAR_SQ: float = 19600.0 # 140 px

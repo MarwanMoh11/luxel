@@ -1,0 +1,11 @@
+{
+  "pack_id": "i1_manor_r2",
+  "owner": "manor_r2 rebuild",
+  "comment": "Room-owned toys of the Banquet Screen Hall (1:manor_r2): the Lamp Butlers whose lamps see and light (Dusk freezes them), the dinner gong (a Dusk bell rung only by a bolt or a thrown lantern) and the hall controller (shown back to the last door when seen; the staff stand down once the room is solved). Review: docs/fullgame/level_qa/manor_r2_review.md.",
+  "interactables": {
+    "mn2_butler": "res://luxel/islands/1/manor_r2/mn2_butler.gd",
+    "mn2_gong": "res://luxel/islands/1/manor_r2/mn2_gong.gd",
+    "mn2_hall": "res://luxel/islands/1/manor_r2/mn2_hall.gd"
+  },
+  "strings": {}
+}

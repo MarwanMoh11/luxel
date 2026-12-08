@@ -31,6 +31,7 @@ const DIVE_OVERSHOOT: float = 40.0
 const DIVE_MIN_LEN: float = 64.0
 const DIVE_MAX_LEN: float = 200.0
 const DIVE_HIT_R: float = 13.0
+const DIVE_LANE_HALF: float = DIVE_HIT_R # the drawn lane (D4H; D4L: never narrower than the dive's hit)
 const DIVE_SLACK: float = 0.22
 
 const RECOVER_DEFAULT: float = 1.30
@@ -54,6 +55,12 @@ var dive_len: float = 114.0
 var dive_done: float = 0.0
 var dive_hit: bool = false
 var dive_snuffed: bool = false
+var hold_t: float = 0.0 # renewed each frame by a story beat (LxPipDemo: the cliff owl sits out the Light Thief's chase): it never wakes
+var _perch_facing: float = PI * 0.5 # motion pass: the facing it perches with, and its look-around clock (LxOwlMotion)
+var _look_t: float = 0.0
+var _mo_off: Vector2 = Vector2.ZERO
+var _perch_sheet: LxSpriteSheet = null # the Watcher (D4E): its sheet, and a view of it whose "routine" is the flight
+var _fly_sheet: LxSpriteSheet = null   # (LxOwlMotion.sync_sheet picks one each draw; drawing only)
 
 
 func _init() -> void:
@@ -95,6 +102,8 @@ func setup(spec: Dictionary, p_director: LxAttackDirector = null, p_world: Node 
 		state = State.ROUTINE
 		altitude = ALT_PERCH
 		cruise_cd = _randf_range(CRUISE_CD_MIN, CRUISE_CD_MAX)
+	_perch_facing = facing
+	_look_t = float(absi(hash(enemy_id)) % 600) / 100.0 # no RNG draw: seeded runs keep their numbers
 
 
 func is_flying() -> bool:
@@ -162,10 +171,12 @@ func take_hit(hit: LxHit) -> int:
 
 
 func _step_brain(dt: float) -> void:
+	hold_t = maxf(0.0, hold_t - dt)
 	match state:
 		State.ROUTINE:
 			altitude = move_toward(altitude, ALT_PERCH, ALT_CLIMB_SPEED * dt)
 			vel = Vector2.ZERO
+			LxOwlMotion.step_perch_look(self, dt)
 			var wake_t: Vector2 = _check_wake()
 			if wake_t != Vector2.INF:
 				_wake_into_cruise(wake_t, _randf_range(1.1, 1.6))
@@ -375,6 +386,8 @@ func _wake_into_cruise(target: Vector2, cd: float) -> void:
 
 
 func _check_wake() -> Vector2:
+	if hold_t > 0.0:
+		return Vector2.INF
 	if _is_lantern_out():
 		var lp: Vector2 = _get_lantern_pos()
 		if lp.distance_to(home) <= LURE_WAKE_R:
@@ -394,7 +407,17 @@ func _can_lure() -> bool:
 
 
 func _visual_offset() -> Vector2:
-	return Vector2(0.0, -altitude)
+	return Vector2(0.0, -altitude) + _mo_off
+
+
+func _draw() -> void:
+	var m: Array = LxOwlMotion.motion(self)
+	_mo_off = m[0] as Vector2
+	var base_sc: Vector2 = _sprite_scale
+	_sprite_scale = base_sc * (m[1] as Vector2)
+	LxOwlMotion.sync_sheet(self)
+	super._draw()
+	_sprite_scale = base_sc
 
 
 func _body_color() -> Color:
@@ -403,51 +426,29 @@ func _body_color() -> Color:
 
 func _draw_extra(off: Vector2) -> void:
 	var c := Vector2(roundf(off.x), roundf(off.y))
-	if state == State.TELL:
+	if state == State.TELL: # the dive's line to where it will strike, from its eyes, and a small ring there (gold when the lantern is its mark)
+		c += LxOwlMotion.gaze_offset(self)
 		var lt := Vector2(roundf(lock_target.x - pos.x), roundf(lock_target.y - pos.y))
 		var locked_owl: bool = state_timer <= LOCK_AIM_CUTOFF * _assist_tell_scale()
-		var main_c: Color = (PAL["coral"] as Color) if (locked_owl and not lock_lured) else ((PAL["gold"] as Color) if lock_lured else (PAL["sky"] as Color))
-		var hi_c: Color = (PAL["cream"] as Color) if (locked_owl or lock_lured) else (PAL["ice"] as Color)
-		var delta: Vector2 = lt - c
-		var dist: float = delta.length()
-		if dist > 4.0:
-			var dir: Vector2 = delta / dist
-			var shift: float = fmod(anim_t * 20.0, 6.0)
-			var steps: int = mini(26, int(dist / 6.0))
-			for di: int in range(steps):
-				var d0: float = float(di) * 6.0 + shift
-				if d0 >= dist - 4.0:
-					break
-				var dp := Vector2(roundf(c.x + dir.x * d0), roundf(c.y + dir.y * d0))
-				var dp2 := Vector2(roundf(c.x + dir.x * minf(d0 + 2.0, dist - 3.0)), roundf(c.y + dir.y * minf(d0 + 2.0, dist - 3.0)))
-				draw_line(dp, dp2, PAL["void"] as Color, 3.0)
-				draw_line(dp, dp2, main_c if (di % 2 == 0) else hi_c, 1.0)
-		var prog: float = 1.0 - clampf(state_timer / maxf(last_tell_duration, 0.05), 0.0, 1.0)
-		var rad: float = roundf(lerpf(7.0, 3.5, prog) + (0.0 if LxHudFx.flash_reduced() else sin(anim_t * 20.0) * 0.8))
-		var rot: float = anim_t * 2.8
-		for ci: int in range(4):
-			var ca: float = rot + float(ci) * (PI * 0.5)
-			var cd: Vector2 = Vector2.from_angle(ca)
-			var cp := Vector2(roundf(lt.x + cd.x * rad), roundf(lt.y + cd.y * rad))
-			var ci_p := Vector2(roundf(lt.x + cd.x * maxf(1.5, rad - 2.5)), roundf(lt.y + cd.y * maxf(1.5, rad - 2.5)))
-			draw_line(ci_p, cp, PAL["void"] as Color, 3.0)
-			draw_line(ci_p, cp, main_c, 1.0)
-			draw_rect(Rect2(cp, Vector2(1.0, 1.0)), hi_c, true)
-		draw_rect(Rect2(lt, Vector2(1.0, 1.0)), hi_c, true)
-		var perp := Vector2(-sin(facing), cos(facing))
-		for ti: int in range(-1, 2, 2):
-			var tp := Vector2(roundf(c.x + perp.x * (float(ti) * 3.0)), roundf(c.y + perp.y * (float(ti) * 3.0) + 3.0))
-			draw_rect(Rect2(tp, Vector2(1.0, 1.0)), hi_c if (LxHudFx.flash_reduced() or (int(anim_t * 12.0) + ti) % 2 == 0) else main_c, true)
+		# D4H: the dive's band as the player sees it, from its eyes down to the strike point (DIVE_HIT_R wide where it lands),
+		# bold, its fill growing as it locks on; gold when the lantern is its mark. (A band on the ground under it read as
+		# detached from an owl high in the air.)
+		# D10: a dive the thrown lantern lured reads as going for the light (ice thread, cream ring), unless Wick stands
+		# on its path: then it is danger like any dive (LxOwlLureDraw).
+		if lock_lured and LxOwlLureDraw.enabled() and not LxOwlLureDraw.wick_on_path(self, lock_target, DIVE_OVERSHOOT, DIVE_HIT_R):
+			LxLightTieOverlay.ensure() # the ice thread and ring are drawn above the night there
+		elif (lt - c).length() > 10.0:
+			LxTellFx.zone_lane(self, c, lt, DIVE_LANE_HALF, PAL["coral"] as Color, LxTellFx.tell_alpha(self), LxTellFx.tell_prog(self), locked_owl, 6.0)
 	elif state == State.COMMIT:
+		c += LxOwlMotion.body_offset(self) # the wake streams off its body, not the feet under it
+		if lock_lured:
+			LxLightTieOverlay.ensure()
 		var perp := Vector2(-dive_dir.y, dive_dir.x)
-		draw_line(c, Vector2(roundf(c.x - dive_dir.x * 18.0), roundf(c.y - dive_dir.y * 18.0)), PAL["void"] as Color, 4.0)
-		draw_line(c, Vector2(roundf(c.x - dive_dir.x * 18.0), roundf(c.y - dive_dir.y * 18.0)), PAL["deep"] as Color, 2.0)
 		draw_line(c, Vector2(roundf(c.x - dive_dir.x * 14.0), roundf(c.y - dive_dir.y * 14.0)), PAL["sky"] as Color, 1.0)
 		draw_line(c, Vector2(roundf(c.x - dive_dir.x * 9.0), roundf(c.y - dive_dir.y * 9.0)), PAL["cream"] as Color, 1.0)
 		for si: int in range(-1, 2, 2):
 			var s: float = float(si)
 			var w0 := Vector2(roundf(c.x + perp.x * (s * 4.0) - dive_dir.x * 2.0), roundf(c.y + perp.y * (s * 4.0) - dive_dir.y * 2.0))
 			var w1 := Vector2(roundf(c.x + perp.x * (s * 6.5) - dive_dir.x * 15.0), roundf(c.y + perp.y * (s * 6.5) - dive_dir.y * 15.0))
-			draw_line(w0, w1, PAL["deep"] as Color, 2.0)
 			draw_line(w0, Vector2(roundf(c.x + perp.x * (s * 5.5) - dive_dir.x * 11.0), roundf(c.y + perp.y * (s * 5.5) - dive_dir.y * 11.0)), PAL["sky"] as Color, 1.0)
 			draw_rect(Rect2(w1, Vector2(1.0, 1.0)), PAL["ice"] as Color, true)

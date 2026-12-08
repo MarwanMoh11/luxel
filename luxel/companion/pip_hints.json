@@ -1,0 +1,8 @@
+{
+  "_doc": "Pip's shared hint data (bosses). Each room's companion data is its own file luxel/companion/pip_rooms/<island>_<region>.json (steps, moments; schema in luxel/companion/pip_rooms/README.md). Pip's hints for a stuck player in the Bell Isle demo (docs/fullgame/PLAYTEST_DEMO_1.md row 4; engine luxel/companion/pip_hints.gd, pip_guide.gd; check tests/luxel/pip_guide_check). Steps are checked in order: the first whose `when` holds and whose `done` doesn't is shown. `for` (check only) = the solution object a clue-step points toward without naming it. Acts: go, ring, shoot, hang, throw, push (target = the object, via = where it goes), stand, wait (cue = the moment), line (target = start, via = the sweep). `from` = where to stand first. `pace` scales the patience (1 = look at 20 s, show at 38 s, again every 24 s).",
+  "bosses": [
+    "chandelier",
+    "clockwork_valet",
+    "curfew_keeper"
+  ]
+}

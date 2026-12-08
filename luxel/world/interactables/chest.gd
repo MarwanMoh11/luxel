@@ -63,9 +63,8 @@ func interact(_actor: Node = null) -> bool:
 				if Lx.events != null:
 					Lx.events.narration_requested.emit("CUE_BOSS_KEY_FOUND" if reward_kind == "keepers_flame" else "CUE_KEY_FOUND", "title", 2.8)
 				_emit_sfx("key_pickup")
-			_:
-				Lx.state.add_shards(amount)
-				_emit_sfx("shard_pickup")
+			_:  # S1: the chest bursts its shards (credited now, collected as pickups)
+				LxShardDrops.burst_at(pos + Vector2(0.0, -4.0), amount, LxShardValue.Tier.JACKPOT if amount >= 30 else LxShardValue.Tier.RICH)
 	_emit_sfx("chest_open")
 	raise_flag_prop()
 	_emit_save("chest_" + id)
@@ -118,7 +117,7 @@ func load_state(d: Dictionary) -> void:
 
 
 func _draw() -> void:
-	var shadow: Color = PAL["void"] as Color
+	var shadow: Color = Color(PAL["void"] as Color, 0.0 if LxGrounding.is_grounded(self) else 1.0) # painted footing (D5_GROUNDED)
 	draw_rect(Rect2(-9.0, 1.0, 18.0, 2.0), shadow)
 	draw_rect(Rect2(-7.0, 0.0, 14.0, 4.0), shadow)
 	var el: float = OPEN_DUR - _open_t
@@ -183,14 +182,7 @@ func _draw_reward_icon(ry: float, alpha: float, u: float) -> void:
 	var night := Color(PAL["night"] as Color, alpha)
 	match reward_kind:
 		"wick_key", "keepers_flame":
-			var is_boss_k: bool = reward_kind == "keepers_flame"
-			draw_rect(Rect2(-4.0, ry - 4.0, 8.0, 9.0), Color(PAL["void"] as Color, alpha * 0.85))
-			draw_rect(Rect2(-3.0, ry - 3.0, 6.0, 4.0), coral if is_boss_k else gold)
-			draw_rect(Rect2(-2.0, ry - 2.0, 4.0, 2.0), gold if is_boss_k else apr)
-			draw_rect(Rect2(-1.0, ry - 2.0, 2.0, 1.0), cream)
-			draw_rect(Rect2(-1.0, ry + 1.0, 2.0, 4.0), gold)
-			draw_rect(Rect2(1.0, ry + 2.0, 2.0, 1.0), cream)
-			draw_rect(Rect2(1.0, ry + 4.0, 2.0, 1.0), gold)
+			LxKeyArt.draw(self, Vector2(0.0, roundf(ry) + 1.0), reward_kind == "keepers_flame", Color(0, 0, 0, 0), alpha) # D4C_N5
 		"ember_piece":
 			draw_rect(Rect2(-4.0, ry - 3.0, 8.0, 6.0), night)
 			draw_rect(Rect2(-3.0, ry - 3.0, 2.0, 3.0), coral)

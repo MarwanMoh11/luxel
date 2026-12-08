@@ -1,0 +1,170 @@
+{
+ "id": "manor_gardens",
+ "name": "Manor Gardens",
+ "version": 1,
+ "palette": {
+  "void": "#0d0b1e",
+  "night": "#211a3b",
+  "dusk": "#3d2c5c",
+  "plum": "#6a3d6f",
+  "wine": "#a0466a",
+  "coral": "#e2725b",
+  "apricot": "#f5a96a",
+  "gold": "#ffd98c",
+  "cream": "#fff4dc",
+  "pine": "#1d3d4c",
+  "teal": "#2b6b68",
+  "jade": "#4c9e78",
+  "lime": "#a3cf7d",
+  "deep": "#263873",
+  "blue": "#3e6db0",
+  "sky": "#78a9da",
+  "ice": "#c7e5ef",
+  "mauve": "#8a6e91",
+  "stone": "#c2a7ae",
+  "rose": "#ec9fa8"
+ },
+ "sheet": "manor_gardens.png",
+ "sheet_size": [
+  120,
+  178
+ ],
+ "props": {
+  "yew_arch": {
+   "frame": [
+    66,
+    46
+   ],
+   "anchor": [
+    33,
+    45
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     0,
+     66,
+     46
+    ]
+   ]
+  },
+  "rose_arbor": {
+   "frame": [
+    50,
+    42
+   ],
+   "anchor": [
+    25,
+    41
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     46,
+     50,
+     42
+    ]
+   ]
+  },
+  "yew_finial": {
+   "frame": [
+    16,
+    24
+   ],
+   "anchor": [
+    8,
+    22
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     88,
+     16,
+     24
+    ]
+   ]
+  },
+  "fountain": {
+   "frame": [
+    30,
+    42
+   ],
+   "anchor": [
+    15,
+    40
+   ],
+   "frames": 4,
+   "ms": [
+    220.0,
+    220.0,
+    220.0,
+    220.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     112,
+     30,
+     42
+    ],
+    [
+     30,
+     112,
+     30,
+     42
+    ],
+    [
+     60,
+     112,
+     30,
+     42
+    ],
+    [
+     90,
+     112,
+     30,
+     42
+    ]
+   ]
+  },
+  "rose_bed": {
+   "frame": [
+    46,
+    24
+   ],
+   "anchor": [
+    23,
+    20
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     154,
+     46,
+     24
+    ]
+   ]
+  }
+ }
+}

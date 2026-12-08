@@ -14,7 +14,8 @@ extends RefCounted
 ## - Island 8 (The Long Night): Fractured eclipse nebula rings cracking into golden Dawn
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 192.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 192.0 + LxView.pad()
 const HALF_H: float = 120.0
 
 var _island_id: int = 1

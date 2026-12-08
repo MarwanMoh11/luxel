@@ -1,0 +1,57 @@
+{
+  "pace": 1.5,
+  "steps": [
+    {
+      "id": "manor",
+      "when": "demo && !flag:manor_cleared",
+      "act": "go",
+      "target": "exit:exit_town_east",
+      "lead": true
+    },
+    {
+      "id": "lever",
+      "when": "bell_hour!=midnight && !demo && !flag:quest:hide:i1_town || bell_hour!=midnight && demo && !flag:moth_1_02",
+      "act": "go",
+      "target": "town_bell_lever"
+    },
+    {
+      "id": "dawn",
+      "when": "!demo && !flag:quest:hide:i1_town",
+      "act": "shoot",
+      "from": [
+        192,
+        248
+      ],
+      "target": "bell_town_dawn"
+    },
+    {
+      "id": "moth",
+      "act": "go",
+      "target": "moth_1_02",
+      "pace": 0.8
+    }
+  ],
+  "moments": [
+    {
+      "id": "home",
+      "do": "cheer",
+      "when": "flag:manor_cleared"
+    },
+    {
+      "id": "found",
+      "do": "dance",
+      "when": "flag:quest:hide:i1_town",
+      "target": "bell_town_dawn",
+      "near": 160,
+      "col": "gold"
+    },
+    {
+      "id": "rest",
+      "do": "perch",
+      "when": "true",
+      "target": "rest_shrine_town",
+      "near": 44,
+      "hold": 4.0
+    }
+  ]
+}

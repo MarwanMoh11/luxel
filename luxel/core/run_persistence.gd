@@ -65,6 +65,8 @@ static func _is_safe_spawn_point(pt: Vector2, region_loader: Node) -> bool:
 		if b.has_area() and not b.has_point(pt): return false
 	if region_loader.has_method("is_lethal_void_at") and bool(region_loader.call("is_lethal_void_at", pt)):
 		return false
+	if _in_yard_guard_territory(pt, region_loader):
+		return false
 	if region_loader.has_method("tile_at") and region_loader.has_method("is_solid_tile"):
 		if bool(region_loader.call("is_solid_tile", str(region_loader.call("tile_at", pt)), false, false)):
 			return false
@@ -74,6 +76,8 @@ static func is_travel_blocked(region_loader: Node) -> bool:
 	if region_loader == null or not is_instance_valid(region_loader):
 		return false
 	if region_loader.has_method("is_arena_locked") and bool(region_loader.call("is_arena_locked")):
+		return true
+	if LxBossHud.region_has_live_boss(region_loader): # e.g. a Curfew Keeper mid-fight
 		return true
 	var rscr: Variant = region_loader.get("room_script")
 	if rscr is Object and is_instance_valid(rscr):
@@ -96,17 +100,87 @@ static func resolve_safe_entry_spawn(region_loader: Node, wick: Node, spawn_at: 
 	return spawn_at
 
 
-static func resolve_overworld_respawn(state: LxGameState) -> Dictionary:
+## Where a death puts Wick back (LxMain.retry_from_death). A death in a room whose Curfew Keeper still stands
+## wakes him outside, at the top of the way in (Foundry: its stair on the overworld), so his "not yet" is a place;
+## an overworld death stays on overworld waystones; a death in a dungeon room retries at the room's anchor.
+static func resolve_death_respawn(state: LxGameState, region_loader: Node, in_dungeon: bool) -> Dictionary:
+	var out: Dictionary = keeper_retreat(state, region_loader)
+	if not out.is_empty():
+		return out
+	if in_dungeon and state != null:
+		return {"island": state.island_id, "region": state.region_id, "pos": resolve_dungeon_respawn(state, region_loader)}
+	return resolve_overworld_respawn(state, true)
+
+
+## A live Curfew Keeper in this room: {island, region, pos} of the way in on Wick's side of its curfew rope (the
+## open exit nearest where he fell), landing where that exit lands. {} when no Keeper stands here.
+static func keeper_retreat(state: LxGameState, region_loader: Node) -> Dictionary:
+	if state == null or region_loader == null or not is_instance_valid(region_loader) or not region_loader.has_method("get_enemies"):
+		return {}
+	var keeper: LxEnemyBrain = null
+	for e_v: Variant in (region_loader.call("get_enemies") as Array):
+		if is_instance_valid(e_v) and e_v is LxEnemyBrain and (e_v as LxEnemyBrain).kind == "curfew_keeper" and (e_v as LxEnemyBrain).is_alive():
+			keeper = e_v as LxEnemyBrain
+			break
+	if keeper == null or not (region_loader.get("exits") is Array) or not region_loader.has_method("get_spawn_pos"):
+		return {}
+	var sp: Vector2 = region_loader.call("get_spawn_pos") as Vector2
+	if Lx.player is Node2D and is_instance_valid(Lx.player):
+		sp = (Lx.player as Node2D).global_position
+	var ly: float = float(keeper.get("line_y")) if keeper.get("has_line") == true else -1.0
+	var best: Dictionary = {}
+	var bd: float = INF
+	for ex_v: Variant in (region_loader.get("exits") as Array):
+		var ex: Dictionary = ex_v as Dictionary
+		var r: Rect2 = LxMapFormat.to_rect2(ex.get("rect", []))
+		var to_r: String = str(ex.get("to_region", ""))
+		if to_r.is_empty() or not r.has_area() or LxDemo.is_sealed(state.island_id, state.region_id, str(ex.get("id", ""))):
+			continue
+		if ly >= 0.0 and (r.get_center().y < ly) != (sp.y < ly):
+			continue # the way in on Wick's side of the curfew rope
+		if r.get_center().distance_to(sp) < bd:
+			bd = r.get_center().distance_to(sp); best = ex
+	if best.is_empty():
+		return {}
+	var isl: int = int(best.get("to_island", state.island_id))
+	return {"island": isl, "region": str(best["to_region"]), "pos": LxMapFormat.to_vec2(best.get("to_spawn", []), Vector2(-1.0, -1.0))}
+
+
+## True while island 1's Curfew Keeper still mans his post in that room (LxIsland1TutorialFlow.KEEPER_POSTS: not
+## beaten there, no `until` met). Read-only twin of the tutorial flow's post_met, for places with no flow node.
+static func keeper_post_manned(state: LxGameState, island: int, region: String) -> bool:
+	if state == null or island != LxIsland1TutorialFlow.ISLAND_ID:
+		return false
+	for post: Dictionary in LxIsland1TutorialFlow.KEEPER_POSTS:
+		if str(post["region"]) != region or not bool(post.get("enabled", true)):
+			continue
+		if LxRegionRuntime.flag_truthy(state.story_flags.get(LxIsland1TutorialFlow.SENTINEL_PREFIX + str(post["id"]) + LxIsland1TutorialFlow.KEEPER_DOWN_SUFFIX, false)):
+			continue
+		var met: bool = false
+		for cond_v: Variant in (post.get("until", []) as Array):
+			var cond: Dictionary = cond_v as Dictionary
+			var ok: bool = not cond.is_empty()
+			for f: Variant in (cond.get("flags", []) as Array): ok = ok and LxRegionRuntime.flag_truthy(state.story_flags.get(str(f), false))
+			for b: Variant in (cond.get("beacons", []) as Array): ok = ok and state.lit_beacons.has(str(b))
+			for bo: Variant in (cond.get("bosses", []) as Array): ok = ok and state.defeated_bosses.has(str(bo))
+			for m: Variant in (cond.get("moves", []) as Array): ok = ok and state.has_move(str(m))
+			met = met or ok
+		if not met:
+			return true
+	return false
+
+
+static func resolve_overworld_respawn(state: LxGameState, overworld_only: bool = false) -> Dictionary:
 	if state == null:
 		return {"island": 1, "region": "overworld", "pos": Vector2(-1.0, -1.0)}
 	var cur_isl: int = maxi(1, state.island_id)
 	if state.last_waystone_island == cur_isl and not state.last_waystone_id.is_empty():
 		var direct: Dictionary = LxMapFormat.find_waystone(cur_isl, state.last_waystone_id)
-		if not direct.is_empty(): return direct
+		if _respawn_ok(state, direct, overworld_only): return direct
 	for i: int in range(state.lit_waystones.size() - 1, -1, -1):
 		var ws_id: String = state.lit_waystones[i]
 		var loc: Dictionary = LxMapFormat.find_waystone(cur_isl, ws_id)
-		if not loc.is_empty():
+		if _respawn_ok(state, loc, overworld_only):
 			state.last_waystone_island = cur_isl
 			state.last_waystone_id = ws_id
 			return loc
@@ -120,6 +194,17 @@ static func resolve_overworld_respawn(state: LxGameState) -> Dictionary:
 		return entry_loc
 	var fallback: Dictionary = LxMapFormat.find_waystone(state.last_waystone_island, state.last_waystone_id)
 	return fallback if not fallback.is_empty() else {"island": cur_isl, "region": "overworld", "pos": Vector2(-1.0, -1.0)}
+
+## A waystone to wake at: never in a room whose Keeper still mans his post (NAV-7: the Foundry's ws_foundry sits
+## 32 px above his watch line), and on the overworld only when asked (an overworld death).
+static func _respawn_ok(state: LxGameState, loc: Dictionary, overworld_only: bool) -> bool:
+	if loc.is_empty():
+		return false
+	var reg: String = str(loc.get("region", "overworld"))
+	if overworld_only and reg != "overworld":
+		return false
+	return not keeper_post_manned(state, int(loc.get("island", state.island_id)), reg)
+
 
 static func find_island_entry_waystone(island_id: int) -> Dictionary:
 	if _entry_ws_cache.has(island_id):
@@ -146,3 +231,18 @@ static func find_island_entry_waystone(island_id: int) -> Dictionary:
 					best = {"island": island_id, "region": "overworld", "pos": wpos + Vector2(0.0, 14.0), "waystone_id": wid, "prelit": prelit}
 	_entry_ws_cache[island_id] = best
 	return best.duplicate()
+
+
+## A save made inside a living yard guard's patch must not respawn Wick on top of it.
+static func _in_yard_guard_territory(pt: Vector2, region_loader: Node) -> bool:
+	if not region_loader.has_method("get_enemies"):
+		return false
+	var raw: Variant = region_loader.call("get_enemies")
+	if not (raw is Array):
+		return false
+	for e_v: Variant in (raw as Array):
+		if is_instance_valid(e_v) and e_v is LxEnemyBrain and (e_v as LxEnemyBrain).is_alive() and (e_v as Object).get("yard_guard") == true:
+			var t: Variant = (e_v as Object).get("territory")
+			if t is Rect2 and (t as Rect2).has_point(pt):
+				return true
+	return false

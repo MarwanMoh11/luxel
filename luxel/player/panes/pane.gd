@@ -121,7 +121,7 @@ func _pulse_aoe(ctx: Dictionary, center: Vector2, radius: float, dmg: float, wea
 		if w.has_method("is_entity_alive") and not bool(w.call("is_entity_alive", enemy)):
 			continue
 		var epos: Vector2 = w.call("get_entity_pos", enemy) as Vector2 if w.has_method("get_entity_pos") else Vector2.ZERO
-		if epos.distance_to(center) <= radius:
+		if LxHurtShape.dist(enemy, epos, 0.0, center) <= radius: # reaches the drawn body
 			var kdir: Vector2 = (epos - center).normalized() if epos.distance_to(center) > 0.1 else Vector2.RIGHT
 			var hit: LxHit = LxHit.make(source, dmg, kdir, center, wear, stagger, false, w, false)
 			if w.has_method("apply_hit_to_entity"):

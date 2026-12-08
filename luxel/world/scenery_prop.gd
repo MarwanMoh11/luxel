@@ -172,11 +172,12 @@ var _ring_dur: float = 0.36
 var _ring_c1: Color = PAL["gold"] as Color
 var _ring_c2: Color = PAL["cream"] as Color
 var _flakes: Array[Dictionary] = []
+var _life: LxSceneryLife = null # opt-in wind lean / chimney smoke (scenery_life.gd)
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	set_process(_can_occlude or _can_sway or _is_glow)
+	set_process(_can_occlude or _can_sway or _is_glow or _life != null)
 
 
 func setup(spec: Dictionary) -> void:
@@ -200,6 +201,7 @@ func setup(spec: Dictionary) -> void:
 		light_pool = Vector4.ZERO
 		_is_glow = false
 	_flare_t = 0.0
+	_life = LxSceneryLife.from_spec(spec, position)
 
 	_sheet = null
 	_valid = false
@@ -244,7 +246,7 @@ func setup(spec: Dictionary) -> void:
 			_flakes.clear()
 			_occlude_a = 1.0
 			modulate.a = 1.0
-			set_process(_can_occlude or _can_sway or _is_glow)
+			set_process(_can_occlude or _can_sway or _is_glow or _life != null)
 	queue_redraw()
 
 
@@ -253,6 +255,7 @@ func _process(dt: float) -> void:
 	if _sfx_cd > 0.0: _sfx_cd = maxf(0.0, _sfx_cd - dt)
 	if _sway_cd > 0.0: _sway_cd = maxf(0.0, _sway_cd - dt)
 	if _flare_cd > 0.0: _flare_cd = maxf(0.0, _flare_cd - dt)
+	if _life != null and _life.tick(): queue_redraw()
 	var has_p: bool = Lx.player != null and is_instance_valid(Lx.player) and (Lx.player is Node2D)
 	var pp: Vector2 = (Lx.player as Node2D).global_position if has_p else Vector2(-99999.0, -99999.0)
 	var idle_fx: bool = _sway_t <= 0.0 and _flare_t <= 0.0 and _ring_t <= 0.0 and _flakes.is_empty() and is_equal_approx(_occlude_a, 1.0)
@@ -320,7 +323,7 @@ func _process(dt: float) -> void:
 		fx_dirty = true
 	if fx_dirty:
 		queue_redraw()
-	if not _can_occlude and not _can_sway and not _is_glow and _sway_t <= 0.0 and _ring_t <= 0.0 and _flakes.is_empty() and _flare_t <= 0.0 and _graze_cd <= 0.0:
+	if not _can_occlude and not _can_sway and not _is_glow and _life == null and _sway_t <= 0.0 and _ring_t <= 0.0 and _flakes.is_empty() and _flare_t <= 0.0 and _graze_cd <= 0.0:
 		set_process(false)
 
 
@@ -458,8 +461,11 @@ func _draw() -> void:
 		draw_set_transform(draw_off, 0.0, Vector2(-1.0, 1.0))
 		_sheet.draw_prop(self, Vector2.ZERO, prop_key, _clock)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif _life != null:
+		_life.draw_prop(self, _sheet, prop_key, _clock, draw_off)
 	else:
 		_sheet.draw_prop(self, draw_off, prop_key, _clock)
+	if _life != null: _life.draw_smoke(self)
 	if _sway_t > 0.0:
 		var u: float = clampf(1.0 - _sway_t / 0.36, 0.0, 1.0)
 		var mc: Color = _sway_mote_color()

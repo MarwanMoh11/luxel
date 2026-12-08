@@ -1,7 +1,7 @@
 class_name LxBossStage
 extends RefCounted
 ## Boss arena stagecraft: dynamic tile edits with clean retry rollback, exit locking,
-## zoom-free camera pans & shakes, music cues, darkness pulses, and scripted chase scrolling.
+## camera shakes (the camera always follows Wick; pan_to is a no-op), music cues, darkness pulses, and scripted chase scrolling.
 
 const WALKABLE_TILES: PackedStringArray = ["ground", "path", "bridge"]
 
@@ -292,7 +292,5 @@ func tick(dt: float) -> void:
 		var step: float = minf(chase_speed * dt, maxf(0.0, chase_total - chase_traveled))
 		chase_traveled += step
 		chase_window.position += chase_dir * step
-		if Lx.camera != null and is_instance_valid(Lx.camera):
-			Lx.camera.set_bounds(chase_window, true)
 		if chase_traveled >= chase_total:
 			chase_active = false

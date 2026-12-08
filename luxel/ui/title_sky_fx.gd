@@ -98,9 +98,9 @@ static func _draw_relit_horizon(ci: CanvasItem, elapsed: float, fred: bool) -> v
 	]
 	if relit.size() >= 8:
 		var glow_a: float = 0.22 if fred else 0.30
-		ci.draw_rect(Rect2(0.0, 141.0, 320.0, 2.0), Color(LxPalette.PAL["coral"], glow_a * 0.55))
-		ci.draw_rect(Rect2(0.0, 143.0, 320.0, 2.0), Color(LxPalette.PAL["apricot"], glow_a * 0.78))
-		ci.draw_rect(Rect2(0.0, 145.0, 320.0, 1.0), Color(LxPalette.PAL["gold"], 0.35 if fred else 0.50))
+		ci.draw_rect(LxView.hstrip(ci, 141.0, 2.0), Color(LxPalette.PAL["coral"], glow_a * 0.55))
+		ci.draw_rect(LxView.hstrip(ci, 143.0, 2.0), Color(LxPalette.PAL["apricot"], glow_a * 0.78))
+		ci.draw_rect(LxView.hstrip(ci, 145.0, 1.0), Color(LxPalette.PAL["gold"], 0.35 if fred else 0.50))
 	for i: int in range(pts.size()):
 		var isl_i: int = i + 1
 		var is_relit: bool = relit.has(isl_i)

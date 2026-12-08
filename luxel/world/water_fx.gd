@@ -4,13 +4,17 @@ extends Node2D
 ## floating-island abyss stars, and reactive water ripples (strictly 20 Last Light colours).
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 176.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 176.0 + LxView.pad()
 const HALF_H: float = 108.0
 const ROW_BUCKET_PX: float = 64.0
 const MAX_RIPPLES: int = 12
 const MAX_SPRAYS: int = 28
 
 static var active_instance: LxWaterFx = null
+
+const PAINTED_BANK_THEMES: Array[String] = ["bell_isle", "manor_gardens"] # see _painted_banks()
+const PAINTED_BANK_REGIONS: Array[String] = ["1:bell_yard"] # rooms whose theme is shared with others
 
 var _island_id: int = 1
 var _is_dungeon: bool = false
@@ -31,6 +35,7 @@ var _spray_sfx_cd: float = 0.0
 var _lan_skim_cd: float = 0.0
 var _lan_hang_cd: float = 0.0
 var _sky_accents: LxBiomeSkyAccents = LxBiomeSkyAccents.new()
+var _painted: LxPaintedShore = null # foam, glints and falls read from the painted ground (painted-bank rooms)
 
 
 func _ready() -> void:
@@ -71,6 +76,12 @@ func configure(grid: Array[PackedStringArray], tile_size: int, island_id: int, i
 	var ts: float = float(_tile_size)
 	var use_magma: bool = _island_id == 6
 	var use_stars: bool = _island_id in [1, 3, 5, 7, 8] or is_dungeon
+	var painted_banks: bool = _painted_banks()
+	_painted = null
+	if painted_banks:
+		var shore := LxPaintedShore.new()
+		if shore.build(_ground_png(), grid, _tile_size) and not shore.is_empty():
+			_painted = shore
 	for ty: int in range(h):
 		var row: PackedStringArray = grid[ty]
 		for tx: int in range(w):
@@ -87,12 +98,12 @@ func configure(grid: Array[PackedStringArray], tile_size: int, island_id: int, i
 					mask |= 4
 				if tx < w - 1 and _is_land(row[tx + 1]):
 					mask |= 8
-				if mask != 0:
+				if mask != 0 and not painted_banks:
 					_shores.append({
 						"x": float(tx) * ts, "y": float(ty) * ts,
 						"mask": mask, "phase": float(hash_v % 628) * 0.01,
 					})
-				if (hash_v % (3 if t == "tide" else 4)) == 0:
+				if (hash_v % (3 if t == "tide" else 4)) == 0 and not painted_banks:
 					_glints.append({
 						"x": float(tx) * ts + float((hash_v >> 4) % maxi(1, _tile_size - 5)),
 						"y": float(ty) * ts + float((hash_v >> 8) % maxi(1, _tile_size - 2)) + 1.0,
@@ -281,7 +292,7 @@ func tick(dt: float, cam_center: Vector2) -> void:
 	if _spray_sfx_cd > 0.0:
 		_spray_sfx_cd = maxf(0.0, _spray_sfx_cd - dt)
 	_tick_lantern_skim(dt)
-	if _shores.is_empty() and _glints.is_empty() and _abyss.is_empty() and _ripples.is_empty() and _sprays.is_empty() and _sky_accents.is_empty():
+	if _shores.is_empty() and _glints.is_empty() and _abyss.is_empty() and _ripples.is_empty() and _sprays.is_empty() and _sky_accents.is_empty() and _painted == null:
 		return
 	_clock += dt
 	for i: int in range(_ripples.size() - 1, -1, -1):
@@ -306,7 +317,7 @@ func tick(dt: float, cam_center: Vector2) -> void:
 
 
 func _draw() -> void:
-	if _shores.is_empty() and _glints.is_empty() and _abyss.is_empty() and _ripples.is_empty() and _sprays.is_empty() and _sky_accents.is_empty():
+	if _shores.is_empty() and _glints.is_empty() and _abyss.is_empty() and _ripples.is_empty() and _sprays.is_empty() and _sky_accents.is_empty() and _painted == null:
 		return
 	var min_x: float = _cam_center.x - HALF_W
 	var max_x: float = _cam_center.x + HALF_W
@@ -377,6 +388,8 @@ func _draw() -> void:
 					if relit_sea and p > 0.92:
 						draw_rect(Rect2(ax, ay - 1.0, 1.0, 3.0), Color(PAL["gold"] as Color, 0.55))
 
+	if _painted != null:
+		_painted.draw_on(self, _clock, min_x, max_x, min_y, max_y, LxHudFx.flash_reduced())
 	_sky_accents.draw_accents(self, _clock, _cam_center, relit_sea)
 	var fr_a: float = 0.75 if LxHudFx.flash_reduced() else 1.0
 	for rp: Dictionary in _ripples:
@@ -432,6 +445,25 @@ func _abyss_star_color(p: float) -> Color:
 			return (PAL["gold"] if p > 0.88 else (PAL["rose"] if p > 0.62 else PAL["plum"])) as Color
 		_:
 			return (PAL["ice"] if p > 0.85 else (PAL["sky"] if p > 0.58 else PAL["dusk"])) as Color
+
+
+## Grounds whose painter draws organic, off-grid banks with their own shore light (Bell Isle's overworld river,
+## pond and waterfall, the gardens fountain, Chime Town's pond): tile-edge foam would sit on the painted grass as
+## stray 1 px rectangles, so these rooms read their foam, glints and falls from the ground PNG (LxPaintedShore).
+func _painted_banks() -> bool:
+	var par: Node = get_parent()
+	if par == null:
+		return false
+	var key: String = "%s:%s" % [str(par.get("current_island_id")), str(par.get("current_region_id"))]
+	if PAINTED_BANK_REGIONS.has(key):
+		return true
+	var rd: Variant = par.get("region_data")
+	return rd is Dictionary and PAINTED_BANK_THEMES.has(str((rd as Dictionary).get("theme", "")))
+
+
+func _ground_png() -> String:
+	var par: Node = get_parent()
+	return "res://luxel/art/islands/%s/%s_ground.png" % [str(par.get("current_island_id")), str(par.get("current_region_id"))]
 
 
 static func _is_land(tile_type: String) -> bool:

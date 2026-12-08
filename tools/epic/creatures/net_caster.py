@@ -157,5 +157,8 @@ SPEC = CreatureSpec(
     draw_frame=draw_net_caster,
 )
 
+import night_theme  # noqa: E402  (D4C: every foe is a piece of the night)
+night_theme.wrap_spec(SPEC, **night_theme.cfg_for("net_caster"))
+
 if __name__ == "__main__":
     export_creature(SPEC, preview_dir=CACHE_DIR / "creatures_preview")

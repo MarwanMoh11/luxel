@@ -10,9 +10,15 @@ var _near_unlit: bool = false
 func setup(spec: Dictionary) -> void:
 	super.setup(spec)
 	kind = "road_lamp"
-	lit = bool(props.get("lit", false))
+	lit = bool(props.get("lit", false)) or _return_lit()
 	if not lit and Lx.state != null and Lx.state.relit_islands.has(island_id) and region_id == "overworld":
 		lit = true
+	# Bell Isle starts dark and the player lights it (Marwan, 2026-12-04: "we start completely dark, and we just light
+	# up the island and we light up everything"): a lamp authored lit starts unlit there until Wick lights it (a
+	# bolt, the lantern passing by); the region's saved state keeps it lit. `keep_lit` opts a lamp out.
+	if lit and island_id == LxDemo.ISLAND and not _return_lit() and not bool(props.get("keep_lit", false)) \
+			and not (Lx.state != null and Lx.state.relit_islands.has(island_id)):
+		lit = false
 	_uses_prop_anim = lit
 	_ignite_t = 0.0
 	_near_unlit = false
@@ -83,13 +89,23 @@ func save_state() -> Dictionary:
 
 func load_state(d: Dictionary) -> void:
 	super.load_state(d)
-	lit = bool(d.get("lit", lit))
+	lit = bool(d.get("lit", lit)) or _return_lit()
 	_uses_prop_anim = lit
 	queue_redraw()
 
 
+## Light the road home when a story beat is complete or the destination has been visited.
+func _return_lit() -> bool:
+	var state: LxGameState = Lx.state
+	if state == null:
+		return false
+	var flag: String = str(props.get("lit_flag", ""))
+	var destination: String = str(props.get("lit_after_visit", ""))
+	return bool(state.story_flags.get(flag, false)) or state.visited_regions.has(destination)
+
+
 func _draw() -> void:
-	var shadow: Color = PAL["void"] as Color
+	var shadow: Color = Color(PAL["void"] as Color, 0.0 if LxGrounding.is_grounded(self) else 1.0) # painted footing (D5_GROUNDED)
 	draw_rect(Rect2(-6.0, 1.0, 12.0, 2.0), shadow)
 	draw_rect(Rect2(-4.0, 0.0, 8.0, 4.0), shadow)
 	var frame_ov: int = -1 if lit else 0

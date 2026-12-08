@@ -16,7 +16,7 @@ func _toy_setup() -> void:
 
 
 func is_unlocked() -> bool:
-	if Lx.state == null:
+	if Lx.state == null or LxDemo.active():
 		return false
 	return bool(Lx.state.story_flags.get("hub_door_1", false)) \
 		or bool(Lx.state.story_flags.get("great_lamp_1", false)) \
@@ -35,8 +35,9 @@ func interact(_actor: Node = null) -> bool:
 	_pulse_t = 0.45
 	if not is_unlocked():
 		_emit_sfx("door_locked")
-		if Lx.events != null and LxStrings.has_id("ISL1_Q3_HINT"):
-			Lx.events.narration_requested.emit("ISL1_Q3_HINT", "narration", 3.0)
+		var hint: String = "DEMO_HOUSE_SHUT" if LxDemo.active() else "ISL1_Q3_HINT"
+		if Lx.events != null and LxStrings.has_id(hint):
+			Lx.events.narration_requested.emit(hint, "narration", 3.0)
 		queue_redraw()
 		return true
 	_emit_sfx("waystone_warp")

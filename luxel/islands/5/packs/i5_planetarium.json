@@ -19,7 +19,7 @@
     "I5_PL_PROMPT_SEXTANT": "CLAIM STARLIGHT SEXTANT",
     "I5_PL_LORE_HUB": "RING THE BELL TO TURN THE DOME 90 DEGREES.",
     "I5_PL_LORE_SKY": "PLANT LANTERN ON ROTOR. RING FROM THE STAR.",
-    "I5_PL_CLEARED": "THE ZODIAC BOWS. HALF-LANTERN CLAIMED!"
+    "I5_PL_CLEARED": "THE ZODIAC BOWS. EMBER PIECE CLAIMED!"
   },
   "interactables": {
     "pl_sextant_altar": "res://luxel/islands/5/planet/pl_sextant_altar.gd"

@@ -112,7 +112,7 @@ func load_state(d: Dictionary) -> void:
 
 
 func _draw() -> void:
-	var shadow: Color = PAL["void"] as Color
+	var shadow: Color = Color(PAL["void"] as Color, 0.0 if LxGrounding.is_grounded(self) else 1.0) # painted footing (D5_GROUNDED)
 	draw_rect(Rect2(-12.0, 2.0, 24.0, 2.0), shadow)
 	draw_rect(Rect2(-10.0, 1.0, 20.0, 4.0), shadow)
 	draw_rect(Rect2(-7.0, 0.0, 14.0, 5.0), shadow)

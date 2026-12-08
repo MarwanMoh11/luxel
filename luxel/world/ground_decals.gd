@@ -6,7 +6,8 @@ extends Node2D
 
 const PAL: Dictionary = LxPalette.PAL
 const MAX_DECALS: int = 44
-const HALF_W: float = 188.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 188.0 + LxView.pad()
 const HALF_H: float = 118.0
 
 enum Kind { FOOTSTEP, RIPPLE, SCORCH, CRATER, PRISM_STAR, BLOSSOM, SKID, BLOCK_TRACK, WALL_SCUFF }
@@ -195,6 +196,7 @@ func _tick_player_steps(dt: float) -> void:
 
 
 func _on_enemy_killed(enemy: Object, kind: String, pos: Vector2, opened_kill: bool) -> void:
+	if LxBossDeathBeat.holds(enemy): return # D11 DEATHWAIT r3: a boss with a death beat: no crater, scorch or star (its own burst)
 	var boss_foe: bool = (enemy is LxEnemyBrain and (enemy as LxEnemyBrain).is_boss) or kind.contains("boss") or kind in ["bellkeeper", "lighthouse_hermit", "briar_matron", "heron_abbess", "astronomer", "kilnmother", "hollow_wick", "the_hush"]
 	if boss_foe:
 		add_decal(Kind.CRATER, pos, 22.0, 14.0)
@@ -223,6 +225,7 @@ func _on_boss_phase_changed(_boss_id: String, _phase: int) -> void:
 
 
 func _on_boss_defeated(_boss_id: String, _isl: int) -> void:
+	if LxBossDeathBeat.running(): return # D11 DEATHWAIT r3: no star or blossom under Wick for a boss with a death beat
 	if Lx.player is Node2D and is_instance_valid(Lx.player):
 		var wp: Vector2 = (Lx.player as Node2D).global_position
 		add_decal(Kind.PRISM_STAR, wp, 18.0, 12.0)

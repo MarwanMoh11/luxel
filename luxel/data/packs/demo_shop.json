@@ -1,0 +1,30 @@
+{
+  "pack_id": "demo_shop",
+  "owner": "D3-U1",
+  "comment": "Bell Isle demo shop: one screen, five cards (docs/fullgame/compete/work/D3_U1.md).",
+  "strings": {
+    "DSHOP_POWER": "POWER",
+    "DSHOP_POWER_CARD": "BOLTS +26% DAMAGE",
+    "DSHOP_POWER_STAT": "BOLT DAMAGE",
+    "DSHOP_RAPID": "RAPID",
+    "DSHOP_RAPID_CARD": "SHOOT 24% FASTER",
+    "DSHOP_RAPID_STAT": "SHOTS PER SECOND",
+    "DSHOP_HEART": "HEART",
+    "DSHOP_HEART_CARD": "+1 HEART",
+    "DSHOP_HEART_STAT": "HEARTS",
+    "DSHOP_DASH": "DASH",
+    "DSHOP_DASH_CARD": "DASH AGAIN SOONER",
+    "DSHOP_DASH_STAT": "DASH WAIT",
+    "DSHOP_THROW": "THROW",
+    "DSHOP_THROW_CARD": "THROW +30% DAMAGE",
+    "DSHOP_THROW_STAT": "THROWN LANTERN DAMAGE",
+    "DSHOP_OWNED": "OWNED",
+    "DSHOP_BOUGHT": "BOUGHT!",
+    "DSHOP_NEED_FMT": "NEED %d MORE SHARDS",
+    "DSHOP_BUY": "BUY",
+    "DSHOP_LEAVE": "LEAVE",
+    "DSHOP_ALL_OWNED": "EVERYTHING BOUGHT. THE LANTERN THANKS YOU.",
+    "DSHOP_SEC_FMT": "%sS",
+    "DSHOP_PCT_FMT": "%d%"
+  }
+}

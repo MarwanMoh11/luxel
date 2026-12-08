@@ -24,7 +24,7 @@
     "ISL7_LORE_QUEEN": "SHE KEPT ONE ROOM WHERE NOTHING AGED.",
     "ISL7_PL_CHORD": "THE MIRROR CHORD RINGS. BALCONY UNSEALED.",
     "ISL7_PL_SHORTCUT": "A PALACE SHORTCUT UNSEALS!",
-    "ISL7_PL_CLEARED": "QUEEN IN THE GLASS FALLS. HALF-LANTERN WON."
+    "ISL7_PL_CLEARED": "QUEEN IN THE GLASS FALLS. EMBER PIECE WON."
   },
   "interactables": {
     "palace_moon_pocket_altar": "res://luxel/islands/7/palace/moon_pocket_altar.gd",

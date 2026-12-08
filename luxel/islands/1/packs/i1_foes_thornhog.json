@@ -1,0 +1,22 @@
+{
+  "pack_id": "i1_foes_thornhog",
+  "owner": "Roster kind thornhog (the DASH enemy; docs/fullgame/level_qa/room_foes/BRIEF.md). Taught in 1:manor_gardens.",
+  "comment": "The Thornhog: owns a patch of ground (spawn prop `ground`), curls and rolls down a lane at Wick; dash across the roll at the last moment and it flips onto its back, open. Roster notes, spawn props and placement rules: docs/fullgame/level_qa/room_foes/ROSTER_thornhog.md.",
+  "enemies": {
+    "thornhog": {
+      "script": "res://luxel/enemies/thornhog/brain.gd",
+      "data": {
+        "max_hp": 3.5,
+        "body_radius": 7.5,
+        "routine_speed": 58.0,
+        "leash_radius": 150.0,
+        "notice_radius": 100.0,
+        "tell_time": 0.45,
+        "recover_time": 0.65,
+        "shard_drop": 2,
+        "attack_damage": 1.0,
+        "is_boss": false
+      }
+    }
+  }
+}

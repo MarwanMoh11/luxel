@@ -1,0 +1,211 @@
+{
+  "pace": 1.6,
+  "steps": [
+    {
+      "id": "lantern",
+      "when": "demo && !has_lantern",
+      "done": "has_lantern",
+      "act": "go",
+      "target": "lantern_pickup_1",
+      "intro": true
+    },
+    {
+      "id": "orchard",
+      "when": "demo && has_lantern",
+      "done": "flag:beacon_orchard",
+      "act": "go",
+      "target": "beacon_orchard",
+      "intro": true,
+      "lead": true
+    },
+    {
+      "id": "dash_chasm",
+      "when": "demo && flag:beacon_orchard && move:dash && wx>282 && wx<351 && wy<290",
+      "done": "flag:tut_dash_crossed || flag:beacon_observatory",
+      "act": "go",
+      "target": "beacon_observatory",
+      "from": [312, 250],
+      "intro": true
+    },
+    {
+      "id": "observatory",
+      "when": "demo && has_lantern",
+      "done": "flag:beacon_observatory",
+      "act": "go",
+      "target": "beacon_observatory",
+      "lead": true
+    },
+    {
+      "id": "river_road",
+      "when": "demo && wx<932 || demo && wy<318 || demo && wy>405",
+      "done": "flag:river_bridge_raised || flag:beacon_bridge",
+      "act": "go",
+      "target": [976, 360],
+      "for": "brazier_river_east",
+      "lead": true
+    },
+    {
+      "id": "bridge_fire",
+      "when": "demo && move:throw",
+      "done": "flag:river_bridge_raised || flag:beacon_bridge || it:door_river_bridge.opened",
+      "act": "throw",
+      "target": "brazier_river_east",
+      "from": [976, 360],
+      "latch": true,
+      "intro": true
+    },
+    {
+      "id": "bridge",
+      "when": "demo && flag:river_bridge_raised || demo && it:door_river_bridge.opened",
+      "done": "flag:beacon_bridge",
+      "act": "go",
+      "target": "beacon_bridge",
+      "lead": true
+    },
+    {
+      "id": "glasshouse_bell",
+      "when": "demo && flag:beacon_bridge && !flag:demo_arch_caved && wnear:bell_glass_dusk:90",
+      "done": "it:bell_glass_dusk.ring_count>0",
+      "act": "ring",
+      "target": "bell_glass_dusk",
+      "from": [680, 560],
+      "latch": true,
+      "intro": true
+    },
+    {
+      "id": "arch",
+      "when": "demo && flag:beacon_orchard && flag:beacon_observatory && flag:beacon_bridge",
+      "done": "flag:demo_arch_caved",
+      "act": "go",
+      "target": "code:demo_cavein",
+      "lead": true
+    },
+    {
+      "id": "town_return",
+      "when": "demo && flag:demo_arch_cleared && wx>576 && wx<704 && wy<330",
+      "done": "flag:demo_arch_cleared && wy>334",
+      "act": "go",
+      "target": [640, 360],
+      "latch": true,
+      "lead": true
+    },
+    {
+      "id": "arch_road",
+      "when": "demo && flag:demo_arch_caved && !flag:manor_cleared && wx<820 && wy<308",
+      "act": "go",
+      "target": [640, 360],
+      "lead": true
+    },
+    {
+      "id": "manor_river_road",
+      "when": "demo && flag:demo_arch_caved && !flag:manor_cleared && wx<958",
+      "act": "go",
+      "target": [976, 360],
+      "lead": true
+    },
+    {
+      "id": "manor",
+      "when": "demo && flag:demo_arch_caved && !flag:manor_cleared",
+      "act": "go",
+      "target": "exit:exit_to_manor_gardens",
+      "lead": true
+    },
+    {
+      "id": "town_via_manor",
+      "when": "demo && flag:manor_cleared && !flag:demo_saw_town && !flag:demo_arch_cleared",
+      "act": "go",
+      "target": "exit:exit_to_manor_gardens",
+      "lead": true
+    },
+    {
+      "id": "town_via_arch",
+      "when": "demo && flag:manor_cleared && !flag:demo_saw_town && flag:demo_arch_cleared",
+      "act": "go",
+      "target": "exit:exit_to_belfry",
+      "lead": true
+    },
+    {
+      "id": "lantern_full",
+      "when": "!demo && !has_lantern",
+      "act": "go",
+      "target": "lantern_pickup_1",
+      "pace": 0.6
+    },
+    {
+      "id": "orchard_full",
+      "when": "!demo && obj:ISL1_OBJ_BEACONS",
+      "done": "flag:beacon_orchard",
+      "act": "go",
+      "target": "beacon_orchard"
+    },
+    {
+      "id": "observatory_full",
+      "when": "!demo && obj:ISL1_OBJ_BEACONS",
+      "done": "flag:beacon_observatory",
+      "act": "go",
+      "target": "beacon_observatory"
+    },
+    {
+      "id": "bridge_fire_full",
+      "when": "!demo && obj:ISL1_OBJ_BEACONS",
+      "done": "flag:river_bridge_raised",
+      "act": "throw",
+      "target": "brazier_river_east"
+    },
+    {
+      "id": "bridge_full",
+      "when": "!demo && obj:ISL1_OBJ_BEACONS",
+      "done": "flag:beacon_bridge",
+      "act": "go",
+      "target": "beacon_bridge"
+    },
+    {
+      "id": "manor_full",
+      "when": "!demo && obj:ISL1_OBJ_MANOR",
+      "act": "go",
+      "target": "exit:exit_to_manor_gardens"
+    }
+  ],
+  "moments": [
+    {
+      "id": "orchard_light",
+      "do": "dance",
+      "when": "flag:beacon_orchard",
+      "edge": "live",
+      "target": "beacon_orchard",
+      "near": 85,
+      "col": "gold"
+    },
+    {
+      "id": "bridge_light",
+      "do": "dance",
+      "when": "flag:beacon_bridge",
+      "edge": "live",
+      "target": "beacon_bridge",
+      "near": 85,
+      "col": "gold"
+    },
+    {
+      "id": "moonlit_moth",
+      "do": "notice",
+      "when": "!flag:moth:moth_1_01",
+      "target": "moth_1_01",
+      "near": 90
+    },
+    {
+      "id": "glasshouse_chest",
+      "do": "notice",
+      "when": "!it:chest_glasshouse_shards.opened",
+      "target": "chest_glasshouse_shards",
+      "near": 80
+    },
+    {
+      "id": "plaza_lamp",
+      "do": "perch",
+      "when": "it:lamp_plaza_w.lit",
+      "target": "lamp_plaza_w",
+      "near": 38,
+      "hold": 2.5
+    }
+  ]
+}

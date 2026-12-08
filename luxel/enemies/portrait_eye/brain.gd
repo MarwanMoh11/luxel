@@ -93,8 +93,8 @@ func on_ring(tone: String, _dir: Vector2) -> void:
 	if state == State.DEAD:
 		return
 	var t: String = tone.strip_edges().to_lower()
-	if t == "dusk":
-		# Freezes eye shut 2.5s (preserves current wired signal state cleanly!)
+	if t == "dawn":
+		# D4C: the light bell stuns, the Darkness bell doesn't (Marwan, 2026-12-04): dazzled shut 2.5 s (wired signal state kept)
 		_release_token()
 		dusk_frozen_t = DUSK_FREEZE_TIME
 		eye_open = false
@@ -110,7 +110,7 @@ func on_ring(tone: String, _dir: Vector2) -> void:
 		state_timer = WAR_CRACK_TIME
 		_set_signal_powered(false)
 		_emit_sfx("portrait_glass_crack")
-	elif t == "dawn":
+	elif t == "dusk":
 		if dusk_frozen_t <= 0.0:
 			eye_open = true
 			light_seen_t = 1.2

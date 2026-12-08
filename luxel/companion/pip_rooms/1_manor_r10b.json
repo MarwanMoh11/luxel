@@ -1,0 +1,79 @@
+{
+  "steps": [
+    {
+      "id": "brake",
+      "when": "wy>176 && !it:belt_r10b_s.is_stopped",
+      "act": "shoot",
+      "target": "bell_r10b_dusk",
+      "intro": true
+    },
+    {
+      "id": "fight",
+      "when": "!clear && !flag:manor_cleared",
+      "act": "wait",
+      "target": "bell_r10b_dusk",
+      "from": [160, 240],
+      "cue": "it:belt_r10b_s.has_rider || it:belt_r10b_n.has_rider",
+      "pace": 3.5
+    },
+    {
+      "id": "cross",
+      "when": "wy>176",
+      "act": "go",
+      "target": [200, 140],
+      "pace": 0.8
+    },
+    {
+      "id": "brake_n",
+      "when": "wy>112 && !it:belt_r10b_n.is_stopped",
+      "act": "shoot",
+      "target": "bell_r10b_dusk",
+      "from": [120, 140]
+    },
+    {
+      "id": "ember",
+      "when": "!flag:ember_1_cellar",
+      "act": "go",
+      "target": "ember_1_cellar"
+    },
+    {
+      "id": "lift",
+      "act": "go",
+      "target": "exit:exit_r10b_north_lift",
+      "lead": true,
+      "pace": 1.5
+    }
+  ],
+  "moments": [
+    {
+      "id": "firebox",
+      "do": "fear",
+      "when": "wy>192 && !it:belt_r10b_s.is_stopped",
+      "target": [408, 176],
+      "near": 240,
+      "hold": 2.0
+    },
+    {
+      "id": "on_belt",
+      "do": "fear",
+      "when": "wy>160 && wy<192 && !it:belt_r10b_s.is_stopped || wy>80 && wy<112 && !it:belt_r10b_n.is_stopped",
+      "target": [408, 144],
+      "once": false,
+      "cooldown": 25,
+      "hold": 1.6
+    },
+    {
+      "id": "chest",
+      "do": "notice",
+      "when": "!flag:ember_1_cellar && wy<160",
+      "target": "ember_1_cellar",
+      "near": 150
+    },
+    {
+      "id": "burned",
+      "do": "cheer",
+      "when": "it:belt_r10b_s.burned>0 || it:belt_r10b_n.burned>0",
+      "edge": true
+    }
+  ]
+}

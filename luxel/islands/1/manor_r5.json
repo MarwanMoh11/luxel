@@ -33,10 +33,10 @@
       ]
     },
     {
-      "id": "exit_r5_east",
+      "id": "exit_r5_lift",
       "rect": [
-        464,
-        128,
+        0,
+        64,
         16,
         48
       ],
@@ -49,10 +49,27 @@
         "manor_miniboss_done",
         "manor_dumbwaiter"
       ],
-      "locked_door_id": "door_r5_lift"
+      "locked_door_id": "door_r5_lift",
+      "passage": "lift"
     }
   ],
   "interactables": [
+    {
+      "id": "dial_r5",
+      "kind": "ws_dial",
+      "pos": [
+        240,
+        160
+      ],
+      "props": {
+        "hooks": [
+          "hook_r5_nw",
+          "hook_r5_ne"
+        ],
+        "fixed_painted": true
+      },
+      "purpose": "The Valet's clock face (D4J, docs/fullgame/compete/work/D4J_VALET.md): hub r 0-28, inner ring 28-64, outer ring 64-104 with four wells; still until the Valet wakes it, still again after his fall."
+    },
     {
       "id": "anc_r5_west",
       "kind": "room_anchor",
@@ -68,53 +85,231 @@
       "id": "hook_r5_nw",
       "kind": "lantern_hook",
       "pos": [
-        144,
-        88
+        240,
+        206
       ],
       "props": {
         "light_radius": 84
-      }
+      },
+      "purpose": "Dial hook (D4J): rides the Valet's inner ring at r 46 (ws_dial moves it); a lantern hung here circles him, so the clock carries the light round behind him."
     },
     {
       "id": "hook_r5_ne",
       "kind": "lantern_hook",
       "pos": [
-        336,
-        88
+        240,
+        114
       ],
       "props": {
         "light_radius": 84
+      },
+      "purpose": "Dial hook (D4J): the inner ring's second hook, opposite the first."
+    },
+    {
+      "id": "lamp_r5_nw",
+      "kind": "ws_bench_lamp",
+      "pos": [
+        128,
+        69
+      ],
+      "props": {
+        "stand_dy": 14,
+        "draw_dy": -14
       }
     },
     {
-      "id": "bell_r5_dusk",
-      "kind": "bell",
+      "id": "lamp_r5_ne",
+      "kind": "ws_bench_lamp",
       "pos": [
-        240,
-        256
+        344,
+        54
       ],
       "props": {
-        "tone": "dusk",
-        "wave_radius": 260
+        "stand_dy": 12,
+        "draw_dy": -16
       }
+    },
+    {
+      "id": "lamp_r5_s",
+      "kind": "ws_bench_lamp",
+      "pos": [
+        168,
+        264
+      ],
+      "props": {
+        "stand_dy": -12,
+        "draw_dy": 8
+      }
+    },
+    {
+      "id": "lamp_r5_door_w",
+      "kind": "ws_bench_lamp",
+      "pos": [
+        40,
+        124
+      ],
+      "props": {
+        "in_arena": false,
+        "light_radius": 56
+      }
+    },
+    {
+      "id": "lamp_r5_door_e",
+      "kind": "ws_bench_lamp",
+      "pos": [
+        408,
+        110
+      ],
+      "props": {
+        "in_arena": false,
+        "light_radius": 56
+      }
+    },
+    {
+      "id": "solid_r5_bench_nw",
+      "kind": "solid",
+      "pos": [
+        128,
+        61
+      ],
+      "props": {
+        "size": [
+          44,
+          12
+        ]
+      }
+    },
+    {
+      "id": "solid_r5_bench_ne",
+      "kind": "solid",
+      "pos": [
+        344,
+        46
+      ],
+      "props": {
+        "size": [
+          56,
+          14
+        ]
+      }
+    },
+    {
+      "id": "solid_r5_bench_s",
+      "kind": "solid",
+      "pos": [
+        168,
+        281
+      ],
+      "props": {
+        "size": [
+          56,
+          14
+        ]
+      }
+    },
+    {
+      "id": "clock_r5_nw",
+      "kind": "ws_bench_clock",
+      "pos": [
+        112,
+        73
+      ],
+      "props": {
+        "top": [
+          0,
+          -14
+        ],
+        "land": [
+          0,
+          14
+        ]
+      },
+      "purpose": "The Valet's first spare clock, on the north-west bench by the kitchen passage: wound at 80% wind when Wick fights on the east side, it holds the west half; its landing (112,84) is 88 px from the kitchen arrival."
+    },
+    {
+      "id": "clock_r5_ne",
+      "kind": "ws_bench_clock",
+      "pos": [
+        326,
+        57
+      ],
+      "props": {
+        "top": [
+          0,
+          -14
+        ],
+        "land": [
+          0,
+          15
+        ]
+      },
+      "purpose": "The north-east bench clock, under the tool rack: wound when Wick is west or south, it hops onto the hook band's north edge and covers the east bay and the east hook (320,192) from range."
+    },
+    {
+      "id": "clock_r5_s",
+      "kind": "ws_bench_clock",
+      "pos": [
+        186,
+        272
+      ],
+      "props": {
+        "top": [
+          0,
+          0
+        ],
+        "land": [
+          0,
+          -10
+        ],
+        "z": 1
+      },
+      "purpose": "The south bench clock, in the south-west bay: wound when Wick fights north, it lands at (186,262), off the dial and throws up the room, so Wick can't stand in the north niche while the Valet works; the bay walls cover its flanks."
     },
     {
       "id": "altar_shutter_hood",
       "kind": "mn_hood_altar",
       "pos": [
         240,
-        104
+        36
       ],
       "props": {
         "requires_flag": "manor_miniboss_done"
       }
     },
     {
-      "id": "sw_r5_lift",
-      "kind": "switch_eye",
+      "id": "hold_r5_west",
+      "kind": "ws_exit_hold",
       "pos": [
-        392,
-        208
+        8,
+        152
+      ],
+      "props": {
+        "size": [
+          16,
+          48
+        ]
+      }
+    },
+    {
+      "id": "hold_r5_lift",
+      "kind": "ws_exit_hold",
+      "pos": [
+        8,
+        88
+      ],
+      "props": {
+        "size": [
+          16,
+          48
+        ]
+      }
+    },
+    {
+      "id": "sw_r5_lift",
+      "kind": "ws_lift_call",
+      "pos": [
+        36,
+        102
       ],
       "props": {
         "target_id": "door_r5_lift",
@@ -125,8 +320,8 @@
       "id": "door_r5_lift",
       "kind": "door",
       "pos": [
-        456,
-        152
+        8,
+        88
       ],
       "props": {
         "door_kind": "switch_door",
@@ -141,51 +336,17 @@
       }
     },
     {
-      "id": "lamp_r5_sw",
-      "kind": "road_lamp",
+      "id": "solid_r5_cage",
+      "kind": "solid",
       "pos": [
-        144,
-        248
+        56,
+        74
       ],
       "props": {
-        "zone": "mn_workshop",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_r5_se",
-      "kind": "road_lamp",
-      "pos": [
-        368,
-        240
-      ],
-      "props": {
-        "zone": "mn_workshop",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_r5_nw",
-      "kind": "road_lamp",
-      "pos": [
-        112,
-        72
-      ],
-      "props": {
-        "zone": "mn_workshop",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_r5_ne",
-      "kind": "road_lamp",
-      "pos": [
-        368,
-        72
-      ],
-      "props": {
-        "zone": "mn_workshop",
-        "lit": true
+        "size": [
+          28,
+          16
+        ]
       }
     }
   ],
@@ -194,141 +355,107 @@
       "id": "valet_r5",
       "kind": "clockwork_valet",
       "pos": [
-        264,
-        152
+        240,
+        160
       ],
-      "zone": "mn_workshop"
+      "zone": "mn_workshop",
+      "arena": [
+        80,
+        48,
+        320,
+        224
+      ],
+      "facing": 1.5708
     }
   ],
-  "decor": [
-    {
-      "kind": "circle",
-      "pos": [
-        240,
-        152
-      ],
-      "radius": 56,
-      "style": "clock"
-    },
-    {
-      "kind": "cracks",
-      "pos": [
-        168,
-        216
-      ],
-      "radius": 18,
-      "glow": false
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        240,
-        144
-      ],
-      "size": [
-        52,
-        80
-      ],
-      "tint": "warm",
-      "shear": 0.25
-    }
-  ],
+  "decor": [],
   "scenery": [
     {
-      "sheet": "theme_manor",
-      "prop": "tall_grandfather_clock",
+      "sheet": "manor_workshop",
+      "prop": "workbench",
       "pos": [
-        184,
-        40
+        128,
+        72
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true
     },
     {
-      "sheet": "theme_manor",
-      "prop": "tall_grandfather_clock",
-      "pos": [
-        296,
-        40
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.5
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "tea_trolley",
-      "pos": [
-        156,
-        272
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "mahogany_table",
-      "pos": [
-        240,
-        40
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        96,
-        96
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.1
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        384,
-        96
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.45
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
-      "pos": [
-        96,
-        208
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.2
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "bellmaker_pedestal",
+      "sheet": "manor_workshop",
+      "prop": "workbench_long",
       "pos": [
         344,
-        232
+        56
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_workshop",
+      "prop": "workbench_long",
+      "pos": [
+        168,
+        290
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
       "phase": 0.0
+    },
+    {
+      "sheet": "manor_workshop",
+      "prop": "key_board",
+      "pos": [
+        184,
+        44
+      ],
+      "layer": "over",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_workshop",
+      "prop": "tool_rack",
+      "pos": [
+        288,
+        44
+      ],
+      "layer": "over",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_workshop",
+      "prop": "lift_cage",
+      "pos": [
+        56,
+        83
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_workshop",
+      "prop": "winding_drum",
+      "pos": [
+        368,
+        222
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
     }
   ],
   "events": [
@@ -347,27 +474,19 @@
     }
   ],
   "design": {
-    "idea": "Mini-boss The Clockwork Valet deflects front bolts with silver trays; lure him into bowing politely toward thrown lantern hooks to expose his brass winding-key back and earn the Shutter Hood.",
+    "idea": "Mini-boss: the Clockwork Valet faces the light. With the lantern in Wick's hand his silver trays turn every hit; throw it past him and he turns to bow to it, his winding key glowing on his back: zip or dash through it to unwind him, then shoot. At half wind he snuffs the workshop's lamps and strides to hand a thrown lantern back; relight a lamp behind him and he turns his back to trim it. His staff: three spare tick clocks stand on the benches; at 80%, 50% and 28% wind he turns to the bench on Wick's side and winds one (back half turned, key out: an opening for a Wick who gets round him), and it hops down and keeps its distance, throwing its hands; one alive above half wind, two below.",
     "kind": "boss",
     "beat": "sho",
-    "teaches": "Thrown lantern placement turns disciplined foes around, Dusk freezes P2 spotlights, and Shutter Hood cloaks unarmed Wick in stealth.",
+    "teaches": "Luring with the thrown lantern (first taught here): a watcher faces the light, not Wick. Sets up the Shutter Hood: with the light away, you are not seen.",
     "decisions": 6,
     "expert_s": 85,
     "reward": "item_shutter_hood+manor_parlor_key",
     "why": "Centerpiece mini-boss guarding the Manor's dungeon power and Cycle #2 dumbwaiter shortcut back to Foyer.",
-    "exit": "exit_r5_east",
+    "exit": "exit_r5_lift",
     "solution": [
       {
-        "op": "shoot",
-        "from": [
-          160,
-          240
-        ],
-        "target": "bell_r5_dusk"
-      },
-      {
         "op": "clear",
-        "timeout": 90.0
+        "timeout": 150.0
       },
       {
         "op": "wait_until",
@@ -378,14 +497,25 @@
         "op": "recall"
       },
       {
-        "op": "interact",
-        "target": "altar_shutter_hood"
+        "op": "wait",
+        "secs": 2.6
+      },
+      {
+        "op": "goto",
+        "to": "reward_drop",
+        "tol": 4.0,
+        "timeout": 8.0
+      },
+      {
+        "op": "wait_until",
+        "flag": "item_shutter_hood",
+        "timeout": 4.0
       },
       {
         "op": "shoot",
         "from": [
-          336,
-          208
+          120,
+          100
         ],
         "target": "sw_r5_lift"
       },
@@ -399,20 +529,24 @@
       },
       {
         "op": "expect_exit",
-        "exit": "exit_r5_east"
+        "exit": "exit_r5_lift"
       }
-    ]
+    ],
+    "start": {
+      "hearts": 5
+    }
   },
   "id": "manor_r5",
   "island_id": 1,
   "tile_size": 16,
   "is_dungeon": true,
-  "theme": "manor",
+  "theme": "valet_workshop",
   "music": "isl1_manor",
   "ambience": [
     "night_breeze",
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [],
+  "is_2x2_room": true
 }

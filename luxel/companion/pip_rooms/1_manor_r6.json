@@ -1,0 +1,113 @@
+{
+  "pace": 1.0,
+  "steps": [
+    {
+      "id": "drape",
+      "when": "!it:door_r6_ki.opened && !it:ring_r6_ki.powered",
+      "act": "throw",
+      "target": "ring_r6_ki",
+      "intro": true
+    },
+    {
+      "id": "ki",
+      "when": "!it:door_r6_ki.opened",
+      "act": "shoot",
+      "from": [
+        144,
+        268
+      ],
+      "target": "bell_r6_ki"
+    },
+    {
+      "id": "sho",
+      "when": "!it:door_r6_sho.opened",
+      "act": "shoot",
+      "from": [
+        100,
+        200
+      ],
+      "target": "bell_r6_sho"
+    },
+    {
+      "id": "loft",
+      "when": "!it:door_r6_north.opened && wx<132",
+      "act": "go",
+      "target": [
+        164,
+        124
+      ],
+      "lead": true
+    },
+    {
+      "id": "stage",
+      "when": "!it:door_r6_north.opened",
+      "done": "it:fork_r6_loft._relay_delay>0",
+      "latch": true,
+      "act": "shoot",
+      "from": [
+        164,
+        128
+      ],
+      "target": "bell_r6_stage"
+    },
+    {
+      "id": "hum",
+      "when": "!it:door_r6_north.opened",
+      "act": "wait",
+      "from": [
+        200,
+        118
+      ],
+      "target": "ring_r6_cord",
+      "cue": "it:fork_r6_loft._relay_delay>0",
+      "pace": 2.5
+    },
+    {
+      "id": "fork",
+      "when": "!flag:clue_choir",
+      "act": "go",
+      "target": "clue_r6_choir",
+      "pace": 0.5
+    },
+    {
+      "id": "back",
+      "when": "!flag:item_shutter_hood",
+      "act": "go",
+      "target": "exit:exit_r6_south",
+      "lead": true,
+      "pace": 0.6
+    },
+    {
+      "id": "out",
+      "act": "go",
+      "target": "exit:exit_r6_north",
+      "pace": 1.5
+    }
+  ],
+  "moments": [
+    {
+      "id": "velvet",
+      "do": "look",
+      "when": "!it:door_r6_ki.opened && it:drape_r6_ki._billow_t>0",
+      "edge": true,
+      "target": "drape_r6_ki",
+      "near": 120
+    },
+    {
+      "id": "fork_hum",
+      "do": "perch",
+      "when": "it:fork_r6_sho._relay_delay>0",
+      "edge": true,
+      "target": "fork_r6_sho",
+      "near": 140,
+      "hold": 2.2
+    },
+    {
+      "id": "moth",
+      "do": "notice",
+      "when": "it:door_r6_north.opened && !it:moth_1_06.caught",
+      "target": "moth_1_06",
+      "near": 110
+    }
+  ]
+}

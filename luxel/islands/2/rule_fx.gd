@@ -141,7 +141,7 @@ func draw_hud_sweep(ci: CanvasItem, clock: float) -> void:
 		var bar_h: float = 3.0 if sweep_local else 5.0
 		var col: Color = (pal["ice"] if sweep_rising else pal["teal"]) as Color
 		var by: float = (180.0 - bar_h) if sweep_rising else 0.0
-		ci.draw_rect(Rect2(0.0, by, 320.0, bar_h), Color(col, fade * 0.60))
+		ci.draw_rect(LxView.hstrip(ci, by, bar_h), Color(col, fade * 0.60))
 		var ch_dir: Vector2 = Vector2.UP if sweep_rising else Vector2.DOWN
 		var ch_y: float = (by - 4.0) if sweep_rising else (by + bar_h + 3.0)
 		var ch_c := Color(pal["cream"] as Color, fade * 0.75)
@@ -159,13 +159,13 @@ func draw_hud_sweep(ci: CanvasItem, clock: float) -> void:
 	var c_cream: Color = Color(pal["cream"] as Color, fade * 0.88)
 
 	if sweep_rising:
-		ci.draw_rect(Rect2(0.0, roundf(y_crest + 6.0), 320.0, band_h), c_deep)
-		ci.draw_rect(Rect2(0.0, roundf(y_crest + 2.0), 320.0, 5.0), c_sky)
-		ci.draw_rect(Rect2(0.0, roundf(y_crest), 320.0, 2.0), c_ice)
+		ci.draw_rect(LxView.hstrip(ci, roundf(y_crest + 6.0), band_h), c_deep)
+		ci.draw_rect(LxView.hstrip(ci, roundf(y_crest + 2.0), 5.0), c_sky)
+		ci.draw_rect(LxView.hstrip(ci, roundf(y_crest), 2.0), c_ice)
 	else:
-		ci.draw_rect(Rect2(0.0, roundf(y_crest - band_h), 320.0, band_h), c_deep)
-		ci.draw_rect(Rect2(0.0, roundf(y_crest - 5.0), 320.0, 5.0), c_sky)
-		ci.draw_rect(Rect2(0.0, roundf(y_crest), 320.0, 2.0), c_ice)
+		ci.draw_rect(LxView.hstrip(ci, roundf(y_crest - band_h), band_h), c_deep)
+		ci.draw_rect(LxView.hstrip(ci, roundf(y_crest - 5.0), 5.0), c_sky)
+		ci.draw_rect(LxView.hstrip(ci, roundf(y_crest), 2.0), c_ice)
 
 	# Scalloped pixel foam pips along the moving tide line
 	var x: float = 4.0

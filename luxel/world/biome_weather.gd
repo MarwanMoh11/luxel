@@ -13,7 +13,8 @@ extends Node2D
 ## - Island 8 (The Long Night): Swirling eclipse ash reversing upward into golden dawn sparks!
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 176.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 176.0 + LxView.pad()
 const HALF_H: float = 104.0
 
 var _island_id: int = 1
@@ -27,6 +28,7 @@ var _amb_sfx_cd: float = 9.0
 var _amb_side: float = 1.0
 var _cached_lit_b: int = 0
 var _beacon_scan_cd: float = 0.0
+var _air: LxAmbientAir = null # N3: Bell Isle night air (mist, moths, dust, embers, gusts)
 
 
 func _ready() -> void:
@@ -48,13 +50,22 @@ func configure(island_id: int, is_dungeon: bool, cam_center: Vector2) -> void:
 	_amb_side = 1.0 if (_island_id % 2 == 0) else -1.0
 	_beacon_scan_cd = 0.0
 	_cached_lit_b = _lit_beacon_progress()
+	if _island_id == 1:
+		if _air == null:
+			_air = LxAmbientAir.new()
+			_air.name = "AmbientAir"
+			add_child(_air)
+		_air.configure(get_parent(), is_dungeon, cam_center)
+	elif _air != null:
+		_air.queue_free()
+		_air = null
 	if not is_dungeon:
 		match _island_id:
 			0: # Wick House Hub: gentle cozy hearth motes (no outdoor sunbeams indoors)
 				for i: int in range(10):
 					_drops.append({"ox": rng.randf_range(-HALF_W, HALF_W), "oy": rng.randf_range(-HALF_H, HALF_H), "spd": rng.randf_range(4.0, 9.0), "phase": rng.randf_range(0.0, TAU)})
-			1: # Gentle twilight bell-blossom petals -> warm golden dawn pollen when relit
-				for i: int in range(12):
+			1: # Gentle twilight bell-blossom petals -> warm golden dawn pollen when relit (N3: 12 -> 7, calmer night)
+				for i: int in range(7):
 					_drops.append({"ox": rng.randf_range(-HALF_W, HALF_W), "oy": rng.randf_range(-HALF_H, HALF_H), "spd": rng.randf_range(7.0, 14.0), "phase": rng.randf_range(0.0, TAU)})
 			2: # Sea spray + 3 distant gull silhouettes
 				for i: int in range(14):
@@ -103,6 +114,8 @@ func _lit_beacon_progress() -> int:
 
 func tick(dt: float, cam_center: Vector2) -> void:
 	_cam_center = cam_center
+	if _air != null and is_instance_valid(_air):
+		_air.tick(dt, cam_center)
 	if dt <= 0.0 or _is_dungeon:
 		return
 	_clock += dt
@@ -115,7 +128,7 @@ func tick(dt: float, cam_center: Vector2) -> void:
 	if _amb_sfx_cd <= 0.0:
 		_amb_sfx_cd = 13.0 + fmod(absf(_clock * 1.7 + float(_island_id) * 2.3), 5.0)
 		var modal_open: bool = Lx.ui != null and Lx.ui.has_method("is_modal_open") and bool(Lx.ui.call("is_modal_open"))
-		if not modal_open and Lx.audio != null:
+		if not modal_open and Lx.audio != null and _island_id != 1: # Bell Isle: LxAmbientSounds plays its own far sounds
 			Lx.audio.play_sfx(_ambient_breath_sfx(relit), _cam_center + Vector2(_amb_side * 96.0, -28.0), true)
 			_amb_side = -_amb_side
 	match _island_id:
@@ -178,7 +191,7 @@ func _draw() -> void:
 		1:
 			if relit or lit_b >= 3:
 				_draw_dawn_sunbeams(fred, 0.55 if not relit else 1.0)
-			var a1: float = 0.42 if fred else (0.72 if relit else 0.52 + float(lit_b) * 0.05)
+			var a1: float = 0.32 if fred else (0.72 if relit else 0.40 + float(lit_b) * 0.05)
 			for i: int in range(_drops.size()):
 				var d: Dictionary = _drops[i]
 				var p: Vector2 = (_cam_center + Vector2(float(d["ox"]), float(d["oy"]))).round()

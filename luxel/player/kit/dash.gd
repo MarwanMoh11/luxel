@@ -230,14 +230,16 @@ func _check_dash_hits(world_ctx: Node) -> void:
 		var epos: Vector2 = wick.get_entity_pos(enemy)
 		var erad: float = wick.get_entity_radius(enemy, 8.0)
 		var extra: float = 8.5 if wick.is_snatcher_entity(enemy) else 3.5
-		if Geometry2D.get_closest_point_to_segment(epos, wick.last_pos, wick.global_position).distance_to(epos) <= erad + extra:
+		var dt_hit: float = LxHurtShape.seg_t(enemy, epos, erad + extra, wick.last_pos, wick.global_position, extra) # through the drawn body
+		if dt_hit >= 0.0:
 			hit_ids.append(eid)
 			var hit: LxHit = LxHit.make(
 				LxHit.SOURCE_DASH, dmg, dash_dir, wick.global_position - dash_dir * 12.0,
 				wear, stag, false, wick, false
 			)
+			hit.set_meta(&"lx_contact", wick.last_pos.lerp(wick.global_position, dt_hit))
 			var res: int = wick.apply_hit_to_entity(enemy, hit)
-			wick.on_hit_landed(hit, res, epos, hs, sh)
+			wick.on_hit_landed(hit, res, hit.get_meta(&"lx_contact") as Vector2, hs, sh)
 			if res == 0:
 				# Shield blocked the dash -> crisp bounce-back
 				active = false
@@ -288,6 +290,7 @@ func on_perfect_dodge() -> bool:
 		_chain_cd = 0.0
 		counter_t = 1.45
 		wick.perfect_dodges += 1
+		if wick.juice != null: wick.juice.perfect_dodge()
 		wick.trigger_hitstop(0.045)
 		wick.trigger_shake(0.10)
 		if Lx.camera != null and is_instance_valid(Lx.camera) and Lx.camera.has_method("add_kick"):

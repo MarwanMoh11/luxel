@@ -88,6 +88,12 @@ var _sprite_sheet: LxSpriteSheet = null
 var _sprite_tint: Color = Color.WHITE
 var _sprite_scale: Vector2 = Vector2.ONE
 var _fallback_rng := RandomNumberGenerator.new()
+var anim_clock_raw: bool = false # a kind's draw wrapper supplies its own sprite clock (LxRosterAnim)
+var poise_t: float = 0.0; var dusk_guard_t: float = 0.0; var stag_chain: int = 0; var poised_blows: int = 0 # no stagger lock (poise.gd); dusk_guard_t = the bell stun guard (Dawn since D4C)
+var pz_state: int = -1; var pz_timer: float = 0.0 # state and timer at the end of the last tick (poise.gd)
+var fair_grace_t: float = 0.0 # arrival grace left (fairness.gd)
+var gc_prev: int = -1 # state at the end of the last tick, for LxGuardChip's dent pay-off (COMMIT -> RECOVER)
+var _anim_name: String = ""; var _anim_state: int = -1; var _anim_t0: float = 0.0; var _anim_timer_last: float = 0.0 # sprite clock (brain_draw.gd)
 
 
 func _ready() -> void:
@@ -135,8 +141,8 @@ func setup(spec: Dictionary, p_director: LxAttackDirector = null, p_world: Node 
 
 	state = State.ROUTINE; phase = 1; state_timer = 0.0; anim_t = 0.0
 	flash_t = 0.0; clank_t = 0.0; awaken_t = 0.0; alert_t = 0.0; lost_t = 0.0
-	cooldown = 0.0; rally_t = -1.0; knock = Vector2.ZERO
-	opened_kill = false; is_counter_attack = false
+	cooldown = 0.0; rally_t = -1.0; knock = Vector2.ZERO; poise_t = 0.0; dusk_guard_t = 0.0; stag_chain = 0; pz_state = -1
+	opened_kill = false; is_counter_attack = false; fair_grace_t = LxFairness.spawn_grace()
 	last_tell_duration = 0.0; last_recover_duration = 0.0
 
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -165,17 +171,32 @@ func _apply_data(d: LxEnemyData) -> void:
 func tick(dt: float) -> void:
 	if state == State.DEAD:
 		return
+	LxLitIslandFoes.watch(self, dt) # a lit island's outdoor foes are dimmed (lit_island_foes.gd)
+	if LxFairness.frozen(self): # a card is up: every foe holds still (fairness.gd), still drawn: redraw so the body a
+		queue_redraw()          # hit can land on stays the one on screen (LxHurtShape drops a record older than 6 frames)
+		return
+	var fair_prev: int = state
 	anim_t += dt
 	flash_t = maxf(0.0, flash_t - dt)
 	clank_t = maxf(0.0, clank_t - dt)
 	awaken_t = maxf(0.0, awaken_t - dt)
 	alert_t = maxf(0.0, alert_t - dt)
 	cooldown = maxf(0.0, cooldown - dt)
+	LxPoise.pre_tick(self, dt) # blows since the last tick: no stagger lock
 	if knock.length() > 1.0:
-		_move_step(knock * dt, is_flying())
-		knock = knock.move_toward(Vector2.ZERO, 600.0 * dt)
+		if LxHitVisible.lane_live(self):
+			knock = Vector2.ZERO # D4L: a foe in its tell or commit is never slid out of the lane it warned
+		else:
+			_move_step(knock * dt, is_flying())
+			knock = knock.move_toward(Vector2.ZERO, 600.0 * dt)
 	_step_brain(dt)
+	LxFairness.after_step(self, fair_prev, dt) # arrival grace; no attack start while held
+	if state == State.RECOVER and gc_prev == State.COMMIT and not (self is LxBossBase):
+		state_timer += LxGuardChip.take_dent_bonus(self) # blocked hits dented it: slower out of its own attack
+	gc_prev = state
+	LxPoise.post_tick(self)
 	_clamp_to_leash()
+	LxFairness.keep_off_shrines(self) # after the leash: a shrine's edge wins
 	queue_redraw()
 
 
@@ -190,7 +211,7 @@ func take_hit(hit: LxHit) -> int:
 	var rel: Vector2 = (h["origin"] as Vector2) - pos
 	hp -= float(h["damage"])
 	flash_t = 0.12
-	if rel.length() > 0.01:
+	if rel.length() > 0.01 and LxHitVisible.may_knock(self): # D4L: never mid-tell/commit/stagger, rate-limited
 		knock = -rel.normalized() * 110.0
 	if hp <= 0.001:
 		opened_kill = state == State.RECOVER or state == State.STAGGER or state == State.ROUTINE
@@ -241,11 +262,11 @@ func apply_separation_push(push: Vector2) -> void:
 
 
 func _claim_token(ignore_gap: bool = false) -> bool:
-	return true if director == null else director.claim_token(self, ignore_gap)
+	return not LxFairness.holds_attack(self) if director == null else director.claim_token(self, ignore_gap)
 
 
 func _can_claim_token(ignore_gap: bool = false) -> bool:
-	return true if director == null else director.can_claim_token(self, ignore_gap)
+	return not LxFairness.holds_attack(self) if director == null else director.can_claim_token(self, ignore_gap)
 
 
 func _release_token() -> void:
@@ -267,8 +288,10 @@ func _scaled_tell(base_tell: float, is_counter: bool = false, dmg: float = -1.0)
 
 
 func _is_on_screen() -> bool:
-	if Lx.camera != null and is_instance_valid(Lx.camera):
-		return Lx.camera.is_on_screen(pos)
+	if Lx.camera != null and is_instance_valid(Lx.camera) and not Lx.camera.is_on_screen(pos): return false
+	# Dungeons: the camera follows Wick now, so only foes in his room count (as under the old room lock).
+	if world_ctx != null and is_instance_valid(world_ctx) and world_ctx.get("is_dungeon") == true and world_ctx.has_method("get_current_room_rect"):
+		return (world_ctx.call("get_current_room_rect") as Rect2).grow(8.0).has_point(pos)
 	return true
 
 
@@ -444,6 +467,8 @@ func _read_hit(hit: Object) -> Dictionary:
 
 
 func _emit_enemy_hit(hit: Object, result: int) -> void:
+	LxGuardChip.on_result(self, hit, result) # a blocked or glanced blow still chips and dents (D4B_E3)
+	LxHitReact.react(self, hit, result) # the body's flash, squash, recoil and contact debris (visual only)
 	if Lx.events != null:
 		Lx.events.enemy_hit.emit(self, hit, result)
 
@@ -454,7 +479,8 @@ func _emit_attack_started() -> void:
 
 
 func _emit_player_hit(hit_dir: Vector2, dmg: float = -1.0) -> void:
-	var amt: float = attack_damage if dmg < 0.0 else dmg
+	if LxFairness.blocks_hit(self): return # arrival grace, or Wick on a rest shrine
+	var amt: float = LxLitIslandFoes.damage(self, attack_damage if dmg < 0.0 else dmg) # dimmed: half a heart
 	var d: Vector2 = hit_dir.normalized() if hit_dir.length_squared() > 0.001 else Vector2.from_angle(facing)
 	var decoy: Node = _find_closer_echo_decoy(_get_real_wick_pos())
 	if decoy != null and decoy.has_method("take_echo_hit"):
@@ -479,7 +505,7 @@ func _die(hit: Object) -> void:
 	if is_boss: LxDamageFx.spawn_boss_defeat_burst(self)
 	_emit_enemy_hit(hit, HitResult.KILLED)
 	_emit_sfx("boss_kill" if is_boss else "enemy_kill")
-	if Lx.state != null and shard_drop > 0: Lx.state.add_shards(shard_drop + (1 if opened_kill else 0))
+	LxDeathFx.on_die(self, shard_drop + (1 if opened_kill else 0) if (Lx.state != null and shard_drop > 0) else 0, hit) # D10: its own death, shards after the break
 	if Lx.events != null:
 		Lx.events.enemy_killed.emit(self, kind, pos, opened_kill)
 		if is_boss and boss_id != "": Lx.events.boss_defeated.emit(boss_id, island_id)
@@ -529,31 +555,19 @@ func _draw() -> void:
 
 	var off_r: Vector2 = off.round()
 	var fred: bool = LxHudFx.flash_reduced()
-	if state == State.TELL:
-		var prog: float = 1.0 - clampf(state_timer / maxf(last_tell_duration, 0.05), 0.0, 1.0)
-		var ring_r: float = lerpf(r + 10.0, r + 3.0, prog)
-		var locked_aim: bool = state_timer <= 0.16 * _assist_tell_scale()
-		var tc: Color = (PAL["cream"] if (locked_aim and (fred or int(anim_t * 12.0) % 2 == 0)) else (PAL["gold"] if is_counter_attack else PAL["coral"])) as Color
-		var tip: Vector2 = (off_r + Vector2.from_angle(facing) * (r + 5.0 + prog * 5.0)).round()
-		draw_arc(off_r, ring_r, facing - 0.95, facing + 0.95, 16, PAL["void"] as Color, 4.0)
-		draw_arc(off_r, ring_r, facing - 0.95, facing + 0.95, 16, tc, 2.0)
-		draw_line(off_r, tip, PAL["void"] as Color, 3.0)
-		draw_line(off_r, tip, PAL["cream"] as Color, 1.0)
-		if locked_aim: draw_rect(Rect2(tip - Vector2.ONE, Vector2(2.0, 2.0)), PAL["cream"] as Color)
-	elif state == State.COMMIT:
-		draw_arc(off_r, r + 14.0, facing - 1.1, facing + 1.1, 16, PAL["void"] as Color, 4.0)
-		draw_arc(off_r, r + 14.0, facing - 1.1, facing + 1.1, 16, PAL["gold"] as Color, 2.0)
+	LxBrainDraw.attack_marks(self, off_r, r, fred)
 
 	var drew_sprite: bool = false
-	var sq: float = clampf(flash_t / 0.12, 0.0, 1.0) * (0.5 if fred else 1.0)
-	var draw_sc: Vector2 = _sprite_scale * Vector2(1.0 + 0.18 * sq, 1.0 - 0.16 * sq)
+	var draw_sc: Vector2 = _sprite_scale # no squash on a hit (D4 W2: Marwan, "way too exaggerated")
 	if _sprite_sheet != null:
 		var anim_name: String = str(_STATE_ANIMS.get(state, ("phase%d" % phase) if (phase >= 2 and state == State.ROUTINE and _sprite_sheet.animations.has("phase%d" % phase)) else ("phase2" if (phase >= 2 and state == State.ROUTINE and _sprite_sheet.animations.has("phase2")) else "routine")))
+		if state == State.COMMIT and has_meta(&"commit_anims"): anim_name = str((get_meta(&"commit_anims") as Dictionary).get(str(get(&"active_attack_id")), anim_name)) # an attack's own commit pose
+		if has_meta(&"anim_override"): anim_name = str(get_meta(&"anim_override")) # a kind's own reaction pose (the Chandelier's hurt)
 		var mod: Color = (_sprite_tint.lerp(PAL["gold"] as Color, 0.45) if fred else (PAL["cream"] as Color)) if flash_t > 0.0 else _sprite_tint
-		drew_sprite = _sprite_sheet.draw_actor(self, off, anim_name, Vector2.from_angle(facing), anim_t, mod, draw_sc)
+		drew_sprite = _sprite_sheet.draw_actor(self, off, anim_name, Vector2.from_angle(facing), LxBrainDraw.anim_time(self, anim_name), mod, draw_sc)
 	if not drew_sprite:
 		var fill: Color = ((PAL["apricot"] if fred else PAL["cream"]) as Color) if flash_t > 0.0 else ((PAL["stone"] as Color) if state == State.STAGGER else ((PAL["dusk"] as Color) if state == State.RECOVER else _body_color()))
-		var sz := Vector2(r * 2.0 * (1.0 + 0.16 * sq), r * 2.0 * (1.0 - 0.14 * sq))
+		var sz := Vector2(r * 2.0, r * 2.0)
 		var box := Rect2(off - sz * 0.5, sz)
 		draw_rect(box, fill, true); draw_rect(box, PAL["night"] as Color, false, 1.0)
 		draw_circle(off + Vector2.from_angle(facing) * (r * 0.55), 1.5, PAL["gold"] as Color)
@@ -561,33 +575,7 @@ func _draw() -> void:
 	if _has_active_shield():
 		LxDamageFx.draw_shield_arc(self, off, _shield_color())
 
-	if alert_t > 0.0:
-		var top: Vector2 = off + Vector2(0.0, -r - 9.0)
-		draw_rect(Rect2(top + Vector2(-1.5, -5.0), Vector2(3.0, 5.0)), PAL["night"] as Color, true)
-		draw_rect(Rect2(top + Vector2(-1.0, -4.5), Vector2(2.0, 3.5)), PAL["gold"] as Color, true)
-		draw_rect(Rect2(top + Vector2(-1.0, 1.0), Vector2(2.0, 2.0)), PAL["gold"] as Color, true)
-	elif state in [State.NOTICE, State.POSITION, State.WAIT_TOKEN, State.TELL] and _is_visually_lured():
-		var lt: Vector2 = (off + Vector2(0.0, -r - 9.0 + sin(anim_t * 6.5) * 1.2)).round()
-		draw_rect(Rect2(lt + Vector2(-2.0, 0.0), Vector2(5.0, 1.0)), PAL["gold"] as Color)
-		draw_rect(Rect2(lt + Vector2(0.0, -2.0), Vector2(1.0, 5.0)), PAL["gold"] as Color)
-		draw_rect(Rect2(lt + Vector2(-1.0, -1.0), Vector2(3.0, 3.0)), PAL["apricot"] as Color)
-		draw_rect(Rect2(lt, Vector2.ONE), PAL["cream"] as Color)
-
-	if state == State.RECOVER or state == State.STAGGER:
-		var scol: Color = (PAL["cream"] if (fred or int(anim_t * 10.0) % 2 == 0) else PAL["gold"]) if state == State.STAGGER else (PAL["gold"] as Color)
-		var orb_s: float = (3.0 if fred else 7.5) if state == State.STAGGER else (2.4 if fred else 5.0)
-		for i: int in range(3):
-			var ang: float = anim_t * orb_s + float(i) * (TAU / 3.0)
-			var sp: Vector2 = (off_r + Vector2(cos(ang) * (r + 2.0), -r - 4.0 + sin(ang) * 2.0)).round()
-			draw_rect(Rect2(sp - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), PAL["void"] as Color)
-			draw_rect(Rect2(sp - Vector2.ONE, Vector2(2.0, 2.0)), scol)
-
-	if not is_boss and hp < max_hp - 0.01:
-		var w: float = maxf(12.0, r * 2.4)
-		var bp: Vector2 = off + Vector2(-w * 0.5, -r - 6.0)
-		draw_rect(Rect2(bp, Vector2(w, 2.0)), PAL["night"] as Color, true)
-		draw_rect(Rect2(bp, Vector2(w * clampf(hp / maxf(max_hp, 0.01), 0.0, 1.0), 2.0)), PAL["coral"] as Color, true)
-
+	LxBrainDraw.overhead(self, off, off_r, r, fred)
 	_draw_extra(off)
 
 

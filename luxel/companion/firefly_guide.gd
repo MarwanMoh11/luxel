@@ -1,13 +1,13 @@
 class_name LxFireflyGuide
 extends RefCounted
-## Wayfinding & room-objective intelligence for Pip the Firefly Companion.
+## Wall-aware room-objective lookup used for Pip's rare, quiet glance when Wick has
+## been stuck a long while (>90 s with no progress).
 ## Priority order:
-##   1. Unsolved puzzle/room objectives in the current room (shrines, perches, braziers,
-##      beacons, great lamps, switches, plates, sensors, light plants, chests, blooms, relays).
-##   2. Next progression doorway/exit toward the island's next unlit dungeon/beacon/region.
+##   1. Unsolved room objectives (great lamps, ready beacons, braziers, switches, plates, sensors, chests).
+##   2. Next progression doorway/exit toward an unvisited room or dungeon.
 ##   3. Nearby hidden secrets (uncaught moths, cracked walls, unrevealed phantom paths).
 ## Wall-aware: prefers direct line-of-sight targets and routes around corners via bounded
-## walkable-tile BFS so Pip never points through solid walls or locked doors.
+## walkable-tile BFS so Pip never glances through solid walls or locked doors.
 
 const OVERWORLD_OBJ_MAX: float = 340.0
 const SECRET_BASE_RADIUS: float = 148.0
@@ -23,65 +23,16 @@ static func find_guide_target(wick: LxWick, world_ctx: Node, sense_mult: float =
 	var is_dng: bool = _is_dungeon(world_ctx)
 	var obj_cap: float = 9999.0 if is_dng else ((OVERWORLD_OBJ_MAX * 1.45 if on_demand else OVERWORLD_OBJ_MAX) * sense_mult)
 
-	# 1) Unsolved puzzle & companion objectives in the current room
 	var best_obj: Dictionary = _find_room_objective(wick, world_ctx, wp, room_rect, is_dng, obj_cap)
 	if not best_obj.is_empty():
 		return best_obj
 
-	# 2) Next progression doorway / exit
 	var best_exit: Dictionary = _find_progression_exit(world_ctx, wp, room_rect, is_dng)
 	if not best_exit.is_empty():
 		return best_exit
 
-	# 3) Nearby hidden secrets / moths
 	var sec_cap: float = (SECRET_BASE_RADIUS * (1.55 if on_demand else 1.0)) * sense_mult
 	return _find_secret_target(wick, world_ctx, wp, room_rect, is_dng, sec_cap)
-
-
-static func find_passive_sense(wick: LxWick, world_ctx: Node, sense_mult: float = 1.0) -> Dictionary:
-	if wick == null or not is_instance_valid(wick):
-		return {}
-	var wp: Vector2 = wick.global_position
-	var room_rect: Rect2 = _current_room_rect(world_ctx)
-	var is_dng: bool = _is_dungeon(world_ctx)
-	var max_d: float = 118.0 * sense_mult
-	var best_p: Vector2 = Vector2.INF
-	var best_d: float = max_d
-	var is_secret: bool = false
-	if LxFireflyWorldContent.active_instance != null and is_instance_valid(LxFireflyWorldContent.active_instance):
-		var wt: Vector2 = LxFireflyWorldContent.active_instance.find_nearest_sense_target(wp, max_d)
-		if wt.is_finite() and _in_room(wt, room_rect, is_dng) and _has_clear_view(world_ctx, wp, wt, null, 0.0):
-			best_p = wt
-			best_d = wp.distance_to(wt)
-	var cap: float = minf(best_d, 108.0 * sense_mult)
-	for it_v: Variant in wick.world_get_interactables(world_ctx):
-		if not _is_interactable_valid_target(it_v, world_ctx):
-			continue
-		var item: Object = it_v as Object
-		var ip: Vector2 = wick.get_entity_pos(item)
-		if not _in_room(ip, room_rect, is_dng):
-			continue
-		var k: String = str(item.get("kind")).to_lower()
-		var ok: bool = false
-		var sec_flag: bool = false
-		if k == "chest" and not _bool_prop(item, "opened"):
-			ok = true; sec_flag = true
-		elif k == "moth" and not _bool_prop(item, "caught"):
-			ok = true; sec_flag = true
-		elif k == "cracked_wall" and not _bool_prop(item, "broken"):
-			ok = true; sec_flag = true
-		elif k == "beacon" and not _bool_prop(item, "lit") and _bool_prop(item, "ignitable"):
-			ok = true
-		elif k == "great_lamp" and not _bool_prop(item, "lit") and _is_great_lamp_ready(item):
-			ok = true
-		if ok:
-			var d: float = wp.distance_to(ip)
-			var pull_in: float = 10.0 if k == "cracked_wall" else 0.0
-			if d < cap and _has_clear_view(world_ctx, wp, ip, item, pull_in):
-				cap = d; best_p = ip; is_secret = sec_flag
-	if best_p.is_finite():
-		return {"pos": best_p, "is_secret": is_secret}
-	return {}
 
 
 static func has_nearby_enemies(wick: LxWick, world_ctx: Node, radius: float = 112.0) -> bool:
@@ -106,17 +57,6 @@ static func _find_room_objective(
 	wick: LxWick, world_ctx: Node, wp: Vector2, room_rect: Rect2, is_dng: bool, max_d: float
 ) -> Dictionary:
 	var cands: Array[Dictionary] = []
-
-	# Check companion world content (shrines, dungeon perches, active relays, blooms)
-	if LxFireflyWorldContent.active_instance != null and is_instance_valid(LxFireflyWorldContent.active_instance):
-		var fwc: LxFireflyWorldContent = LxFireflyWorldContent.active_instance
-		var ft: Vector2 = fwc.find_nearest_sense_target(wp, max_d)
-		if ft.is_finite() and _in_room(ft, room_rect, is_dng):
-			var fd: float = wp.distance_to(ft)
-			if fd >= 16.0:
-				cands.append({"pos": ft, "kind": "pip_feature", "score": fd + 40.0, "item": null, "pull_in": 0.0})
-
-	# Check world interactables (prioritise core room puzzles & ready beacons over side blooms)
 	for it_v: Variant in wick.world_get_interactables(world_ctx):
 		if not _is_interactable_valid_target(it_v, world_ctx):
 			continue

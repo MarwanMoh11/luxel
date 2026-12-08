@@ -1,0 +1,9 @@
+{
+	"_comment": "D9 INTEGRATE (2026-12-07, docs/fullgame/compete/work/D9_INTEGRATE.md). The D7 steady rim (luxel/world/foe_steady_rim.gd) for foes whose sheet carries its own read (the D9 art pass moved their baked blue rim inward). While FOEREAD shows their bodies, their always-on rim is drawn in these muted tones at `strength` x the D8-dimmed rim (a rim always, never a bright blue selection outline). The rose wind-up edge and the cream lock are unchanged. Palette names: luxel/ui/palette.gd. `boost` raises one kind's strength (the owl's thin stilt legs vanished at night: D9 INTEGRATE lineup). A kind opts in by listing it here, or a foe with meta lx_sheet_read = true. A/B: -- sheetrim=0 (D8's blue rim on every foe).",
+	"sheet_read": {
+		"kinds": ["warden", "footman", "owl", "lectern_eagle", "snatcher", "chandelet", "thornhog", "firedog", "lamp_butler", "lamp_butler_hall", "tick_clock", "clockwork_valet", "wax_waltzer", "chandelier"],
+		"outdoor": {"lit": "plum", "shadow": "dusk", "strength": 0.6},
+		"indoor": {"lit": "deep", "shadow": "night", "strength": 0.8},
+		"boost": {"owl": 1.6}
+	}
+}

@@ -60,15 +60,14 @@ func on_ring(tone: String, _dir: Vector2) -> void:
 		if state == State.ROUTINE or state == State.RETURN:
 			_enter_notice()
 		_emit_sfx("warden_shield_break")
-	elif t == "dusk":
-		# Dusk clamps wooden lid tightly shut for 2.0s!
+	elif t == "dawn":
+		# D4C: the light bell clamps its lid shut for 2.0 s (the Darkness bell no longer does); its glint shows too
+		glint_t = 0.0
 		_release_token()
 		dusk_clamped_t = DUSK_CLAMP_TIME
 		state = State.STAGGER
 		state_timer = DUSK_CLAMP_TIME
 		_emit_sfx("clockwork_chime")
-	elif t == "dawn":
-		glint_t = 0.0
 
 
 func take_hit(hit: LxHit) -> int:

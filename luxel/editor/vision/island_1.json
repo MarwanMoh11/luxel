@@ -67,30 +67,30 @@
       ]
     },
     "manor_gardens": {
-      "promise": "Weave through aristocratic hedges past lamp carrying butlers, try the four bell stealth relay, and return at midnight for hidden paths.",
-      "aha": "Midnight draws garden guards indoors and exposes the locked estate shed.",
+      "promise": "The Manor's night butlers keep rounds you can read, answer bells, search and go back. Ring the four garden bells with nobody catching you and the Coral Hem door opens; get caught and the bells go dark, the lock clangs and the staff show you out.",
+      "aha": "The porter never leaves the court gate's light, but a bell brings him out to the gate, and from there the walk bell's long song reaches him: ring it from the far end of the walk and he walks all the way down to it, leaving the court dark.",
       "checks": [
-        "Could you read each butler's light cone and plan a clean route past it?",
-        "Did the four bell stealth relay reward quiet movement without frustration?",
-        "Did returning at midnight noticeably shift the guards and open the shed?"
+        "Could you read each butler's round and lamp, and see the \"?\" fill before he was sure?",
+        "Did being caught read at once (whistle, the bell board draining, the lock, shown out) and did the goal read without words?",
+        "Did using a bell to move the porter, then the walk bell to pull him away, feel like the answer (not a guess)?"
       ]
     },
     "belfry_forecourt": {
-      "promise": "Stand before the Twin Clapper Seal at the base of the great tower and see which two crests still need lighting.",
-      "aha": "Both the catacombs and the manor can be cleared in either order to break the tower seal.",
+      "promise": "Stand at the foot of the Grand Belfry: its great door holds a niche for the Undercroft's Spade and one for the Manor's Clapper, and each niche's two vow lamps burn only once its dungeon is done.",
+      "aha": "Coming back from a dungeon, its lamps catch from the road up to the door and its piece settles home; ringing the forecourt bell sends a light down the road still to take.",
       "checks": [
-        "Did the Twin Clapper Seal make both required dungeons clear at a glance?",
-        "Did the side paths to town and the estate gardens feel well connected?",
-        "After relighting the Great Lamp, did the rumor point clearly toward a secret?"
+        "Could you tell which dungeon was done and which road was left without reading anything?",
+        "Did the roads to Chime Town and the Manor gardens read as one road with their neighbours?",
+        "In the demo, did the shut door and the barred stair read as the Belfry's gate, not an invisible wall?"
       ]
     },
     "cliff_foundry": {
-      "promise": "Explore a coastal bronze foundry, shatter its sealed shutter with War, and light three cooled moulds at once for Grandma's hearth.",
-      "aha": "One well placed Dawn wave can light all three bronze moulds together.",
+      "promise": "The Bellmaker's sunken foundry: bells hang on carts that run on floor rails, so you move a bell to aim its song. Open the fire shutter with the alarm bell, then wake Grandma's furnace with one Dawn ring that reaches all three moulds.",
+      "aha": "The cope blocking the casting pit is clay, and War breaks clay: roll the alarm bell through the door it opened and ring it at the cope, then roll the Dawn bell into the pit.",
       "checks": [
-        "Was it clear that a War wave was needed to crack the foundry shutter?",
-        "Did lighting all three moulds in one sweep feel satisfying?",
-        "Did the branches to the speed trial and sealed grotto invite curiosity?"
+        "Did ringing the alarm bell where it stood, and seeing its song stop at the wall, make you roll it closer?",
+        "Was it clear why two moulds flared and died down, and that the clay cope was in the way?",
+        "Did taking the alarm bell into the hall to break the cope feel like your own idea?"
       ]
     },
     "cave_echo_well": {
@@ -247,111 +247,111 @@
       ]
     },
     "manor_r1": {
-      "promise": "Step into a grand foyer where three lying portraits peer down from a locked upper balcony while wings branch left and right.",
-      "aha": "The three portraits watching from above set up the Manor mystery you can explore from either side.",
+      "promise": "The Manor's hub: a candle burns by every way that is open, and every shut way shows what it waits for (a keyhole, a door with no handle on this side, an empty dumbwaiter shaft, two lock plates). The three suspects hang on the gallery front over the hall, an empty evidence plaque under each.",
+      "aha": "Coming back changes the hall: each clue fills its suspect's plaque, each shortcut you open from the far side lights its candle, and with all three clues the portraits look up the stair to the balcony doors, which open as you walk up with both keys.",
       "checks": [
-        "Did the three watching portraits immediately make you curious about the culprit?",
-        "Were the open dining and kitchen paths inviting to pick in either order?",
-        "Did the locked upper doors tease future loops back to this foyer?"
+        "From the hall, could you tell which ways were open and which were shut, without trying them?",
+        "Did each shut way hint at what opens it (a key, the far side, the dumbwaiter, two keys)?",
+        "Coming back with a clue, did you notice its suspect's plaque fill?"
       ]
     },
     "manor_r2": {
-      "promise": "Learn Manor stealth in a dining hall by freezing patrolling butlers with Dusk and hanging your lantern behind a screen to open a Shadow Gate.",
-      "aha": "Shadow Gates only open when no light reaches them, so leaving your lantern behind cover unlocks the way.",
+      "promise": "Learn the Manor's stealth in its banquet hall: the butlers carry the only light, and their lamps both see you and hold moon gates shut.",
+      "aha": "Throw the lantern at the Dusk gong: one throw freezes the doorman and takes your own light off the pantry door.",
       "checks": [
-        "Did freezing the butlers with the center Dusk bell feel safe and readable?",
-        "Was hanging your lantern behind the dining screen an intuitive way to open the gate?",
-        "Did the disguised banquet pew add a sharp surprise without feeling cheap?"
+        "Did the baize door make it clear that your own lantern holds a moon gate shut?",
+        "Did freezing the server with the Dusk gong and slipping through the arch feel readable and fair?",
+        "Did throwing the lantern at the gong feel like your own idea?"
       ]
     },
     "manor_r3": {
-      "promise": "Freeze a watching portrait eye with Dusk, hide your lantern behind a pantry pillar to open the safe, grab your first clue and key, and drop home.",
-      "aha": "Freezing a portrait eye with Dusk shuts off its gaze long enough to slip into the dark safe.",
+      "promise": "The Bellmaker's portrait hides the pantry safe and stares down the pantry, glaring at any light it sees. Only its glare reaches the Dusk bell hung high at the far end, and a rung Dusk shuts its eye. Crack the safe's wheel while it sleeps, then take the coal chute home.",
+      "aha": "Hang your lantern on the lamp hook under the bell: the portrait keeps glaring at it through the bell and lulls itself to sleep, over and over, while you turn the wheel and duck behind it.",
       "checks": [
-        "Was it clear that the portrait eye was guarding the pantry Shadow Gate?",
-        "Did grabbing the first clue make the Manor whodunit start clicking?",
-        "Did taking the chute straight back to the foyer feel brisk and clever?"
+        "Could you tell where the portrait looks, and that it never looks anywhere else?",
+        "When you stood under the bell and its glare rang it, did you see that the eye had put itself to sleep?",
+        "Did the lantern on the hook feel like your own idea, and the chute down to the foyer like a reward?"
       ]
     },
     "manor_r4": {
-      "promise": "Unmask a kitchen mimic with War, douse the roaring hearth holding a Shadow Gate shut, and slip dark toward the workshop.",
-      "aha": "Even a lit room hearth blocks a Shadow Gate, so you must douse the fire first.",
+      "promise": "The kitchen range's light holds the Valet's Workshop door shut, and the warming benches before it stop the Dusk bell's song. One bench is the hearth guardian, a Pew Mimic only the War fire bell wakes, and while the range burns it can't be beaten, only drawn away.",
+      "aha": "Ring War so the guardian leaves its seat to come for you, then ring Dusk while its place among the benches is empty: the song goes through the gap and the range goes out.",
       "checks": [
-        "Did you realize the roaring hearth itself was keeping the Shadow Gate closed?",
-        "Was fighting the kitchen brawl while using both War and Dusk bells fun?",
-        "Did unlocking the garden tunnel give a nice sense of estate layout?"
+        "When the Dusk ring put out the copper but the range burned on, could you see the song break on the benches?",
+        "When the beaten guardian ran back to its seat, did you see that the fight wasn't the way through, and that its empty seat was?",
+        "Did War (which made the fight harder) feel like the right bell to ring once you saw the guardian was the gap?"
       ]
     },
     "manor_r5": {
-      "promise": "Duel the Clockwork Valet whose silver trays block frontal shots, luring him to bow toward thrown lantern hooks to strike his winding key.",
-      "aha": "Throwing your lantern behind the polite valet makes him turn to bow, exposing his brass winding key.",
+      "promise": "The Clockwork Valet faces the light. While the lantern is in your hand his silver trays turn every hit; throw it past him and he turns to bow to it, his winding key glowing on his back. At half wind he snuffs the workshop's lamps.",
+      "aha": "In the dark, you don't have to give him your lantern: relight a bench lamp on his far side and he turns his back to trim it, and the key is yours to shoot.",
       "checks": [
-        "Did luring the valet to bow toward your thrown lantern make you smile?",
-        "Was freezing his sweeping spotlights with Dusk helpful in the second phase?",
-        "Did earning the Shutter Hood make you eager to test walking in the dark?"
+        "When your bolts clanged off his trays, did throwing the lantern past him and zipping through his back feel like your idea?",
+        "After the lamps went out, could you tell that a relit lamp would turn him around like the lantern did?",
+        "Did the Shutter Hood on its mannequin, dark until he fell, feel earned, and did its idea (put the light away and you're not seen) already make sense?"
       ]
     },
     "manor_r6": {
-      "promise": "Pull a brass ring to rip open a velvet stage drape, rescue a hidden moth, ring the revealed Dawn bell, and slip dark to inspect Clue Two.",
-      "aha": "Tugging the pull ring clears a velvet curtain so your bell wave and path can pass.",
+      "promise": "Velvet drapes swallow bell song and a tuning fork answers it after a hum: open a drape for the song, let the fork carry it round a pier, then beat the choir loft, where one cord draws one drape as it lifts the other.",
+      "aha": "The fork's hum is a window: ring the bell while the west arch is open, and while the fork is still humming pull the cord, so its answer goes out through the east arch to the exit door.",
       "checks": [
-        "Did ripping open the velvet drape with your lantern pull feel tactile?",
-        "Did sneaking past the butlers in Shutter Hood darkness feel genuinely stealthy?",
-        "Was finding both the hidden moth and the second clue well paced?"
+        "Could you tell from the billowing velvet alone that a drawn drape stops the song?",
+        "In the choir loft, did you see that the one cord swaps the two drapes, and notice the fork's countdown ring before you thought of pulling during it?",
+        "Did finding the snapped fork and the moth behind the choir door feel like the payoff?"
       ]
     },
     "manor_r7": {
-      "promise": "Cross the Hall of Shifting Eyes where four painted watchers slide heavy bookcases whenever they spot light, turning them into moving keys.",
-      "aha": "Pin your lantern on hooks to hold select walls open while sneaking past other eyes in darkness.",
+      "promise": "Painted eyes roll their bookcases whenever they see light, and your lantern is the only light: learn it on the butler, use it on the choir, then beat the lying steward.",
+      "aha": "The butler's second bookcase rolls across the steward's line of sight: hang the lantern on the far side of the chandelier, in that bookcase's shadow, and the steward goes blind.",
       "checks": [
-        "Could you tell which painted eye controlled each sliding bookcase?",
-        "Did balancing pinned light, darkness, and Dusk freezes feel like a peak puzzle?",
-        "Did opening the stair back to the foyer feel like a huge payoff?"
+        "Could you tell which painted eye moved which bookcase, and that the coral steward was holding the exit shut?",
+        "When the lantern hung on the west hook, did you notice the new blind wedge in the steward's gaze before trying the east hook?",
+        "Did walking out in the dark, then finding the stair down to the foyer, feel like the payoff?"
       ]
     },
     "manor_r8": {
-      "promise": "Push an iron fire screen between a roaring fireplace and a Shadow Gate to cast real shadow, uncover the smoking gun clue, and claim the balcony key.",
-      "aha": "A pushed iron screen casts a real shadow that lets a Shadow Gate open beside a blazing fire.",
+      "promise": "The great hearth's firelight fills the study and holds every moon gate shut; the iron fire screen casts the only shadow. Open the east door with its shadow, then take it all the way home to the fire.",
+      "aha": "Put the fire screen back where it stood, on the clean patch of hearthstone in front of the fire: the whole study falls dark and the steward's closet beside the fire opens.",
       "checks": [
-        "Did blocking the fireplace glow with the iron screen feel logical and clever?",
-        "Did the final clue clearly expose which suspect was lying?",
-        "Were the butler, toll moth, and portrait eye balanced around the puzzle?"
+        "Could you see the screen's shadow fall on the east door, and tell that the firelight was what held it shut?",
+        "When the closet door sat in the fire's full glare, did the clean patch on the hearthstone tell you where the screen belonged?",
+        "Did pushing the screen through the door it was holding open, then watching the study go dark, feel like the payoff?"
       ]
     },
     "manor_r9": {
-      "promise": "Weigh your three gathered clues on the balcony and ring the accusation bell beneath the guilty portrait to choose your route into the ballroom.",
-      "aha": "The right accusation opens a vault that weakens the boss, while a wrong guess drops you into an ambush.",
+      "promise": "At the head of the grand stair, set what you found about each servant beside his portrait, read the cut rope on the balustrade, and pull the guilty one's bell.",
+      "aha": "The rope coiled in the Steward's case is the rope cut round the newel: pull his cord and his portrait swings open onto his vault; any other cord drops you through the floor into the coal chute.",
       "checks": [
-        "Could you deduce the true culprit using the clues without guessing blindly?",
-        "Did ringing the accusation bell feel dramatic and consequential?",
-        "Did knowing either verdict leads forward keep the moment playful?"
+        "Did each glass case show what its clue proves without reading a word?",
+        "Did the rope on the balustrade make the Steward's evidence click?",
+        "Did the trapdoor read as a harder road, not a game over?"
       ]
     },
     "manor_r10a": {
-      "promise": "Celebrate a right verdict in the Velvet Vault by unmasking a mimic, yanking a ceiling winch to pre cut a boss chain, and rescuing a stealth moth.",
-      "aha": "Solving the mystery rewards a real fight advantage by severing one of the Chandelier's chains early.",
+      "promise": "The Coral Steward's hiding place under the ballroom: the empty velvet cradle where he hid the Clapper, and the Chandelier's fourth chain, which he shackled across the ballroom stair with Lost Moth #7 caged on it. Pull both shackle pins in one stroke and the chain whips up the stairwell: the Chandelier upstairs hangs from three.",
+      "aha": "A pin pulled alone is slammed home by the chain's weight; stand west of both on the wall's line and throw past them, and one recall pulls both.",
       "checks": [
-        "Did pulling the ceiling winch feel like a tangible payoff for solving the mystery?",
-        "Was slipping dark through the Shadow Gate for the lost moth smooth and quick?",
-        "Did the vault feel rich without slowing your rush to the ballroom?"
+        "Did the vault door's two bolts (one recall pulled both) set you up to try the same on the shackles?",
+        "When the chain whipped up the stairwell, did it feel like you had just hurt the Chandelier?",
+        "Did the empty clapper cradle tell you whose vault this was without any words?"
       ]
     },
     "manor_r10b": {
-      "promise": "Survive a coal chute ambush on twin moving belts by freezing conveyors with Dusk, cracking armor with War, and claiming a hidden ember piece.",
-      "aha": "A Dusk bell halts both coal belts so you can safely trigger War blasts against the ambush pack.",
+      "promise": "The wrong verdict drops you down the coal chute: two coal belts run east into the boiler's fireboxes and cut the cellar into three banks, with the lift to the ballroom on the far one. Dusk stops the line for a few seconds, a bridge for you and for the Steward's staff.",
+      "aha": "Nobody steps onto a moving belt, but whoever stands on one when it starts again is carried into the fire: ring Dusk to invite the hooded butler across and let the belt start under him.",
       "checks": [
-        "Did the coal chute ambush feel like a fun twist rather than a punishment?",
-        "Was freezing the twin belts with Dusk key to controlling the fight?",
-        "Did claiming the hidden ember make surviving the cellar feel worthwhile?"
+        "Could you tell that the staff were waiting at the belt's edge because it was moving?",
+        "Did the coral flash before a belt restarts give you time to get off it?",
+        "Did feeding a butler to the boiler feel like your idea, and was the fight fair without it?"
       ]
     },
     "manor_r11": {
-      "promise": "Face the swinging Chandelier in the grand ballroom, vibrating its chains brittle with War bells to drop its core and using Dawn to beat blackouts.",
-      "aha": "Ring War to make the iron chains brittle, snap them to drop the boss, and ring Dawn whenever sconces go dark.",
+      "promise": "The stolen bell-magic hangs as the Chandelier over the dance floor, held by a king chain and guy chains to four pillars (one hangs broken after a right verdict). War makes the guy chains brittle so a bolt snaps them; in the blackout the Dawn bell gives you back the light to see them.",
+      "aha": "On the king chain alone one bell only hums in it: ring War and Dawn together, both songs inside it at once, and the king chain shatters; it falls for good and the light comes back.",
       "checks": [
-        "Was cracking the chains with the War bell clear and deeply satisfying?",
-        "Did lighting all sconces at once with Dawn feel heroic during blackouts?",
-        "Did the final spinning floor phase escalate cleanly from the hanging phases?"
+        "Could you tell why bolts only clinked off the chains until the War bell rang, and see which chains were brittle?",
+        "When the sconces went out, did you know the Dawn bell would give you the chains back?",
+        "Did ringing both bells into the king chain feel like the finish the whole Manor was building to?"
       ]
     },
     "toll_r1": {

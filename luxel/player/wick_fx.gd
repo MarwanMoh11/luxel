@@ -299,10 +299,10 @@ func _tick_emitters(wick: LxWick, clock_t: float, lan_in_hand: bool, hand_pos: V
 func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 	var off: Vector2 = -wick.global_position
 	var flash_red: bool = Lx.save != null and bool(Lx.save.settings.get("flash_reduction", false))
-	var alpha: float = 0.40 if (wick.mercy_t > 0.0 and not flash_red and (int(wick.mercy_t * 14.0) % 2 == 0)) else 1.0
+	var alpha: float = 0.40 if (wick.mercy_t > 0.0 and not flash_red and not LxWickContact.solid(wick) and not LxWickHurtBeat.dying(wick) and (int(wick.mercy_t * 14.0) % 2 == 0)) else 1.0
 	var glide_lift: float = -3.0 if wick.is_gliding() else 0.0
 	var hop_y: float = -roundf(absf(sin(walk_phase)) * 2.0)
-	var base: Vector2 = (-wick.facing * clampf(wick.recoil_vis * 1.5, 0.0, 1.5)).round() + Vector2(0.0, hop_y + glide_lift)
+	var base: Vector2 = (-wick.facing * clampf(wick.recoil_vis * 1.5, 0.0, 1.5)).round() + Vector2(0.0, hop_y + glide_lift) + LxWickContact.recoil(wick)
 	var has_lan: bool = wick.has_lantern()
 	var lan_in_hand: bool = has_lan and (wick.lantern == null or wick.lantern.is_in_hand())
 	var hand_pos: Vector2 = (base + wick.facing * 6.0 + Vector2(0.0, -6.0)).round()
@@ -344,13 +344,13 @@ func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 	if wick.is_zipping() and wick.lantern != null and is_instance_valid(wick.lantern):
 		var l_rel: Vector2 = ((wick.lantern.pos + off) + Vector2(0.0, -5.0)).round()
 		var w_rel: Vector2 = (base + Vector2(0.0, -6.0)).round()
-		wick.draw_line(w_rel, l_rel, Color(LxWick.PAL_GOLD, 0.85), 2.0)
+		wick.draw_line(w_rel + Vector2(0.0, 1.0), l_rel + Vector2(0.0, 1.0), Color(LxWick.PAL_GOLD, 0.7), 1.0) # 1 px pair, not 2 px
 		wick.draw_line(w_rel, l_rel, Color(LxWick.PAL_CREAM, 0.95), 1.0)
 		wick.draw_rect(Rect2(w_rel.lerp(l_rel, 0.35).round() - Vector2.ONE, Vector2(2.0, 2.0)), LxWick.PAL_CREAM)
 		wick.draw_rect(Rect2(w_rel.lerp(l_rel, 0.70).round() - Vector2.ONE, Vector2(2.0, 2.0)), LxWick.PAL_GOLD)
 	for r: Dictionary in rings:
 		var t: float = clampf(float(r["age"]) / float(r["life"]), 0.0, 1.0)
-		wick.draw_arc(((r["pos"] as Vector2) + off).round(), lerpf(float(r["r0"]), float(r["r1"]), t), 0.0, TAU, 20, Color(r["col"] as Color, 1.0 - t), float(r["w"]))
+		wick.draw_arc(((r["pos"] as Vector2) + off).round(), roundf(lerpf(float(r["r0"]), float(r["r1"]), t)), 0.0, TAU, 20, Color(r["col"] as Color, 1.0 - t), clampf(roundf(float(r["w"])), 1.0, 2.0))
 	for wg: Dictionary in wedges:
 		var wt: float = clampf(float(wg["age"]) / float(wg["life"]), 0.0, 1.0)
 		var winv: float = 1.0 - wt
@@ -382,8 +382,16 @@ func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 			wick.draw_line(hand_pos + Vector2(-sg, 0.0), hand_pos + Vector2(sg, 0.0), Color(LxWick.PAL_GOLD, 0.55), 1.0)
 			wick.draw_line(hand_pos + Vector2(0.0, -sg), hand_pos + Vector2(0.0, sg), Color(LxWick.PAL_CREAM, 0.65), 1.0)
 
-	var hit_white: bool = wick.hurt_flash > 0.55 and not flash_red
-	var mod: Color = Color(LxWick.PAL_CREAM, alpha) if hit_white else (Color(LxWick.PAL_APRICOT, alpha) if (flash_red and wick.hurt_flash > 0.35) else Color(1.0, 1.0, 1.0, alpha))
+	# D4M (blind round 2, item 10): a hit on Wick reads: a cream flash, then a coral tint while it fades (was cream only
+	# for ~0.16 s, then nothing, lost in the dark).
+	var hit_white: bool = LxWickHurtBeat.flash(wick) > 0.80 and not flash_red
+	var hit_coral: bool = LxWickHurtBeat.flash(wick) > 0.30 and not hit_white
+	# A lift above 1 (as the foes' blink in hit_react.gd): a cream modulate only multiplied and never showed.
+	var mod: Color = Color(1.0, 1.0, 1.0, alpha)
+	if hit_white:
+		mod = Color(3.2, 3.0, 2.7, alpha)
+	elif hit_coral:
+		mod = Color(1.9, 1.05, 0.85, alpha) if not flash_red else Color(1.35, 1.1, 0.9, alpha)
 	var anim_name: String = "idle"
 	if wick.is_zipping():
 		anim_name = "zip"
@@ -411,7 +419,7 @@ func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 		dscale = Vector2.ONE.lerp(Vector2(1.16, 0.86), lu)
 	elif _turn_squash_t > 0.0 and not flash_red:
 		dscale = Vector2.ONE.lerp(_squash_vec, clampf(_turn_squash_t / 0.08, 0.0, 1.0))
-	var drew_sprite: bool = sprite_sheet != null and sprite_sheet.draw_actor(wick, draw_base, "throw" if not has_lan else anim_name, wick.facing, 1.0 if not has_lan else clock_t, mod, dscale)
+	var drew_sprite: bool = sprite_sheet != null and LxWickHurtBeat.draw_sprite(sprite_sheet, wick, draw_base, "throw" if not has_lan else anim_name, wick.facing, 1.0 if not has_lan else clock_t, mod, dscale)
 	if not drew_sprite:
 		_draw_fallback_moth(wick, draw_base, hit_white, alpha, lan_in_hand, hand_pos)
 	if wick.catch_anim_t > 0.14 and has_lan:
@@ -454,14 +462,14 @@ func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 		wick.move_beam.draw_fx(wick, off, hand_pos)
 	for s: Dictionary in sparks:
 		wick.draw_rect(Rect2(((s["pos"] as Vector2) + off).round(), Vector2(1.0, 1.0)), s["col"] as Color)
-	LxWickFxExtra.draw_bolts(wick, off)
+	LxBoltFx.draw_bolts(wick, off) # D4L BOLTFEEL: above the night (old look with `-- boltfeel=0`)
 
 	if has_lan and not wick.is_grabbing():
 		var pip: Vector2 = (wick.facing * 12.0 + Vector2(0.0, -6.0)).round()
 		var ret_world: Vector2 = wick.global_position + pip
 		var ret_sp: Vector2 = (ret_world - Lx.camera.global_position + Vector2(160.0, 90.0)) if Lx.camera != null else ret_world
 		if not Rect2(0.0, 150.0, 166.0, 30.0).has_point(ret_sp) and not Rect2(242.0, 156.0, 78.0, 24.0).has_point(ret_sp):
-			wick.draw_rect(Rect2(pip - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), LxWick.PAL_VOID)
+			wick.draw_rect(Rect2(pip + Vector2(-1.0, 1.0), Vector2(3.0, 1.0)), Color(LxWick.PAL_VOID, 0.7)) # a drop, no 4x4 box
 			if lan_in_hand:
 				wick.draw_rect(Rect2(pip - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), _muzzle_biome_color())
 				wick.draw_rect(Rect2(pip - Vector2(1.0, 1.0), Vector2(1.0, 1.0)), LxWick.PAL_CREAM)
@@ -469,7 +477,7 @@ func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 				var lan_stolen: bool = wick.lantern != null and wick.lantern.state == LxLantern.State.CARRIED
 				wick.draw_rect(Rect2(pip - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), LxWick.PAL_CORAL if lan_stolen else LxWick.PAL_APRICOT)
 				wick.draw_rect(Rect2(pip, Vector2.ONE), LxWick.PAL_VOID)
-	if wick.muzzle_t > 0.0:
+	if wick.muzzle_t > 0.0 and not LxBoltFx.owns_muzzle(wick): # D4L round 2: the bolt pop is the overlay's
 		_draw_muzzle_star(wick, hand_pos, flash_red)
 	LxWickFxExtra.draw_overlays(wick, off, clock_t)
 

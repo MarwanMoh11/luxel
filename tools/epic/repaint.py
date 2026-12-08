@@ -38,10 +38,10 @@ import paint as legacy_paint  # noqa: E402
 from tools.epic.themes import get_theme, resolve_theme_id  # noqa: E402
 from tools.epic.themes.kit import IX, buf_to_image, verify_image_palette  # noqa: E402
 from tools.epic.themes.layers import MIDNIGHT_LUT, _apply_tile_patches  # noqa: E402
+from tools.epic.themes.footings import sidecar_text  # noqa: E402
 
 # Hand-tuned grounds that differ materially from procedural painters; never overwrite by default.
 HAND_TUNED_GROUNDS = {
-    "1:overworld",
     "2:overworld",
 }
 
@@ -305,9 +305,22 @@ def process_region(
     else:
         if theme:
             painter = get_theme(resolve_theme_id(theme))
-            base_buf, _ = painter.paint_buffer(grid, ts=ts, meta=meta)
+            base_buf, base_ctx = painter.paint_buffer(grid, ts=ts, meta=meta)
             gen_ground = buf_to_image(base_buf)
             verify_image_palette(gen_ground, f"theme:{theme}")
+            # footings' lip sidecar (D5_GROUNDED): drawn over each object's base by luxel/world/grounding.gd
+            foot_txt = sidecar_text(base_ctx.get("footing", {}) if isinstance(base_ctx, dict) else {})
+            foot_path = art_dir / f"{rid}_footing.json"
+            foot_cur = foot_path.read_text(encoding="utf-8") if foot_path.exists() else ""
+            if foot_txt != foot_cur:
+                res["footing"] = "stale"
+                if not check_only:
+                    foot_path.parent.mkdir(parents=True, exist_ok=True)
+                    if foot_txt:
+                        foot_path.write_text(foot_txt, encoding="utf-8")
+                    elif foot_path.exists():
+                        foot_path.unlink()
+                    res["written"].append(foot_path)
         else:
             base_buf = _paint_legacy_buffer(grid, ts=ts, meta=meta, island_id=isl_id)
             gen_ground = buf_to_image(base_buf)
@@ -402,9 +415,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         l_fresh += int(r["layers_fresh"])
         total_written += len(r["written"])
 
-        dirty = gs in ("stale", "missing") or r["layers_stale"] or r["layers_missing"]
+        dirty = gs in ("stale", "missing") or r["layers_stale"] or r["layers_missing"] or r.get("footing") == "stale"
+        if r.get("footing") == "stale" and gs == "fresh":
+            g_stale += 1; g_fresh -= 1
         if dirty or gs == "protected":
-            bits = [f"ground={gs}"]
+            bits = [f"ground={gs}"] + (["footing=stale"] if r.get("footing") == "stale" else [])
             if r["layers_missing"]:
                 bits.append("layers_missing=" + ",".join(r["layers_missing"]))
             if r["layers_stale"]:

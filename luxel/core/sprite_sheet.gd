@@ -11,6 +11,12 @@ const PINNED_SHEETS: Dictionary = {
 
 static var _cache: Dictionary = {}
 static var _lru: Array[String] = []
+## Audit hook (tests/luxel/demo_overlap_check): while `record_draws` is on, every sprite drawn through a sheet
+## grows `drawn_rects[canvas instance id]` (canvas-local Rect2), so a headless run knows where art lands.
+static var record_draws: bool = false
+static var drawn_rects: Dictionary = {}
+static var _used_cache: Dictionary = {}
+static var _img_cache: Dictionary = {}
 
 var tex: Texture2D = null
 var animations: Dictionary = {}
@@ -114,8 +120,23 @@ func draw_actor(canvas: CanvasItem, origin: Vector2, anim_name: String, facing: 
 		return false
 
 	var anchor: Vector2 = _to_vec2(anim.get("anchor", null), default_anchor)
+	var d_src: Rect2 = src_rect # D6 HITFEEL: a heavy blow's contact pose is drawn; the hurt shape keeps the AI's frame
+	var d_anchor: Vector2 = anchor
+	if canvas.has_meta(&"lx_pose_f"):
+		var ps: Array = LxHitVisible.pose_src(self, canvas, anim_name, dir_key)
+		if ps.size() == 2: d_src = ps[0] as Rect2; d_anchor = ps[1] as Vector2
 	canvas.draw_set_transform(origin.round(), 0.0, Vector2(-scale.x if flip_x else scale.x, scale.y))
-	canvas.draw_texture_rect_region(tex, Rect2(-anchor, src_rect.size), src_rect, modulate)
+	canvas.draw_texture_rect_region(tex, Rect2(-d_anchor, d_src.size), d_src, modulate)
+	if canvas is LxEnemyBrain: # what a foe drew is where it can be hit (LxHurtShape, D3_HITBOX)
+		LxHurtShape.record(canvas, tex.resource_path, src_rect, anchor, origin.round(), Vector2(-scale.x if flip_x else scale.x, scale.y), modulate.a)
+	if canvas.has_meta(&"lx_rec_draws"):
+		_rec_draw(canvas, [tex, Rect2(-d_anchor, d_src.size), d_src, origin.round(), Vector2(-scale.x if flip_x else scale.x, scale.y)])
+	if record_draws:
+		var sx: float = -scale.x if flip_x else scale.x
+		var u: Rect2 = used_src(tex, src_rect)
+		var c0: Vector2 = origin.round() + Vector2((u.position.x - anchor.x) * sx, (u.position.y - anchor.y) * scale.y)
+		var c1: Vector2 = origin.round() + Vector2((u.end.x - anchor.x) * sx, (u.end.y - anchor.y) * scale.y)
+		note_drawn(canvas, Rect2(c0.min(c1), (c1 - c0).abs()))
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
@@ -145,7 +166,39 @@ func draw_prop(canvas: CanvasItem, origin: Vector2, prop_key: String, time_s: fl
 
 	var anchor: Vector2 = _to_vec2(pinfo.get("anchor", null), default_anchor)
 	canvas.draw_texture_rect_region(tex, Rect2((origin - anchor).round(), src_rect.size), src_rect, modulate)
+	if record_draws:
+		var u2: Rect2 = used_src(tex, src_rect)
+		note_drawn(canvas, Rect2((origin - anchor).round() + u2.position, u2.size))
 	return true
+
+
+## Audit only (reads the source PNG): the opaque part of a frame, relative to the frame. Frames carry padding.
+static func used_src(t: Texture2D, src: Rect2) -> Rect2:
+	var full := Rect2(Vector2.ZERO, src.size)
+	if t == null or t.resource_path.is_empty():
+		return full
+	var key: String = "%s|%s" % [t.resource_path, str(src)]
+	if _used_cache.has(key):
+		return _used_cache[key] as Rect2
+	if not _img_cache.has(t.resource_path):
+		var img := Image.new()
+		_img_cache[t.resource_path] = img if img.load(ProjectSettings.globalize_path(t.resource_path)) == OK else null
+	var im: Image = _img_cache[t.resource_path] as Image
+	var out: Rect2 = full
+	if im != null:
+		var sub: Rect2i = Rect2i(src).intersection(Rect2i(Vector2i.ZERO, im.get_size()))
+		if sub.size.x > 0 and sub.size.y > 0:
+			var used: Rect2i = im.get_region(sub).get_used_rect()
+			out = Rect2(used) if used.size.x > 0 else Rect2()
+	_used_cache[key] = out
+	return out
+
+
+static func note_drawn(canvas: Object, r: Rect2) -> void:
+	if canvas == null or r.size.x <= 0.0 or r.size.y <= 0.0:
+		return
+	var key: int = canvas.get_instance_id()
+	drawn_rects[key] = (drawn_rects[key] as Rect2).merge(r) if drawn_rects.has(key) else r
 
 
 func _resolve_anim_key(anim_name: String) -> String:
@@ -223,3 +276,15 @@ static func _to_rect2(val: Variant) -> Rect2:
 		var arr: Array = val as Array
 		return Rect2(float(arr[0]), float(arr[1]), float(arr[2]), float(arr[3]))
 	return Rect2()
+
+
+## A canvas that carries the `lx_rec_draws` meta (an Array) gets each frame's draw_actor calls noted in it as
+## [tex, dst, src, origin, scale] (in its own local space), so an overlay can redraw the same frame (LxDuskStun's
+## moonlit outline above the darkness). The list restarts on each new process frame.
+static func _rec_draw(canvas: CanvasItem, entry: Array) -> void:
+	var f: int = Engine.get_process_frames()
+	var rec: Array = canvas.get_meta(&"lx_rec_draws") as Array
+	if int(canvas.get_meta(&"lx_rec_frame", -1)) != f:
+		rec.clear()
+		canvas.set_meta(&"lx_rec_frame", f)
+	rec.append(entry)

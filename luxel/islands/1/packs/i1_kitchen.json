@@ -1,0 +1,10 @@
+{
+  "pack_id": "i1_kitchen",
+  "owner": "manor_r4 rebuild",
+  "comment": "Room-owned toys of the Manor Kitchen (1:manor_r4): the cast-iron range and the scullery copper that only Dusk puts out (their firelight is exact for the hearth dog, a roster firedog), the warming benches that stop bell song, and the dog's place among them (a bench while the firedog lies there; a War ring rouses it). Review: docs/fullgame/level_qa/manor_r4_review.md; foes: docs/fullgame/level_qa/room_foes/manor_r4.md.",
+  "interactables": {
+    "kn_range": "res://luxel/islands/1/kitchen/kn_range.gd",
+    "kn_settle": "res://luxel/islands/1/kitchen/kn_settle.gd",
+    "kn_dog_place": "res://luxel/islands/1/kitchen/kn_dog_place.gd"
+  }
+}

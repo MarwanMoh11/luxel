@@ -46,7 +46,7 @@
       ],
       "to_region": "manor_r11",
       "to_spawn": [
-        128,
+        352,
         328
       ],
       "locked_door_id": "door_r10b_lift"
@@ -65,73 +65,64 @@
       }
     },
     {
-      "id": "conv_r10b_n",
-      "kind": "conveyor",
+      "id": "belt_r10b_n",
+      "kind": "cc_belt",
       "pos": [
-        224,
-        104
+        216,
+        96
       ],
       "props": {
         "dir": "e",
+        "speed": 64,
+        "creep_s": 0.6,
         "size": [
-          112,
+          400,
           32
-        ],
-        "speed": 42
+        ]
       }
     },
     {
-      "id": "conv_r10b_s",
-      "kind": "conveyor",
+      "id": "belt_r10b_s",
+      "kind": "cc_belt",
       "pos": [
-        224,
-        200
+        216,
+        176
       ],
       "props": {
-        "dir": "w",
+        "dir": "e",
+        "speed": 64,
+        "creep_s": 0.6,
         "size": [
-          112,
+          400,
           32
-        ],
-        "speed": 42
-      }
-    },
-    {
-      "id": "bell_r10b_war",
-      "kind": "bell",
-      "pos": [
-        176,
-        152
-      ],
-      "props": {
-        "tone": "war",
-        "wave_radius": 260
+        ]
       }
     },
     {
       "id": "bell_r10b_dusk",
       "kind": "bell",
       "pos": [
-        272,
-        152
+        72,
+        216
       ],
       "props": {
         "tone": "dusk",
-        "wave_radius": 260
+        "wave_radius": 80
       }
     },
     {
       "id": "ember_1_cellar",
       "kind": "chest",
       "pos": [
-        64,
-        56
+        56,
+        40
       ],
       "props": {
         "reward": "ember_piece",
         "reward_kind": "ember_piece",
         "amount": 1,
-        "flag_id": "ember_1_cellar"
+        "flag_id": "ember_1_cellar",
+        "sets_flag": "ember_1_cellar"
       }
     },
     {
@@ -139,7 +130,7 @@
       "kind": "door",
       "pos": [
         384,
-        24
+        8
       ],
       "props": {
         "door_kind": "combat_gate",
@@ -154,7 +145,7 @@
       "id": "door_r10b_grate",
       "kind": "door",
       "pos": [
-        24,
+        8,
         128
       ],
       "props": {
@@ -172,8 +163,8 @@
       "id": "lamp_r10b_drop",
       "kind": "road_lamp",
       "pos": [
-        224,
-        240
+        296,
+        236
       ],
       "props": {
         "zone": "mn_cellar",
@@ -181,11 +172,11 @@
       }
     },
     {
-      "id": "lamp_r10b_nw",
+      "id": "lamp_r10b_grate",
       "kind": "road_lamp",
       "pos": [
-        80,
-        96
+        56,
+        148
       ],
       "props": {
         "zone": "mn_cellar",
@@ -193,11 +184,11 @@
       }
     },
     {
-      "id": "lamp_r10b_ne",
+      "id": "lamp_r10b_lift",
       "kind": "road_lamp",
       "pos": [
-        384,
-        80
+        360,
+        64
       ],
       "props": {
         "zone": "mn_cellar",
@@ -205,133 +196,91 @@
       }
     },
     {
-      "id": "lamp_r10b_se",
+      "id": "solid_r10b_boiler",
+      "kind": "solid",
+      "pos": [
+        408,
+        150
+      ],
+      "props": {
+        "size": [
+          40,
+          12
+        ]
+      }
+    },
+    {
+      "id": "solid_r10b_bunker",
+      "kind": "solid",
+      "pos": [
+        40,
+        66
+      ],
+      "props": {
+        "size": [
+          28,
+          10
+        ]
+      }
+    },
+    {
+      "id": "lamp_r10b_bank_w",
       "kind": "road_lamp",
       "pos": [
-        352,
-        200
+        152,
+        120
       ],
       "props": {
         "zone": "mn_cellar",
         "lit": true
-      }
+      },
+      "purpose": "D4I (approved 4.2): a lamp on the middle bank, where the eagle fight under the Dusk bell happens; it starts dark like every Bell Isle lamp and a bolt or the passing lantern lights it, so the fight is visible. Outside the Dusk bell's 80 px wave, so the bell's night doesn't drain it."
+    },
+    {
+      "id": "lamp_r10b_bank_e",
+      "kind": "road_lamp",
+      "pos": [
+        328,
+        120
+      ],
+      "props": {
+        "zone": "mn_cellar",
+        "lit": true
+      },
+      "purpose": "D4I (approved 4.2): a lamp on the middle bank, where the eagle fight under the Dusk bell happens; it starts dark like every Bell Isle lamp and a bolt or the passing lantern lights it, so the fight is visible. Outside the Dusk bell's 80 px wave, so the bell's night doesn't drain it."
     }
   ],
   "enemies": [
     {
-      "id": "mimic_r10b_1",
-      "kind": "pew_mimic",
+      "id": "eagle_r10b_bank",
+      "kind": "lectern_eagle",
       "pos": [
-        144,
-        64
-      ],
-      "zone": "mn_cellar"
-    },
-    {
-      "id": "butler_r10b_1",
-      "kind": "lamp_butler",
-      "pos": [
-        152,
-        160
+        264,
+        144
       ],
       "zone": "mn_cellar",
-      "route": [
-        [
-          104,
-          160
-        ],
-        [
-          160,
-          160
-        ]
-      ]
-    },
-    {
-      "id": "mimic_r10b_2",
-      "kind": "pew_mimic",
-      "pos": [
-        320,
-        160
+      "facing": 1.57,
+      "ground": [
+        16,
+        48,
+        416,
+        208
       ],
-      "zone": "mn_cellar"
-    },
-    {
-      "id": "butler_r10b_2",
-      "kind": "lamp_butler",
-      "pos": [
-        368,
-        224
-      ],
-      "zone": "mn_cellar",
-      "route": [
-        [
-          328,
-          224
-        ],
-        [
-          384,
-          224
-        ]
-      ]
-    },
-    {
-      "id": "snuffer_r10b",
-      "kind": "snuffer_acolyte",
-      "pos": [
-        256,
-        72
-      ],
-      "zone": "mn_cellar"
+      "leash": 160,
+      "sight": 150,
+      "gaze_deg": 80,
+      "sweep": 0.45,
+      "purpose": "The Steward's brass lectern, sent down to the cellar, reads on the middle bank facing the coal heap. It sees Wick's lantern the moment he lands and follows him along the south belt, held at its edge: a running belt is a moat it won't step onto, and its brass front turns every bolt across it. Dusk throws the brake: now it hops across the still belt to strike, and its striking band (34-58 px) leaves it standing on the belt while Wick keeps 60-90 px back on the south bank. Ring Dusk again while it stands there (the bell is a bolt's reach from that bank): its feet are caught in the coal and the belt carries it into the firebox. Miss the moment and it is across: then it is an open-floor decoy fight (throw past it, zip or recall through it), or bait it back onto the still belt with the lantern. Its leash (160 px from this post) keeps it off the chest and the lift; 110+ px from every arrival."
     }
   ],
-  "decor": [
-    {
-      "kind": "stain",
-      "pos": [
-        224,
-        152
-      ],
-      "radius": 36,
-      "style": "ash"
-    },
-    {
-      "kind": "cracks",
-      "pos": [
-        160,
-        152
-      ],
-      "radius": 22,
-      "glow": false
-    },
-    {
-      "kind": "cracks",
-      "pos": [
-        304,
-        152
-      ],
-      "radius": 22,
-      "glow": false
-    }
-  ],
+  "decor": [],
   "scenery": [
     {
-      "sheet": "theme_manor",
-      "prop": "hearth_fireplace",
+      "sheet": "manor_cellar",
+      "prop": "chute",
       "pos": [
-        64,
-        34
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.2
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "tea_trolley",
-      "pos": [
-        112,
-        232
+        224,
+        286
       ],
       "layer": "sort",
       "flip_x": false,
@@ -339,11 +288,23 @@
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "mahogany_table",
+      "sheet": "manor_cellar",
+      "prop": "coal_heap",
       "pos": [
-        352,
-        112
+        224,
+        262
+      ],
+      "layer": "ground",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_cellar",
+      "prop": "firebox",
+      "pos": [
+        424,
+        114
       ],
       "layer": "sort",
       "flip_x": false,
@@ -351,35 +312,60 @@
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
+      "sheet": "manor_cellar",
+      "prop": "firebox",
       "pos": [
-        352,
-        56
+        424,
+        194
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.1
+      "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
+      "sheet": "manor_cellar",
+      "prop": "boiler",
       "pos": [
         408,
-        176
+        156
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.5
+      "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "bellmaker_pedestal",
+      "sheet": "manor_cellar",
+      "prop": "coal_bunker",
       "pos": [
-        104,
-        64
+        40,
+        72
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_cellar",
+      "prop": "shovel_rack",
+      "pos": [
+        24,
+        228
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_cellar",
+      "prop": "lift_cage",
+      "pos": [
+        384,
+        18
       ],
       "layer": "sort",
       "flip_x": false,
@@ -389,14 +375,15 @@
   ],
   "events": [],
   "design": {
-    "idea": "Wrong-verdict (or post-boss optional) coal-chute ambush across twin moving coal conveyors: Dusk-freeze the belts, unmask both mimics and crack butler hoods with War, claim the Cellar Ember Piece, and ride the lift to the Ballroom.",
+    "idea": "The wrong verdict drops Wick down the coal chute into the cellar. Two coal belts run east into the boiler's fireboxes and split the cellar into three banks; the lift up to the ballroom is on the far one. The Steward's brass eagle lectern guards the middle bank: it sees only light, and its brass turns bolts. A Dusk ring throws the line's brake and the next one lets it go: a still belt is a bridge for Wick, and for the eagle. Nothing steps onto a moving belt, but whatever stands on one when it starts again is caught in the coal and carried into the fire.",
     "kind": "combat",
     "beat": "ketsu",
-    "teaches": "Dusk freezes moving conveyors while War bursts crack multiple ambushing mimics and armored butlers at once.",
-    "decisions": 8,
-    "expert_s": 65,
+    "teaches": "Dusk throws the brake on machinery and the next Dusk ring lets it go. A running belt is a moat that keeps the eagle off you; a stopped one is a bridge for both sides; letting it go under the eagle is a weapon your bolts can fire (ring the bell, not the bird).",
+    "aha": "Stop the line so the eagle hops onto the still belt to strike, keep back on the bank so it stands on the belt, and ring Dusk again: the belt starts under it and carries it into the fire.",
+    "decisions": 6,
+    "expert_s": 70,
     "reward": "ember_1_cellar",
-    "why": "Playable, rewarding wrong-verdict consequence room (also reachable post-boss via the r10a grate for 100% Ember completion).",
+    "why": "The wrong verdict's harder road (never a fail), and the optional Ember piece after the boss through the vault's grate.",
     "exit": "exit_r10b_north_lift",
     "start": {
       "flags": [
@@ -408,25 +395,49 @@
       {
         "op": "shoot",
         "from": [
-          248,
-          224
+          200,
+          236
         ],
         "target": "bell_r10b_dusk"
       },
       {
-        "op": "shoot",
-        "from": [
+        "op": "goto",
+        "to": [
           200,
-          224
+          142
         ],
-        "target": "bell_r10b_war"
+        "tol": 8.0
       },
       {
         "op": "clear",
-        "timeout": 75.0
+        "timeout": 90.0
       },
       {
         "op": "recall"
+      },
+      {
+        "op": "goto",
+        "to": [
+          200,
+          142
+        ],
+        "tol": 8.0
+      },
+      {
+        "op": "shoot",
+        "from": [
+          120,
+          142
+        ],
+        "target": "bell_r10b_dusk"
+      },
+      {
+        "op": "goto",
+        "to": [
+          64,
+          60
+        ],
+        "tol": 8.0
       },
       {
         "op": "interact",
@@ -440,6 +451,10 @@
         "timeout": 4.0
       },
       {
+        "op": "expect",
+        "flag": "ember_1_cellar"
+      },
+      {
         "op": "expect_exit",
         "exit": "exit_r10b_north_lift"
       }
@@ -449,12 +464,13 @@
   "island_id": 1,
   "tile_size": 16,
   "is_dungeon": true,
-  "theme": "manor",
+  "theme": "manor_cellar",
   "music": "isl1_manor",
   "ambience": [
-    "night_breeze",
+    "kiln_embers",
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [],
+  "is_2x2_room": true
 }

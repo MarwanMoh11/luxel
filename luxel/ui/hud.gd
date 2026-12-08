@@ -4,8 +4,7 @@ extends Node2D
 ## unlocked move icons with dynamic input glyphs, ember meter, shard/key counters,
 ## boss health bar, and floating world cues.
 
-const HEART_PIXELS: Array[Rect2] = [Rect2(1.0, 0.0, 1.0, 1.0), Rect2(3.0, 0.0, 1.0, 1.0), Rect2(0.0, 1.0, 5.0, 2.0), Rect2(1.0, 3.0, 3.0, 1.0), Rect2(2.0, 4.0, 1.0, 1.0)]
-const HALF_HEART_PIXELS: Array[Rect2] = [Rect2(1.0, 0.0, 1.0, 1.0), Rect2(0.0, 1.0, 3.0, 2.0), Rect2(1.0, 3.0, 2.0, 1.0), Rect2(2.0, 4.0, 1.0, 1.0)]
+const HudJuice := preload("res://luxel/ui/hud_juice.gd")
 const LANTERN_FRAME: Array[Rect2] = [Rect2(1.0, 0.0, 3.0, 1.0), Rect2(0.0, 1.0, 5.0, 1.0), Rect2(0.0, 2.0, 1.0, 4.0), Rect2(4.0, 2.0, 1.0, 4.0), Rect2(0.0, 6.0, 5.0, 1.0)]
 const MOVE_COLORS: Dictionary = {"bolt": "gold", "dash": "coral", "throw": "apricot", "prism": "sky", "beam": "cream", "wings": "lime", "lens": "ice", "sunflare": "gold"}
 const BEACON_CUES: Dictionary = {
@@ -22,31 +21,41 @@ var _notice_text: String = ""; var _notice_t: float = 0.0; var _notice_dur: floa
 
 var _boss_active: bool = false; var _boss_name_key: String = ""; var _boss_phase: int = 1
 var _boss_hp: float = 0.0; var _boss_max_hp: float = 1.0; var _boss_trail_hp: float = 0.0
+const BOSS_LOSS_HOLD: float = 0.45 # s a fresh HP loss shows as a white chunk before it drains
 var _boss_entries: Array[Dictionary] = [] # [{id, name_key, hp, max_hp, trail_hp, phase}]
 
 var _ember_val: float = 0.0; var _ember_max: float = 100.0
 var _blink_t: float = 0.0; var _hit_cue_cd: float = 0.0
-var _last_shards: int = -1; var _shard_pop_t: float = 0.0; var _shard_idle_t: float = 5.0
-var _moves_idle_t: float = 0.0; var _last_hearts: float = -1.0; var _heart_pop_t: float = 0.0
+var _shard_ctr: LxShardCounter = LxShardCounter.new() # S1: rolls up one pickup at a time (luxel/ui/shard_counter.gd)
+var _juice := HudJuice.new() # D4B_E1: hearts, moves, beacons and keys answer a change (luxel/ui/hud_juice.gd)
+var _moves_idle_t: float = 0.0; var _last_hearts: float = -1.0; var _heart_pop_t: float = 0.0; var _heart_loss_t: float = 0.0
 var _zip_cue_alpha: float = 0.0
+var _prompt_a: float = 1.0; var _impact_t: float = 0.0 # D10 HUDFLOW: prompts step back at a live threat or an impact
 var _challenge: Dictionary = {"active": false, "kind": "", "limit": 1.0, "rem": 0.0, "frac": 1.0, "state": 0}
 var _banner_cooldowns: Dictionary = {} # banner_key -> last_shown_s
 var _seen_boss_intros: Dictionary = {} # boss_id -> true
+var _boss_yard: bool = false # the live boss is a yard guard: no intro card, world prompts hidden
+var _boss_bar_top: bool = false # the first boss bar is drawn in the top band (the boss is below Wick)
 var ceremony: LxHudCeremony = LxHudCeremony.new()
+var objective_line: LxObjectiveLine = null
 var _bound: bool = false; var _bound_events: Object = null; var _bound_sold: Object = null
 var _sim_tick_frame: int = -1
 
-func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; bind_events()
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	objective_line = LxObjectiveLine.new(); objective_line.name = "ObjectiveLine"; add_child(objective_line)
+	bind_events()
 
 func _exit_tree() -> void:
 	if is_instance_valid(_bound_events):
-		for p: Array in [[_bound_events.beacon_lit, _on_beacon_lit], [_bound_events.waystone_lit, _on_waystone_lit], [_bound_events.move_unlocked, _on_move_unlocked], [_bound_events.boss_phase_changed, _on_boss_phase], [_bound_events.boss_defeated, _on_boss_defeated], [_bound_events.ember_piece_collected, _on_ember_piece], [_bound_events.enemy_hit, _on_enemy_hit], [_bound_events.lantern_stolen, _on_lantern_stolen], [_bound_events.great_lamp_relit, _on_great_lamp_relit]]:
+		for p: Array in [[_bound_events.beacon_lit, _on_beacon_lit], [_bound_events.waystone_lit, _on_waystone_lit], [_bound_events.move_unlocked, _on_move_unlocked], [_bound_events.boss_phase_changed, _on_boss_phase], [_bound_events.boss_defeated, _on_boss_defeated], [_bound_events.ember_piece_collected, _on_ember_piece], [_bound_events.enemy_hit, _on_enemy_hit], [_bound_events.lantern_stolen, _on_lantern_stolen], [_bound_events.great_lamp_relit, _on_great_lamp_relit], [_bound_events.narration_requested, _on_narration_cue]]:
 			if (p[0] as Signal).is_connected(p[1] as Callable): (p[0] as Signal).disconnect(p[1] as Callable)
 	if is_instance_valid(_bound_sold) and (_bound_sold as LxSold).hud_visibility_changed.is_connected(_on_hud_visibility_changed):
 		(_bound_sold as LxSold).hud_visibility_changed.disconnect(_on_hud_visibility_changed)
 	_bound = false; _bound_events = null; _bound_sold = null
 
 func bind_events() -> void:
+	if objective_line != null: objective_line.bind_events()
 	if _bound or Lx.events == null: return
 	_bound = true; _bound_events = Lx.events; _bound_sold = LxSold.current()
 	var pairs: Array = [
@@ -54,7 +63,7 @@ func bind_events() -> void:
 		[Lx.events.move_unlocked, _on_move_unlocked], [Lx.events.boss_phase_changed, _on_boss_phase],
 		[Lx.events.boss_defeated, _on_boss_defeated], [Lx.events.ember_piece_collected, _on_ember_piece],
 		[Lx.events.enemy_hit, _on_enemy_hit], [Lx.events.lantern_stolen, _on_lantern_stolen],
-		[Lx.events.great_lamp_relit, _on_great_lamp_relit],
+		[Lx.events.great_lamp_relit, _on_great_lamp_relit], [Lx.events.narration_requested, _on_narration_cue],
 		[(_bound_sold as LxSold).hud_visibility_changed, _on_hud_visibility_changed],
 	]
 	for p: Array in pairs:
@@ -71,7 +80,6 @@ static func resolve_boss_name_key(boss_id_or_key: String) -> String:
 	return LxBossHud.resolve_name_key(boss_id_or_key)
 
 func show_boss(name_key: String, hp: float, max_hp: float, phase: int = 1) -> void:
-	var was_active: bool = _boss_active
 	_boss_active = true
 	_boss_name_key = resolve_boss_name_key(name_key)
 	_boss_max_hp = maxf(1.0, max_hp)
@@ -79,20 +87,23 @@ func show_boss(name_key: String, hp: float, max_hp: float, phase: int = 1) -> vo
 	_boss_trail_hp = _boss_hp
 	_boss_phase = maxi(1, phase)
 	_boss_entries = [{"id": name_key, "name_key": _boss_name_key, "hp": _boss_hp, "max_hp": _boss_max_hp, "trail_hp": _boss_trail_hp, "phase": _boss_phase}]
-	if not was_active and not _seen_boss_intros.has(name_key):
-		_seen_boss_intros[name_key] = true
-		ceremony.trigger_boss_intro(name_key, _boss_name_key, maxi(2, phase))
 	_check_hollow_twist(_boss_name_key)
 	queue_redraw()
 
 func sync_bosses(live_bosses: Array) -> void:
 	if live_bosses.is_empty():
 		hide_boss(); return
-	var was_active: bool = _boss_active
 	var prev_trails: Dictionary = {}
+	var prev_hold: Dictionary = {} # [hp, hold]: a fresh loss holds white before it drains
+	var prev_ghost: Dictionary = {} # D6/D10: the plate shows its boss through while it stands under it
+	var prev_in: Dictionary = {} # D10: seconds since the bar came in
+	var prev_band: Dictionary = {} # D11 item 4: the band a bar holds now, and its slide / flip clocks
 	for pe: Dictionary in _boss_entries:
 		var tk: String = str(pe.get("iid", pe.get("id", "")))
 		prev_trails[tk] = float(pe.get("trail_hp", pe.get("hp", 0.0)))
+		prev_hold[tk] = [float(pe.get("hp", 0.0)), float(pe.get("hold", 0.0))]
+		prev_ghost[tk] = float(pe.get("ghost", 0.0)); prev_in[tk] = float(pe.get("in_t", 0.0))
+		prev_band[tk] = pe
 	var next_list: Array[Dictionary] = []
 	for item: Variant in live_bosses:
 		if not is_instance_valid(item) or not (item is LxEnemyBrain): continue
@@ -102,10 +113,21 @@ func sync_bosses(live_bosses: Array) -> void:
 		var nk: String = resolve_boss_name_key(bid)
 		var mh: float = maxf(1.0, b.max_hp)
 		var ch: float = clampf(b.hp, 0.0, mh)
-		var tr: float = clampf(float(prev_trails.get(iid, prev_trails.get(bid, ch))), ch, mh)
+		var from_hp: float = float(b.get_meta(&"lx_bar_from", ch)) # a bar that comes up on a blow shows the chunk it took (the Valet's opening)
+		var tr: float = clampf(float(prev_trails.get(iid, prev_trails.get(bid, from_hp))), ch, mh)
 		var stag_r: float = clampf((b as LxBossBase).stagger_meter / maxf(0.01, (b as LxBossBase).stagger_threshold), 0.0, 1.0) if (b is LxBossBase) else 0.0
 		var stag_on: bool = b.state == LxEnemyBrain.State.STAGGER
-		next_list.append({"id": bid, "iid": iid, "name_key": nk, "hp": ch, "max_hp": mh, "trail_hp": tr, "phase": maxi(1, b.phase), "stagger_ratio": stag_r, "staggered": stag_on})
+		var ph_v: Array = prev_hold.get(iid, [from_hp, 0.0]) as Array
+		var hold: float = BOSS_LOSS_HOLD if float(ph_v[0]) > ch + 0.0001 else float(ph_v[1])
+		var sp: Vector2 = (b.get_viewport().get_canvas_transform() * b.global_position) if b.is_inside_tree() else Vector2(160.0, 90.0) # D6: where it stands on screen
+		var pb: Dictionary = prev_band.get(iid, {}) as Dictionary
+		var top: bool = bool(pb.get("top", b.get("bar_top") == true or b.get("yard_guard") == true))
+		var under: bool = LxBossHud.under_band(sp, top)
+		var gh: float = move_toward(float(prev_ghost.get(iid, 0.0)), 1.0 if under else 0.0, 0.12)
+		next_list.append({"id": bid, "iid": iid, "name_key": nk, "hp": ch, "max_hp": mh, "trail_hp": tr, "hold": hold, "phase": maxi(1, b.phase), "stagger_ratio": stag_r, "staggered": stag_on, "top": top, "yard": b.get("yard_guard") == true,
+			"sx": sp.x, "sy": sp.y, "telling": b.state == LxEnemyBrain.State.TELL, "pips": b.get_meta(&"lx_bar_pips", []), "ghost": gh, "in_t": float(prev_in.get(iid, 0.0)),
+			"under": under, "under_o": LxBossHud.under_band(sp, not top), "under_t": float(pb.get("under_t", 0.0)), "flip_cd": float(pb.get("flip_cd", 0.0)),
+			"bar_y": float(pb.get("bar_y", 26.0 if top else 148.0)), "flips": not (b.get_meta(&"lx_bar_pips", []) is Dictionary)}) # the Chandelier's chained bar keeps its place (her UI hangs off it)
 		_check_hollow_twist(nk)
 		if next_list.size() >= 2: break
 	if next_list.is_empty(): hide_boss(); return
@@ -115,11 +137,11 @@ func sync_bosses(live_bosses: Array) -> void:
 	_boss_name_key = str(b0["name_key"]); _boss_hp = float(b0["hp"]); _boss_max_hp = float(b0["max_hp"])
 	_boss_trail_hp = float(b0["trail_hp"]); _boss_phase = int(b0["phase"])
 	var b0_id: String = str(b0["id"])
-	if not was_active and not _seen_boss_intros.has(b0_id):
-		_seen_boss_intros[b0_id] = true
-		ceremony.trigger_boss_intro(b0_id, _boss_name_key, maxi(2, _boss_phase))
-		if Lx.ui != null and Lx.ui.get("narration") != null and (Lx.ui.get("narration") as Object).has_method("unsay"):
-			(Lx.ui.get("narration") as Object).call("unsay", "title")
+	# yard guard (the Keeper): no world prompts, and its bar holds the top band for the whole fight (it used to follow the
+	# Keeper north / south of Wick and flipped many times a fight: read as a bug, blind review). D10 HUDFLOW: no boss
+	# name card at all (it covered the live arena at the entrance); the name sits in the bar, which comes in at the first
+	# blow (LxBossHud.engaged).
+	_boss_yard = bool(b0.get("yard", false)); _boss_bar_top = bool(b0.get("top", false))
 	queue_redraw()
 
 func _check_hollow_twist(nk: String) -> void:
@@ -136,7 +158,7 @@ func update_boss(hp: float, max_hp: float, phase: int = -1) -> void:
 		_boss_entries[0]["hp"] = _boss_hp; _boss_entries[0]["max_hp"] = _boss_max_hp; _boss_entries[0]["phase"] = _boss_phase
 	queue_redraw()
 
-func hide_boss() -> void: _boss_active = false; _boss_entries.clear(); queue_redraw()
+func hide_boss() -> void: _boss_active = false; _boss_yard = false; _boss_bar_top = false; _boss_entries.clear(); queue_redraw()
 func show_challenge_timer(kind: String, time_limit: float) -> void:
 	_challenge = {"active": true, "kind": kind, "limit": maxf(0.1, time_limit), "rem": time_limit, "frac": 1.0, "state": 0}; queue_redraw()
 func update_challenge_timer(rem: float, frac: float, state: int) -> void:
@@ -162,12 +184,17 @@ func show_previously_bar(icons: Array[String]) -> void:
 	ceremony.trigger_previously(icons); queue_redraw()
 
 func try_skip_ceremony(event: InputEvent) -> bool:
+	var card_up: bool = ceremony.has_skippable()
+	if card_up and event.is_pressed() and not event.is_echo() and (event.is_action("lx_interact") or event.is_action("lx_fire")) \
+			and Lx.player != null and is_instance_valid(Lx.player) and Lx.player.has_method("prime_input_edges"):
+		Lx.player.call("prime_input_edges") # D7 BUGS4: the press meant for the card never also uses the shrine under it
 	if ceremony.try_skip(event):
 		queue_redraw(); return true
 	return false
 
 func reset_session_banners() -> void:
-	_banner_cooldowns.clear(); _seen_boss_intros.clear(); ceremony.reset()
+	_banner_cooldowns.clear(); _seen_boss_intros.clear(); ceremony.reset(); _juice.reset()
+	if objective_line != null: objective_line.reset()
 
 func spawn_world_cue(string_id: String, world_pos: Vector2, color_name: String = "gold", duration: float = 1.4, args: Array = []) -> void:
 	var txt: String = LxStrings.fmt(string_id, args) if not args.is_empty() else LxStrings.text(string_id)
@@ -188,18 +215,24 @@ func spawn_screen_cue(string_id: String, screen_pos: Vector2, color_name: String
 func clear_cues() -> void: _cues.clear(); _notice_text = ""; _notice_t = 0.0; _challenge["active"] = false; _zip_cue_alpha = 0.0; queue_redraw()
 
 func _on_beacon_lit(island_id: int, _beacon_id: String) -> void:
+	if island_id == 1: return # D5: Bell Isle's beacon shows its own catch (the text sat over its crown)
 	var ck: String = str(BEACON_CUES.get(island_id, "CUE_BEACON_LIT"))
 	spawn_screen_cue(ck, Vector2(160.0, 34.0), LxBiomePalette.key(island_id, "glow"), 1.8)
 
-func _on_waystone_lit(island_id: int, _waystone_id: String) -> void:
-	spawn_screen_cue("CUE_WAYSTONE_LIT", Vector2(160.0, 34.0), LxBiomePalette.key(island_id, "glow"), 1.6)
+func _on_waystone_lit(_island_id: int, _waystone_id: String) -> void:
+	pass # the waystone's own title says WAYSTONE LIT! once, on the first light (a cue here doubled it, and said it on every rest)
 
 func _on_move_unlocked(move_id: String) -> void:
 	if not _has_lantern(): return
+	var bw: float = LxBeaconCeremony.cards_wait_s() # D5: a beacon's gift card waits for its flame to catch and flare
+	if bw > 0.0 and is_inside_tree(): get_tree().create_timer(bw, false).timeout.connect(_on_move_unlocked.bind(move_id)); return
 	if move_id == "throw" and Lx.state != null and Lx.state.island_id == 1 and not Lx.state.has_move("dash"): return
+	# D6 (blind round 4, item 6): the gap's own SHIFT keycap teaches the dash before the crossing; a card due after Wick
+	# has already dashed over it would only cover him on the far side, with a foe in view.
+	if move_id == "dash" and Lx.state != null and bool(Lx.state.story_flags.get("tut_dash_crossed", false)): return
 	var name_key: String = str(Lx.get_move_data(move_id).get("name_key", "CUE_SHRINE_CLAIMED"))
 	if LxHudFx.narration_has_title(): return
-	ceremony.trigger_reward("move_" + move_id, name_key, str(MOVE_COLORS.get(move_id, "gold")), ["star"])
+	ceremony.trigger_reward("move_" + move_id, name_key, str(MOVE_COLORS.get(move_id, "gold")), ["star"], move_id)
 
 func _on_great_lamp_relit(island_id: int) -> void:
 	ceremony.trigger_reward("crown", "MAP_DUNGEON_CLEAR", LxBiomePalette.key(island_id, "border"), ["isl_%d" % clampi(island_id, 1, 8), "lantern"])
@@ -226,18 +259,16 @@ func _on_boss_defeated(boss_id: String, _island_id: int) -> void:
 			_boss_max_hp = float(rem[0]["max_hp"]); _boss_trail_hp = float(rem[0]["trail_hp"]); _boss_phase = int(rem[0]["phase"])
 			queue_redraw(); return
 	hide_boss()
-func _on_ember_piece(_total: int) -> void: spawn_screen_cue("CUE_EMBER_FOUND", Vector2(160.0, 34.0), "apricot", 1.8)
+func _on_ember_piece(_total: int) -> void: pass # D10 HUDFLOW: the ember's named card says EMBER PIECE 3/8 (no float as well)
+## D4I BUGS (clip 16): a chest or drop that says EMBER PIECE FOUND! as a title gets no second float from the HUD.
+func _on_narration_cue(_id: String, _style: String = "", _secs: float = 0.0) -> void: pass # D10: no ember float to clear (the card names it)
 
-func _on_enemy_hit(enemy: Object, _hit: Object, result: int) -> void:
-	if _hit_cue_cd > 0.0 or enemy == null: return
-	var wpos: Vector2 = (enemy as Node2D).global_position if enemy is Node2D else Vector2.ZERO
-	if result == 0:
-		_hit_cue_cd = 0.45
-		var eats: bool = str(enemy.get("kind")) in ["snatcher", "gull_thief", "mire_snuffer"]
-		spawn_world_cue("CUE_EATS_BOLTS" if eats else "CUE_BLOCKED", wpos, "apricot" if eats else "stone", 1.0)
-	elif result == 2:
-		_hit_cue_cd = 0.35
-		spawn_world_cue("CUE_OPEN", wpos, "gold", 1.0)
+func _on_enemy_hit(enemy: Object, _hit: Object, _result: int) -> void:
+	if enemy is LxEnemyBrain and is_instance_valid(enemy) and ((enemy as LxEnemyBrain).is_boss or not (enemy as LxEnemyBrain).boss_id.is_empty()):
+		enemy.set_meta(LxBossHud.BAR_ON, true) # D10 HUDFLOW: a boss's bar comes in at Wick's first blow, whatever it did
+	_impact_t = 0.35
+	# no combat words (Marwan, 2026-12-03: "dont have text just feedback"): a block, a glance or a swallowed bolt reads
+	# through LxDeflectFx at the face that turned it, an opening through the foe's gold feet mark (D3_CLEAN.md)
 
 func _on_lantern_stolen(_thief: Object, pos: Vector2) -> void:
 	spawn_world_cue("CUE_LANTERN_STOLEN", pos, "coral", 1.6)
@@ -245,34 +276,36 @@ func _on_lantern_stolen(_thief: Object, pos: Vector2) -> void:
 
 func tick_sim(delta: float) -> void:
 	_sim_tick_frame = Engine.get_process_frames(); _tick_hud(delta)
+	if objective_line != null: objective_line.tick_sim(delta)
 
 func _process(delta: float) -> void:
 	if _sim_tick_frame != Engine.get_process_frames(): _tick_hud(delta)
 
 func _tick_hud(delta: float) -> void:
-	if not visible: return
+	if not visible: _shard_ctr.sync_hidden(); return
 	_blink_t += delta
 	_hit_cue_cd = maxf(0.0, _hit_cue_cd - delta)
-	_shard_pop_t = maxf(0.0, _shard_pop_t - delta)
-	_heart_pop_t = maxf(0.0, _heart_pop_t - delta)
+	_shard_ctr.tick(delta)
+	if Lx.state != null: _juice.tick(delta, _count_island_beacons(Lx.state.island_id), _juice_keys(), LxHudFx.is_ceremony_active())
+	_heart_pop_t = maxf(0.0, _heart_pop_t - delta); _heart_loss_t = maxf(0.0, _heart_loss_t - delta)
 	if Lx.state != null:
-		if _last_shards >= 0 and Lx.state.shards != _last_shards:
-			_shard_pop_t = 0.28 if Lx.state.shards > _last_shards else 0.0
-			_shard_idle_t = 0.0
-		else:
-			_shard_idle_t += delta
-		_last_shards = Lx.state.shards
 		if _last_hearts >= 0.0 and not is_equal_approx(Lx.state.hearts, _last_hearts):
 			_heart_pop_t = 0.24
+			if Lx.state.hearts < _last_hearts: _heart_loss_t = 0.24; _impact_t = 0.35
 			_moves_idle_t = 0.0
 		_last_hearts = Lx.state.hearts
 	_moves_idle_t = 0.0 if _boss_active else (_moves_idle_t + delta)
+	_impact_t = maxf(0.0, _impact_t - delta); var calm_p: bool = _impact_t <= 0.0 and not HudJuice.threat_live()
+	_prompt_a = move_toward(_prompt_a, 1.0 if calm_p else 0.0, delta * (3.0 if calm_p else 10.0))
 	ceremony.tick(delta, _boss_active)
 	if _boss_active:
 		if _boss_trail_hp > _boss_hp: _boss_trail_hp = maxf(_boss_hp, _boss_trail_hp - _boss_max_hp * 0.45 * delta)
 		for be: Dictionary in _boss_entries:
-			var b_hp: float = float(be["hp"]); var b_tr: float = float(be["trail_hp"])
-			if b_tr > b_hp: be["trail_hp"] = maxf(b_hp, b_tr - float(be["max_hp"]) * 0.45 * delta)
+			var b_hp: float = float(be["hp"]); var b_tr: float = float(be["trail_hp"]); var b_hold: float = float(be.get("hold", 0.0))
+			be["hold"] = maxf(0.0, b_hold - delta); be["in_t"] = float(be.get("in_t", 0.0)) + delta
+			if b_tr > b_hp and b_hold <= 0.0: be["trail_hp"] = maxf(b_hp, b_tr - float(be["max_hp"]) * 0.45 * delta)
+			_tick_bar_band(be, delta, _boss_entries.size() == 1)
+		if not _boss_entries.is_empty(): _boss_bar_top = bool(_boss_entries[0].get("top", false))
 	if not _cues.is_empty():
 		var kept: Array[Dictionary] = []
 		for cue: Dictionary in _cues:
@@ -282,7 +315,8 @@ func _tick_hud(delta: float) -> void:
 	if not _notice_text.is_empty():
 		_notice_t += delta
 		if _notice_t >= _notice_dur: _notice_text = ""
-	var want_zip: bool = not _boss_active and _has_lantern() and Lx.state != null and Lx.state.has_move("throw") and Lx.player != null
+	var want_zip: bool = _prompt_a > 0.6 and not _boss_active and not LxHudFx.is_ceremony_active() and _has_lantern() and Lx.state != null and Lx.state.has_move("throw") and Lx.player != null \
+			and LxIsland1TutorialFlow.zip_cue_allowed() # D7 ONBOARD3: no ZIP plate in the first fight; the demo teaches zip at Pip's nest
 	if want_zip:
 		var lo: Variant = Lx.player.get("lantern")
 		want_zip = lo is Object and (lo as Object).has_method("is_lure_active") and bool((lo as Object).call("is_lure_active"))
@@ -290,6 +324,20 @@ func _tick_hud(delta: float) -> void:
 	_sync_player_ember()
 	LxHudFx.sync_reticle_visibility(self)
 	queue_redraw()
+
+## D11 UXBUGS item 4 (blind round 7: the boss bar covered the Keeper standing under it, see-through or not): a lone bar
+## whose boss has stood under it BAR_FLIP_S (and isn't under the other band) moves to the other band in a quick slide,
+## at most once per BAR_FLIP_CD (the D6 bar that followed the Keeper north and south of Wick flipped too often).
+const BAR_FLIP_S: float = 0.4
+const BAR_FLIP_CD: float = 2.0
+func _tick_bar_band(be: Dictionary, delta: float, single: bool) -> void:
+	if single and bool(be.get("flips", false)):
+		be["flip_cd"] = maxf(0.0, float(be.get("flip_cd", 0.0)) - delta)
+		be["under_t"] = (float(be.get("under_t", 0.0)) + delta) if bool(be.get("under", false)) else 0.0
+		if float(be["under_t"]) >= BAR_FLIP_S and float(be["flip_cd"]) <= 0.0 and not bool(be.get("under_o", false)):
+			be["top"] = not bool(be.get("top", false)); be["under_t"] = 0.0; be["flip_cd"] = BAR_FLIP_CD; be["under"] = false
+	var ty: float = 26.0 if bool(be.get("top", false)) else 148.0
+	be["bar_y"] = ty if LxHudFx.flash_reduced() else move_toward(float(be.get("bar_y", ty)), ty, delta * 900.0)
 
 func _sync_player_ember() -> void:
 	if Lx.state == null or not Lx.state.has_move("sunflare"): return
@@ -306,47 +354,61 @@ func _draw() -> void:
 	var show_ember: bool = bool(vis.get("show_ember", true))
 	var notice_col: Color = _notice_color()
 	var notice_r: Rect2 = _compute_notice_rect() if notice_col.a > 0.0 else Rect2()
-	if show_hearts: _draw_hearts(Vector2(5.0, 5.0))
+	var hl := Vector2(LxView.hud_left(), 0.0) # wide mode: corner groups at the real (safe) screen edges
+	var hr := Vector2(LxView.hud_right(), 0.0)
+	draw_set_transform(hl)
+	if show_hearts: _draw_hearts(Vector2(5.0, 5.0)); _juice.draw_hearts(self, Vector2(5.0, 5.0))
 	LxHudOverlays.draw_temper_mark(self, Vector2(5.0, 5.0), clampi(Lx.state.max_hearts, 4, 12), show_hearts)
+	draw_set_transform(Vector2.ZERO)
 	var in_dng: bool = Lx.world != null and Lx.world.get("is_dungeon") == true
-	var show_beacon: bool = not _boss_active and not in_dng and Lx.state.island_id > 0 and _notice_text.is_empty() and not LxHudFx.is_ceremony_active()
-	if show_beacon: _draw_beacon_gauge(160.0, 4.0)
+	var cer: bool = LxHudFx.hides_hud() # letterboxed scenes and ceremonies: no map, kit or meters (D6: not a small count card)
+	var show_beacon: bool = not _boss_active and not in_dng and Lx.state.island_id > 0 and _notice_text.is_empty() and not cer
+	if show_beacon: _draw_beacon_gauge(160.0, 2.0); _juice.draw_beacons(self, 160.0, 2.0)
 	if bool(_challenge.get("active", false)):
 		LxHudOverlays.draw_challenge_timer(self, _challenge, _blink_t, 16.0 if (show_beacon or notice_r.has_area()) else 4.0)
+	draw_set_transform(hr)
 	var keys_shown: bool = _draw_shards_and_keys(Vector2(315.0, 5.0))
-	_draw_moves_tray(Vector2(5.0, 160.0))
-	if not _boss_active: _draw_zip_cue(Vector2(5.0, 148.0))
-	if show_minimap and Lx.world != null and not _boss_active:
-		var mm_o := Vector2(263.0, 22.0 if keys_shown else 16.0)
+	if keys_shown: _juice.draw_keys(self, Vector2(315.0, 5.0))
+	draw_set_transform(hl)
+	if not cer: _draw_moves_tray(Vector2(5.0, 158.0)); _juice.draw_moves(self, Vector2(5.0, 158.0))
+	if not _boss_active: _draw_zip_cue(Vector2(5.0, 146.0))
+	draw_set_transform(hr)
+	var mm_o := Vector2(263.0, 22.0 if keys_shown else 16.0) # D11 item 5: the map steps aside off a world text (r9's plaques)
+	if show_minimap and Lx.world != null and not _boss_active and not cer and LxHudPrompt.clear_of(Rect2(hr + mm_o - Vector2(2.0, 2.0), Vector2(56.0, 42.0))):
 		var mg: String = LxStrings.sanitize(Lx.input.get_glyph("lx_map"), 6) if Lx.input != null else "-"
 		var mw: float = float(LxPixelFont.width(LxStrings.fmt("HUD_MAP_HINT", [mg if not mg.is_empty() else "-"]), 1))
 		draw_rect(Rect2(mm_o.x + 50.0 - mw, mm_o.y + 30.0, mw + 4.0, 9.0), Color(LxPalette.PAL["void"] as Color, 0.72))
 		LxMinimap.draw_minimap(self, mm_o, _blink_t)
-	if show_ember and Lx.state.has_move("sunflare"): _draw_ember_meter(Vector2(246.0, 166.0))
+	if show_ember and not cer and Lx.state.has_move("sunflare"): _draw_ember_meter(Vector2(246.0, 166.0))
+	draw_set_transform(Vector2.ZERO)
 	if _boss_active: _draw_boss_bar()
-	var prompt_r: Rect2 = _draw_interact_prompt(notice_r)
+	var prompt_r: Rect2 = LxHudPrompt.draw(self, notice_r, _prompt_a, _boss_active, _boss_yard)
 	LxHudFx.draw_cues(self, _cues, prompt_r, notice_r)
 	if notice_r.has_area(): _draw_notice(notice_r, notice_col)
 	LxHudFx.draw_indicators(self, _blink_t, _boss_active, _boss_phase)
 	ceremony.draw(self)
+	if show_hearts and bool(ceremony.boss_intro.get("active", false)): # the name card's letterbox hid the first heart row
+		draw_set_transform(hl); _draw_hearts(Vector2(5.0, 5.0)); draw_set_transform(Vector2.ZERO) # (blind review: the second row read as stray)
 
-func _draw_hearts(origin: Vector2) -> void:
+func _draw_hearts(origin: Vector2) -> void: # D4M: bigger hearts (luxel/ui/hud_hearts.gd)
 	var max_h: int = clampi(Lx.state.max_hearts, 4, 12); var cur_h: float = clampf(Lx.state.hearts, 0.0, float(max_h))
+	var fred: bool = LxHudFx.flash_reduced()
+	var shake: float = 0.0 # a lost heart shakes the row for 0.24 s (1 px, every other frame)
+	if _heart_loss_t > 0.0 and not fred: shake = 1.0 if int(_heart_loss_t * 40.0) % 2 == 0 else -1.0
+	var last: bool = cur_h > 0.0 and cur_h <= 1.0
+	var breath: bool = last and (fred or fmod(_blink_t, 1.6) < 0.8) # the last heart breathes slowly
+	var void_c: Color = LxPalette.PAL["void"] as Color
 	for i: int in range(max_h):
-		var pos: Vector2 = origin + Vector2(float((i % 6) * 7), float((i / 6) * 7) - (1.0 if (_heart_pop_t > 0.0 and i == maxi(0, ceili(cur_h) - 1)) else 0.0))
-		draw_rect(Rect2(pos - Vector2.ONE, Vector2(7.0, 7.0)), LxPalette.PAL["night"])
-		for r: Rect2 in HEART_PIXELS: draw_rect(Rect2(pos + r.position, r.size), LxPalette.PAL["plum"])
+		var lift: float = maxf(_juice.heart_settle(i), 1.0 if (_heart_pop_t > 0.0 and _heart_loss_t <= 0.0 and i == maxi(0, ceili(cur_h) - 1)) else 0.0)
+		var pos: Vector2 = LxHudHearts.slot_pos(origin, i) + Vector2(shake, -lift)
 		var fill_amt: float = cur_h - float(i)
-		if fill_amt >= 0.75:
-			for r: Rect2 in HEART_PIXELS: draw_rect(Rect2(pos + r.position, r.size), LxPalette.PAL["coral"])
-			draw_rect(Rect2(pos + Vector2(1.0, 1.0), Vector2(1.0, 1.0)), LxPalette.PAL["rose"])
-		elif fill_amt >= 0.25:
-			for r: Rect2 in HALF_HEART_PIXELS: draw_rect(Rect2(pos + r.position, r.size), LxPalette.PAL["coral"])
+		var rim: Color = (LxPalette.PAL["rose"] as Color) if (breath and i == 0) else void_c
+		LxHudHearts.draw_heart(self, pos, 1.0 if fill_amt >= 0.75 else (0.5 if fill_amt >= 0.25 else 0.0), rim)
 	LxHudOverlays.draw_heart_extras(self, origin, max_h, _blink_t)
-	if cur_h > 0.0 and cur_h <= 1.0 and (LxHudFx.flash_reduced() or fmod(_blink_t, 0.6) < 0.35):
-		var lh_x: float = origin.x + float(mini(max_h, 6)) * 7.0 + 3.0
+	if last and (fred or sin(_blink_t * 3.0) > -0.5):
+		var lh_x: float = origin.x + LxHudHearts.row_w(max_h) + 3.0
 		var has_top_extra: bool = Lx.state.half_lanterns > 0 or (Lx.state.get_upgrade_rank("spare_wick") > 0 and Lx.state.is_spare_wick_allowed())
-		var lh_y: float = origin.y + (8.0 if has_top_extra else 0.0)
+		var lh_y: float = origin.y + (9.0 if has_top_extra else 1.0)
 		LxPixelFont.draw_left(self, LxStrings.text("HUD_LAST_HEART"), Vector2(lh_x, lh_y), LxPalette.PAL["coral"], 1)
 
 
@@ -354,12 +416,14 @@ func _draw_beacon_gauge(cx: float, y: float) -> void:
 	LxHudOverlays.draw_beacon_gauge(self, cx, y, Lx.state.island_id, _count_island_beacons(Lx.state.island_id), LANTERN_FRAME)
 
 func _draw_shards_and_keys(top_right: Vector2) -> bool:
-	var shard_str: String = LxStrings.fmt("HUD_SHARDS_FMT", [Lx.state.shards])
+	var shard_str: String = LxStrings.fmt("HUD_SHARDS_FMT", [_shard_ctr.value()])
 	var tw: float = float(LxPixelFont.width(shard_str, 1))
 	var icon_x: float = top_right.x - tw - 8.0
+	var _shard_pop_t: float = _shard_ctr.pop_t
 	var y: float = top_right.y - (1.0 if _shard_pop_t > 0.0 else 0.0)
-	var shard_dim: bool = _shard_idle_t > 4.0 and _shard_pop_t <= 0.0
+	var shard_dim: bool = _shard_ctr.idle_t > 4.0 and _shard_pop_t <= 0.0 and _shard_ctr.jack_t <= 0.0
 	draw_rect(Rect2(icon_x - 2.0, y - 2.0, tw + 12.0, 9.0), Color(LxPalette.PAL["void"] as Color, 0.45 if shard_dim else 0.72))
+	_shard_ctr.draw_extras(self, Rect2(icon_x - 2.0, y - 2.0, tw + 12.0, 9.0))
 	draw_rect(Rect2(icon_x, y - 1.0, 5.0, 7.0), LxPalette.PAL["night"])
 	draw_rect(Rect2(icon_x + 2.0, y, 1.0, 5.0), LxPalette.PAL["cream"] if _shard_pop_t > 0.0 else (LxPalette.PAL["apricot"] if shard_dim else LxPalette.PAL["gold"]))
 	draw_rect(Rect2(icon_x + 1.0, y + 1.0, 3.0, 3.0), LxPalette.PAL["apricot"] if shard_dim else LxPalette.PAL["gold"])
@@ -373,98 +437,41 @@ func _draw_shards_and_keys(top_right: Vector2) -> bool:
 	return false
 
 
+## The wick-key count shown in this place, or -1 when no key counter is drawn (HUD juice watches it rise).
+func _juice_keys() -> int:
+	if Lx.state.region_id == "overworld" and Lx.state.room_id.is_empty(): return -1
+	var dung_id: String = Lx.packs.dungeon_of(Lx.state.island_id, Lx.state.region_id) if Lx.packs != null else ""
+	if dung_id.is_empty(): dung_id = str(Lx.get_island_data(Lx.state.island_id).get("dungeon_id", ""))
+	return Lx.state.get_key_count(dung_id, "wick_key") if not dung_id.is_empty() else -1
+
 func _draw_moves_tray(origin: Vector2) -> void:
-	if not _has_lantern(): return
-	if Lx.data_moves.is_empty(): Lx.load_all_data()
-	var order: Array = Lx.data_moves.get("order", []) as Array
-	var unlocked: Array[String] = []
-	for item: Variant in order:
-		var mid: String = str(item)
-		if Lx.state.has_move(mid): unlocked.append(mid)
-	var step_x: float = 21.0
-	var slot_x: float = origin.x
-	var pulse_fast: bool = LxHudFx.flash_reduced() or fmod(_blink_t, 0.44) < 0.22
-	var lan_v: Variant = Lx.player.get("lantern") if Lx.player != null else null
-	var lan_stolen: bool = lan_v is Object and int((lan_v as Object).get("state")) == 4
-	var dash_v: Variant = Lx.player.get("move_dash") if Lx.player != null else null
-	var dash_cd: float = float((dash_v as Object).get("cooldown_left")) if dash_v is Object else 0.0
-	var beam_v: Variant = Lx.player.get("move_beam") if Lx.player != null else null
-	var beam_cd: float = float((beam_v as Object).get("cooldown_left")) if beam_v is Object else 0.0
-	var lens_v: Variant = Lx.player.get("move_lens") if Lx.player != null else null
-	var lens_active: bool = lens_v is Object and (lens_v as Object).has_method("is_pulse_active") and bool((lens_v as Object).call("is_pulse_active"))
-	var lens_warn: bool = lens_v is Object and (lens_v as Object).has_method("is_warning") and bool((lens_v as Object).call("is_warning"))
-	var lens_ratio: float = float((lens_v as Object).call("get_pulse_ratio")) if (lens_v is Object and (lens_v as Object).has_method("get_pulse_ratio")) else 0.0
-	var lens_cd: float = float((lens_v as Object).get("cooldown_left")) if lens_v is Object else 0.0
-	var wings_v: Variant = Lx.player.get("move_wings") if Lx.player != null else null
-	var wings_gliding: bool = wings_v is Object and bool((wings_v as Object).get("gliding"))
-	var wings_frac: float = clampf(float((wings_v as Object).get("glide_time_left")) / maxf(0.05, float((wings_v as Object).get("glide_duration"))), 0.0, 1.0) if wings_gliding else 0.0
-	var ember_ready: bool = _ember_val >= _ember_max - 0.001
-	if not unlocked.is_empty():
-		draw_rect(Rect2(origin.x - 1.0, origin.y + 11.0, float(unlocked.size()) * step_x - 2.0, 7.0), Color(LxPalette.PAL["void"] as Color, 0.62))
-	for mid: String in unlocked:
-		var mdata: Dictionary = Lx.get_move_data(mid)
-		var is_passive: bool = bool(mdata.get("passive", false))
-		var action_id: String = str(mdata.get("action", ""))
-		var col_name: String = str(MOVE_COLORS.get(mid, "gold"))
-		var bdr_col: String = col_name
-		var icon_col: Color = LxPalette.color(col_name)
-		var is_locked: bool = Lx.player != null and Lx.player.has_method("is_move_locked") and bool(Lx.player.call("is_move_locked", mid))
-		if is_locked:
-			bdr_col = "wine"; icon_col = LxPalette.PAL["mauve"]
-		elif (mid == "dash" and dash_cd > 0.02) or (mid == "beam" and beam_cd > 0.02):
-			bdr_col = "dusk"; icon_col = LxPalette.PAL["mauve"]
-		elif mid == "wings" and wings_gliding:
-			bdr_col = "cream" if pulse_fast else "ice"; icon_col = LxPalette.PAL["ice"]
-		elif mid == "lens":
-			if lens_active:
-				bdr_col = ("coral" if pulse_fast else "ice") if lens_warn else ("cream" if pulse_fast else "ice")
-				icon_col = LxPalette.PAL["coral"] if (lens_warn and pulse_fast) else LxPalette.PAL["ice"]
-			elif lens_cd > 0.02:
-				bdr_col = "dusk"; icon_col = LxPalette.PAL["mauve"]
-		elif mid == "sunflare" and ember_ready: bdr_col = "cream" if pulse_fast else "gold"
-		elif mid == "throw" and lan_stolen: bdr_col = "coral" if pulse_fast else "wine"
-		var box := Rect2(slot_x, origin.y, 13.0, 11.0)
-		LxPixelFont.draw_panel(self, box, "night", bdr_col, "void")
-		_draw_move_icon(mid, box.position + Vector2(3.0, 2.0), icon_col)
-		if is_locked:
-			LxHudOverlays.draw_locked_move_badge(self, box)
-		elif mid == "dash" and dash_cd > 0.02:
-			var frac: float = clampf(1.0 - dash_cd / maxf(0.15, Lx.state.get_effective_dash_cooldown() + 0.17), 0.0, 1.0)
-			draw_rect(Rect2(slot_x + 2.0, origin.y + 9.0, floorf(9.0 * frac), 1.0), LxPalette.PAL["coral"])
-		elif mid == "beam" and beam_cd > 0.02:
-			var bfrac: float = clampf(1.0 - beam_cd / maxf(0.1, float(mdata.get("cooldown", 0.45))), 0.0, 1.0)
-			draw_rect(Rect2(slot_x + 2.0, origin.y + 9.0, floorf(9.0 * bfrac), 1.0), LxPalette.PAL["gold"])
-		elif mid == "wings" and wings_gliding:
-			draw_rect(Rect2(slot_x + 2.0, origin.y + 9.0, maxf(1.0, floorf(9.0 * wings_frac)), 1.0), LxPalette.PAL["coral"] if wings_frac < 0.28 else LxPalette.PAL["ice"])
-		elif mid == "lens":
-			if lens_active:
-				draw_rect(Rect2(slot_x + 2.0, origin.y + 9.0, maxf(1.0, floorf(9.0 * lens_ratio)), 1.0), LxPalette.PAL["coral"] if (lens_warn and pulse_fast) else LxPalette.PAL["ice"])
-			elif lens_cd > 0.02:
-				var lfrac: float = clampf(1.0 - lens_cd / maxf(0.1, float(mdata.get("cooldown", 6.0))), 0.0, 1.0)
-				draw_rect(Rect2(slot_x + 2.0, origin.y + 9.0, floorf(9.0 * lfrac), 1.0), LxPalette.PAL["sky"])
-		var g_col: Color = LxPalette.PAL["mauve"] if (is_locked or (_moves_idle_t > 5.0 and not _boss_active)) else LxPalette.PAL["stone"]
-		if mid == "wings":
-			var raw_dg: String = Lx.input.get_glyph("lx_dash").to_upper() if Lx.input != null else ""
-			var dg: String = "SHF" if raw_dg == "SHIFT" else LxStrings.sanitize(raw_dg, 3)
-			var wlbl: String = LxStrings.fmt("HUD_HOLD_SHORT_FMT", [dg]) if (not dg.is_empty() and LxStrings.has_id("HUD_HOLD_SHORT_FMT")) else LxStrings.text("OPT_MODE_HOLD")
-			LxPixelFont.draw_centered(self, wlbl, slot_x + 6.5, origin.y + 12.0, LxPalette.PAL["ice"] if (wings_gliding and not is_locked) else g_col, 1)
-		elif not is_passive and not action_id.is_empty() and Lx.input != null:
-			var glyph: String = LxStrings.sanitize(Lx.input.get_glyph(action_id).to_upper(), 5)
-			LxPixelFont.draw_centered(self, glyph, slot_x + 6.5, origin.y + 12.0, g_col, 1)
-		elif mid == "prism":
-			draw_rect(Rect2(slot_x + 3.0, origin.y + 13.0, 1.0, 2.0), LxPalette.PAL["sky"])
-			draw_rect(Rect2(slot_x + 6.0, origin.y + 12.0, 1.0, 3.0), LxPalette.PAL["ice"])
-			draw_rect(Rect2(slot_x + 9.0, origin.y + 13.0, 1.0, 2.0), LxPalette.PAL["sky"])
-		else:
-			draw_rect(Rect2(slot_x + 5.0, origin.y + 13.0, 3.0, 2.0), LxPalette.color(col_name))
-		slot_x += step_x
-	LxHudOverlays.draw_firefly_slot(self, slot_x, origin.y, _blink_t, _moves_idle_t > 5.0 and not _boss_active)
+	if _has_lantern():
+		LxHudOverlays.draw_moves_tray(self, origin, MOVE_COLORS, _blink_t, _ember_val, _ember_max, _moves_idle_t > 5.0 and not _boss_active)
 
 func _draw_zip_cue(origin: Vector2) -> void:
-	LxHudOverlays.draw_zip_cue(self, origin, _zip_cue_alpha)
+	if Lx.state != null and bool(Lx.state.story_flags.get("tut_zip_done", false)): return
+	LxHudOverlays.draw_zip_cue(self, _zip_cue_origin(origin), _zip_cue_alpha)
 
-func _draw_move_icon(move_id: String, at: Vector2, col: Color) -> void:
-	LxHudOverlays.draw_move_icon(self, move_id, at, col)
+## D6 (blind round 4, item 6): the ZIP! plate sits beside the parked lantern, where the eye already is, on the side away
+## from Wick, until the first zip; the corner spot is the fallback when the lantern is off screen.
+func _zip_cue_origin(fallback: Vector2) -> Vector2:
+	if Lx.player == null or not is_instance_valid(Lx.player): return fallback
+	var lo: Variant = Lx.player.get("lantern")
+	if not (lo is Object) or not ((lo as Object).get("pos") is Vector2): return fallback
+	var lsp: Vector2 = _world_to_screen((lo as Object).get("pos") as Vector2)
+	var lo_x: float = -LxView.pad(); var vw: float = LxView.BASE_W + LxView.pad() # the centred UI layer's span
+	if lsp.x < lo_x + 6.0 or lsp.x > vw - 6.0 or lsp.y < 10.0 or lsp.y > 172.0: return fallback
+	var wsp: Vector2 = _world_to_screen((Lx.player as Node2D).global_position) if Lx.player is Node2D else lsp
+	var w: float = 44.0 # the plate's width with a LMB keycap; clamped below so it never leaves the screen
+	var right: bool = wsp.x <= lsp.x # away from Wick
+	var x: float = lsp.x + 9.0 if right else lsp.x - 9.0 - w
+	if x + w > vw - 2.0: x = lsp.x - 9.0 - w
+	if x < lo_x + 2.0: x = lsp.x + 9.0
+	var at := Vector2(roundf(clampf(x, lo_x + 2.0, vw - w - 2.0)), roundf(clampf(lsp.y - 10.0, 16.0, 160.0)))
+	return at - Vector2(LxView.hud_left(), 0.0) # drawn under the left-corner shift
+
+func _draw_move_icon(move_id: String, at: Vector2, col: Color, dimmed: bool = false) -> void:
+	LxHudOverlays.draw_move_icon(self, move_id, at, col, dimmed)
 
 func _draw_ember_meter(at: Vector2) -> void:
 	LxHudOverlays.draw_ember_meter(self, at, _ember_val, _ember_max, _blink_t, not _boss_active)
@@ -475,84 +482,9 @@ func _draw_boss_bar() -> void:
 	else:
 		LxBossHud.draw_boss_bars(self, _boss_entries, _blink_t)
 
-func _draw_interact_prompt(notice_rect: Rect2 = Rect2()) -> Rect2:
-	if Lx.player == null or not is_instance_valid(Lx.player) or not (Lx.player is Node2D): return Rect2()
-	var sf_v: Variant = Lx.player.get("move_sunflare")
-	if is_instance_valid(sf_v) and sf_v is Object and float((sf_v as Object).get("flare_vis_t")) > 0.0: return Rect2()
-	if LxHudFx.is_ceremony_active(): return Rect2()
-	if Lx.player.has_method("is_grabbing") and bool(Lx.player.call("is_grabbing")):
-		var gblk: Variant = Lx.player.get("grabbed_block")
-		var gpos: Vector2 = (Lx.player as Node2D).global_position
-		if is_instance_valid(gblk) and gblk is Object:
-			var bpv: Variant = (gblk as Object).get("pos")
-			if bpv is Vector2: gpos = bpv as Vector2
-		var gtxt: String = LxStrings.text("HUD_PUSH_PULL")
-		var gw: float = float(LxPixelFont.width(gtxt, 1)) + 8.0
-		var grect: Rect2 = _place_prompt_rect(gpos, gw, 11.0, notice_rect)
-		LxPixelFont.draw_panel(self, grect, "deep", "sky", "night")
-		LxPixelFont.draw_centered(self, gtxt, grect.position.x + gw * 0.5, grect.position.y + 3.0, LxPalette.PAL["ice"], 1)
-		return grect
-	if Lx.world == null or not Lx.world.has_method("get_interactables"): return Rect2()
-	var items_v: Variant = Lx.world.call("get_interactables")
-	if not (items_v is Array): return Rect2()
-	var ppos: Vector2 = (Lx.player as Node2D).global_position
-	var best_pid: String = ""
-	var best_pos: Vector2 = Vector2.ZERO
-	var best_d2: float = INF
-	for item: Variant in (items_v as Array):
-		if not is_instance_valid(item) or not (item is Object): continue
-		var obj: Object = item as Object
-		if not _prop_bool(obj, "active") or _prop_bool(obj, "opened") or _prop_bool(obj, "collected") or _prop_bool(obj, "shattered"): continue
-		if not obj.has_method("get_interact_prompt"): continue
-		var pid: String = str(obj.call("get_interact_prompt"))
-		if pid.is_empty(): continue
-		var it_pos_v: Variant = obj.get("pos")
-		var it_pos: Vector2 = (it_pos_v as Vector2) if it_pos_v is Vector2 else ((obj as Node2D).global_position if obj is Node2D else Vector2.ZERO)
-		var it_rad: float = float(obj.get("radius")) if obj.get("radius") != null else 14.0
-		var base_r: float = Lx.state.get_effective_pickup_radius() if (Lx.state != null and Lx.state.has_method("get_effective_pickup_radius")) else 24.0
-		var reach: float = maxf(base_r, it_rad + 10.0)
-		var d2: float = it_pos.distance_squared_to(ppos)
-		if d2 <= reach * reach and d2 < best_d2:
-			best_d2 = d2; best_pid = pid; best_pos = it_pos
-	if best_pid.is_empty() and Lx.world != null and Lx.world.has_method("get_firefly_prompt_near"):
-		var fp: Dictionary = Lx.world.call("get_firefly_prompt_near", ppos, 24.0) as Dictionary
-		if not fp.is_empty():
-			best_pid = str(fp.get("prompt", ""))
-			best_pos = fp.get("pos", ppos) as Vector2
-	if best_pid.is_empty(): return Rect2()
-	if _boss_active and best_pid == "PROMPT_TRANSFORMER": best_pid = "PROMPT_TURN_MIRROR"
-	var label: String = LxStrings.text(best_pid) if LxStrings.has_id(best_pid) else LxStrings.sanitize(best_pid)
-	if label.is_empty(): return Rect2()
-	var glyph: String = "-"
-	if Lx.input != null:
-		var raw_g: String = LxStrings.sanitize(Lx.input.get_glyph("lx_interact"), 6)
-		if not raw_g.is_empty(): glyph = raw_g
-	var txt: String = LxStrings.fmt("HUD_KEY_PROMPT_FMT", [glyph, label])
-	var w: float = float(LxPixelFont.width(txt, 1)) + 8.0
-	var rect: Rect2 = _place_prompt_rect(best_pos, w, 11.0, notice_rect)
-	var p_isl: int = Lx.state.island_id if Lx.state != null else 1
-	LxPixelFont.draw_panel(self, rect, "dusk", LxBiomePalette.key(p_isl, "border"), "night")
-	LxPixelFont.draw_centered(self, txt, rect.position.x + w * 0.5, rect.position.y + 3.0, LxPalette.PAL["cream"], 1)
-	return rect
-
-func _place_prompt_rect(world_pos: Vector2, w: float, h: float, notice_rect: Rect2) -> Rect2:
-	var anchor_sp: Vector2 = _world_to_screen(world_pos)
-	var player_sp: Vector2 = _world_to_screen((Lx.player as Node2D).global_position) if (Lx.player != null and is_instance_valid(Lx.player) and Lx.player is Node2D) else anchor_sp
-	var sp: Vector2 = anchor_sp + Vector2(0.0, -24.0)
-	var half_w: float = w * 0.5
-	var cx: float = clampf(sp.x, 8.0 + half_w, 312.0 - half_w)
-	var raw_y: float = sp.y - h * 0.5
-	var py: float = clampf(raw_y, 18.0, 146.0 - h)
-	var rect := Rect2(roundf(cx - half_w), roundf(py), w, h)
-	var hits_notice: bool = notice_rect.has_area() and rect.intersects(notice_rect.grow(2.0))
-	var hits_player: bool = rect.intersects(Rect2(player_sp - Vector2(10.0, 16.0), Vector2(20.0, 20.0)))
-	if raw_y < 32.0 or anchor_sp.y < 54.0 or hits_notice or hits_player:
-		py = clampf(maxf(anchor_sp.y + 18.0, player_sp.y + 12.0), 18.0, 146.0 - h)
-		rect = Rect2(roundf(cx - half_w), roundf(py), w, h)
-		if notice_rect.has_area() and rect.position.x < notice_rect.end.x + 2.0 and rect.end.x > notice_rect.position.x - 2.0:
-			py = clampf(maxf(py, notice_rect.end.y + 3.0), 18.0, 146.0 - h)
-			rect = Rect2(roundf(cx - half_w), roundf(py), w, h)
-	return rect
+## The touch USE button shows only while an interact prompt is drawn (luxel/ui/touch_controls.gd). The prompt itself:
+## luxel/ui/hud_prompt.gd (LxHudPrompt, D11 UXBUGS split).
+var touch_prompt: bool = false
 
 func _notice_color() -> Color:
 	if _notice_text.is_empty(): return Color(0.0, 0.0, 0.0, 0.0)

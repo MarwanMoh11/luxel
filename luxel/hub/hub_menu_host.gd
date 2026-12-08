@@ -125,6 +125,7 @@ func close_all() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	event = LxView.shift_event(event, offset.x) # wide mode: the layer sits centred
 	if _active_panel == null or not _active_panel.visible:
 		return
 	if _active_panel.has_method("handle_menu_input"):
@@ -138,14 +139,18 @@ func _draw_scrim() -> void:
 	# Strict opaque Last Light stepped atmospheric frame border (zero alpha, matches pause.gd)
 	var v: Color = LxPalette.PAL["void"]
 	var n: Color = LxPalette.PAL["night"]
-	_scrim.draw_rect(Rect2(0.0, 0.0, 320.0, 4.0), v)
-	_scrim.draw_rect(Rect2(0.0, 176.0, 320.0, 4.0), v)
-	_scrim.draw_rect(Rect2(0.0, 4.0, 4.0, 172.0), v)
-	_scrim.draw_rect(Rect2(316.0, 4.0, 4.0, 172.0), v)
-	_scrim.draw_rect(Rect2(4.0, 4.0, 312.0, 2.0), n)
-	_scrim.draw_rect(Rect2(4.0, 174.0, 312.0, 2.0), n)
-	_scrim.draw_rect(Rect2(4.0, 6.0, 2.0, 168.0), n)
-	_scrim.draw_rect(Rect2(314.0, 6.0, 2.0, 168.0), n)
-	for c: Vector2 in [Vector2(4.0, 4.0), Vector2(310.0, 4.0), Vector2(4.0, 170.0), Vector2(310.0, 170.0)]:
+	var sr: Rect2 = LxView.screen_rect(_scrim) # the frame hugs the real screen edges (wide mode)
+	var l: float = sr.position.x
+	var r: float = sr.end.x
+	var fw: float = r - l
+	_scrim.draw_rect(Rect2(l, 0.0, fw, 4.0), v)
+	_scrim.draw_rect(Rect2(l, 176.0, fw, 4.0), v)
+	_scrim.draw_rect(Rect2(l, 4.0, 4.0, 172.0), v)
+	_scrim.draw_rect(Rect2(r - 4.0, 4.0, 4.0, 172.0), v)
+	_scrim.draw_rect(Rect2(l + 4.0, 4.0, fw - 8.0, 2.0), n)
+	_scrim.draw_rect(Rect2(l + 4.0, 174.0, fw - 8.0, 2.0), n)
+	_scrim.draw_rect(Rect2(l + 4.0, 6.0, 2.0, 168.0), n)
+	_scrim.draw_rect(Rect2(r - 6.0, 6.0, 2.0, 168.0), n)
+	for c: Vector2 in [Vector2(l + 4.0, 4.0), Vector2(r - 10.0, 4.0), Vector2(l + 4.0, 170.0), Vector2(r - 10.0, 170.0)]:
 		_scrim.draw_rect(Rect2(c, Vector2(6.0, 6.0)), v)
 		_scrim.draw_rect(Rect2(c + Vector2(1.0, 1.0), Vector2(4.0, 4.0)), n)

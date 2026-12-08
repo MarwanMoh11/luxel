@@ -2,6 +2,10 @@ class_name LxBeacon
 extends LxInteractable
 ## Zone Beacon: unlocks once its zone's enemies are cleared, lights on interact or heavy light hit,
 ## emits beacon_lit, and lifts zone darkness via LxRegionLoader + LxDarknessLayer.
+## Bell Isle (D5_BEACON, 2026-12-05): a monument (LxBeaconBellArt) lit by a ceremony (LxBeaconCeremony): Wick sets
+## his lantern in its cradle, the flame climbs the pillar, the brazier catches, and the light runs out from it
+## (LxLightLift). The commit (flags, beacon_lit, the dash) lands on the catch; the third beacon starts LxBeaconFinale.
+## A thrown or recalled lantern that reaches it seats itself and plays the same catch; a beam or sunflare kindles it.
 
 const IGNITE_DUR: float = 0.95
 const APEX_T: float = 0.14
@@ -16,6 +20,14 @@ var _ignite_apex_fired: bool = false
 var _unlock_from: Vector2 = Vector2.ZERO
 var _locked_t: float = 0.0
 var _synced_once: bool = false
+var _cer: LxBeaconCeremony = null
+var _snd: LxBeaconSound = null
+var _finale: LxBeaconFinale = null
+var _lamp_q: Array[Dictionary] = []   # {node, at}: road lamps that catch when this beacon's light reaches them
+var _lamp_clock: float = 0.0
+var _foot: String = ""   # the ground drawn over the plinth's front foot: turf blades or pebbles (D5)
+var _ground: Node2D = null
+var _answer_t: float = -1.0   # D10: seconds into this beacon's answering flare (the island flood), -1 = none
 
 
 func setup(spec: Dictionary) -> void:
@@ -32,6 +44,7 @@ func setup(spec: Dictionary) -> void:
 	_ignite_apex_fired = false
 	_unlock_from = Vector2.ZERO
 	_synced_once = false
+	if not _live.has(self): _live.append(self)
 	queue_redraw()
 
 
@@ -67,38 +80,189 @@ func tick(dt: float) -> void:
 			queue_redraw()
 		_synced_once = true
 	_uses_prop_anim = lit or ignitable
+	if _bell():
+		_tick_bell(dt)
 	super.tick(dt)
 
 
 func interact(_actor: Node = null) -> bool:
-	if not active or lit:
+	if not active or lit or in_ceremony():
 		return false
 	if not ignitable:
 		_locked_t = 0.24
 		_emit_sfx("door_locked")
 		queue_redraw()
 		return false
+	if _bell():
+		return _begin(LxBeaconCeremony.Mode.PERSON)
 	return _ignite()
 
 
 func on_hit(hit: LxHit) -> bool:
-	if hit == null or not active or lit or not ignitable:
+	if hit == null or not active or lit or not ignitable or in_ceremony():
 		return false
 	if hit.source in ["throw", "recall", "beam", "sunflare", "zip"]:
+		if _bell():
+			return _begin(LxBeaconCeremony.Mode.THROWN if hit.source in ["throw", "recall"] else LxBeaconCeremony.Mode.LIGHT)
 		return _ignite()
 	return false
 
 
+## Turf blades over the foot on lawn, pebbles and moss on paving: the share of path tiles round the base decides,
+## like the ground painter's footing (tools/epic/themes/bell_isle_beacons.py).
+func _foot_frame() -> String:
+	if _foot.is_empty():
+		var n: int = 0
+		var paths: int = 0
+		if region != null and region.has_method("tile_at"):
+			for dy: float in [-6.0, 10.0]:
+				for dx: float in [-24.0, -8.0, 8.0, 24.0]:
+					n += 1
+					if str(region.call("tile_at", pos + Vector2(dx, dy))) == "path":
+						paths += 1
+		_foot = "foot_stone" if (n > 0 and float(paths) / float(n) > 0.3) else "foot_turf"
+	return _foot
+
+
+func _bell() -> bool:
+	return island_id == 1
+
+
+func in_ceremony() -> bool:
+	return _cer != null and _cer.active()
+
+
+func _begin(mode: int) -> bool:
+	if _snd == null:
+		_snd = LxBeaconSound.new()
+		add_child(_snd)
+	_cer = LxBeaconCeremony.new()
+	_cer.gift_dash = id == "beacon_orchard" and Lx.state != null and not Lx.state.has_move("dash")
+	_cer.big = _beacons_lit_after_this() >= 3 and not LxLightLift.island_lit(island_id)
+	_cer.skippable = Lx.state != null and not Lx.state.lit_beacons.is_empty() # the first one always plays whole
+	_ensure_ground()
+	_cer.start(self, mode)
+	_uses_prop_anim = true
+	queue_redraw()
+	return true
+
+
+## D10: a node on the ground under the actors, for the light front's ring rolling out from the catch.
+func _ensure_ground() -> void:
+	if _ground != null and is_instance_valid(_ground):
+		return
+	_ground = Node2D.new()
+	_ground.name = "BeaconGround"
+	_ground.z_as_relative = false
+	_ground.z_index = -4
+	_ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ground.draw.connect(func() -> void:
+		if _cer != null and _cer.active():
+			_cer.draw_ground(_ground, LxHudFx.flash_reduced()))
+	add_child(_ground)
+
+
+## D10: the other beacons answer the third one's catch (their crowns flare as the island floods from them).
+func answer_flare() -> void:
+	_answer_t = 0.0
+	queue_redraw()
+
+
+func _tick_bell(dt: float) -> void:
+	if _answer_t >= 0.0:
+		_answer_t += dt
+		if _answer_t > 1.2:
+			_answer_t = -1.0
+	if _ground != null and is_instance_valid(_ground):
+		_ground.queue_redraw()
+	if _snd != null:
+		_snd.tick(dt)
+	if _cer != null:
+		_cer.tick(dt, _snd)
+		if not _cer.active():
+			_cer = null
+	if _finale != null and is_instance_valid(_finale):
+		_finale.step(dt)
+	_lamp_clock += dt
+	for i: int in range(_lamp_q.size() - 1, -1, -1):
+		if _lamp_clock >= float(_lamp_q[i]["at"]):
+			var lamp: Variant = _lamp_q[i]["node"]
+			_lamp_q.remove_at(i)
+			if is_instance_valid(lamp) and not (lamp as LxRoadLamp).lit:
+				(lamp as LxRoadLamp).interact(null)
+	_uses_prop_anim = true
+
+
+## Road lamps within `reach` catch one by one as this beacon's light runs out to them (LxLightLift.FRONT_SPEED).
+func queue_front_lamps(reach: float) -> void:
+	if region == null or not region.has_method("get_interactables"):
+		return
+	for it: Variant in (region.call("get_interactables") as Array):
+		if it is LxRoadLamp and is_instance_valid(it):
+			var rl: LxRoadLamp = it as LxRoadLamp
+			var d: float = rl.pos.distance_to(pos)
+			if rl.active and not rl.lit and d <= reach:
+				_lamp_q.append({"node": rl, "at": _lamp_clock + d / LxLightLift.FRONT_SPEED})
+
+
+## The catch: the rules land here (flags, beacon_lit, the dash grant, the save). The third beacon schedules the
+## island flood first, then sets island_lit_<id>, so the flag never lights the island in one step.
+func commit_from_ceremony() -> void:
+	if lit:
+		return
+	var will_light_island: bool = _beacons_lit_after_this() >= 3 and not LxLightLift.island_lit(island_id)
+	if will_light_island:
+		_finale = LxBeaconFinale.begin(self)
+		LxLightLift.flag_island_lit(island_id)
+	_ignite()
+	_ignite_t = 0.0 # the ceremony draws the catch; the old pillar and rings stay off
+
+
+func _beacons_lit_after_this() -> int:
+	var n: int = 1
+	if region != null and region.has_method("get_interactables"):
+		for it: Variant in (region.call("get_interactables") as Array):
+			if it is LxBeacon and is_instance_valid(it) and it != self and (it as LxBeacon).lit:
+				n += 1
+	return n
+
+
+func _exit_tree() -> void:
+	_live.erase(self)
+	if _cer != null and _cer.active():
+		_cer.finish_now()
+
+
+## D11 UXBUGS item 12 (blind round 7, 01b 00:06: a thief took the lantern by the bridge beacon): a lantern lying at a
+## beacon's cradle (thrown at it while its zone still holds foes, or seated there) is sheltered: a Light Thief never
+## goes for it there, and one already diving at it is baffled (LxSnatcher). The cradle is the top of the pillar and its
+## foot (where a lantern bounced off a locked beacon lands).
+const CRADLE_SAFE_R: float = 36.0
+static var _live: Array[LxBeacon] = []
+static func cradle_holds(p: Vector2) -> bool:
+	for b: LxBeacon in _live:
+		if is_instance_valid(b) and b.is_inside_tree() and b.active \
+				and (p.distance_to(b.pos) <= CRADLE_SAFE_R or p.distance_to(b.pos + Vector2(0.0, -26.0)) <= CRADLE_SAFE_R):
+			return true
+	return false
+
+
 func _ignite() -> bool:
+	var completes: bool = _bell() and not LxLightLift.island_lit(island_id) and _beacons_lit_after_this() >= 3
 	lit = true
 	ignitable = true
-	_ignite_t = IGNITE_DUR
+	_ignite_t = 0.0 if _bell() else IGNITE_DUR
+	if completes: # lit some other way than the ceremony (a direct call): the island is lit, without a finale
+		LxLightLift.flag_island_lit(island_id)
 	_ignite_apex_fired = false
 	if Lx.state != null and not id.is_empty() and not Lx.state.lit_beacons.has(id):
 		Lx.state.lit_beacons.append(id)
 	if Lx.events != null:
 		Lx.events.beacon_lit.emit(island_id, id)
-	_emit_sfx("beacon_lit")
+	if _bell() and Lx.audio != null:
+		Lx.audio.play_sfx("beacon_lit", pos, true) # D5: straight to audio, so world juice adds no ring bloom over the catch
+	else:
+		_emit_sfx("beacon_lit")
 	LxBeaconRituals.on_beacon_ignited(self)
 	_emit_save("beacon_" + id)
 	_notify_linked_targets(true)
@@ -121,6 +285,12 @@ func _fire_ignite_apex() -> void:
 
 
 func get_light_pool() -> Vector4:
+	if _bell():
+		if in_ceremony():
+			return _cer.light_pool()
+		if lit:
+			return Vector4(pos.x, pos.y - 22.0, 138.0, 1.45)
+		return Vector4(pos.x, pos.y - 18.0, 40.0, 0.75) if ignitable else Vector4(pos.x, pos.y - 42.0, 18.0, 0.4)
 	if lit:
 		var surge: float = 0.0
 		if _ignite_t > 0.0:
@@ -138,7 +308,7 @@ func get_light_pool() -> Vector4:
 
 
 func get_interact_prompt() -> String:
-	if lit or not ignitable:
+	if lit or not ignitable or in_ceremony():
 		return ""
 	match island_id:
 		2: return "PROMPT_LIGHT_BEACON_2"
@@ -165,7 +335,32 @@ func load_state(d: Dictionary) -> void:
 	queue_redraw()
 
 
+func is_solid() -> bool:
+	return _bell() and active
+
+
+func get_solid_rect() -> Rect2:
+	return Rect2(pos + Vector2(-14.0, -9.0), Vector2(28.0, 9.0)) if is_solid() else Rect2()
+
+
+func get_draw_rect() -> Rect2:
+	return Rect2(-19.0, -69.0, 38.0, 71.0) if _bell() else Rect2()
+
+
 func _draw() -> void:
+	if _bell() and LxBeaconBellArt.ready():
+		var jx: float = roundf(sin(_locked_t * 55.0) * 1.0) if (_locked_t > 0.0 and LxHudFx.shake_enabled()) else 0.0
+		draw_set_transform(Vector2(jx, 0.0))
+		if in_ceremony():
+			_cer.draw(self, _clock, LxHudFx.flash_reduced())
+		else:
+			LxBeaconBellArt.draw_rest(self, lit, _clock, ignitable and not lit, LxHudFx.flash_reduced())
+			if lit and _answer_t >= 0.0 and int(_answer_t / 0.1) < 6:
+				LxBeaconBellArt.frame(self, "burst_%d" % int(_answer_t / 0.1))
+				LxBeaconBellArt.draw_sparks(self, _answer_t, 10, false)
+		draw_set_transform(Vector2.ZERO)
+		LxBeaconBellArt.frame(self, _foot_frame())
+		return
 	var shadow: Color = PAL["void"] as Color
 	draw_rect(Rect2(-14.0, 2.0, 28.0, 2.0), shadow)
 	draw_rect(Rect2(-12.0, 1.0, 24.0, 4.0), shadow)

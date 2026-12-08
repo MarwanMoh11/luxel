@@ -212,7 +212,7 @@ func _try_fire_event(ev: Dictionary, data: Dictionary) -> bool:
 		elif Lx.state != null:
 			Lx.state.story_flags[_once_flag_key(ev_id)] = true
 	var ctx: Dictionary = data.duplicate(false)
-	ctx["ev_id"] = ev_id; ctx["on"] = str(ev.get("on", "")).strip_edges()
+	ctx["ev_id"] = ev_id; ctx["on"] = str(ev.get("on", "")).strip_edges(); ctx["once"] = is_once
 	if not acts.is_empty(): run_actions(acts, ctx, deferred_once)
 	return true
 
@@ -250,7 +250,7 @@ func _tick_queues(dt: float) -> void:
 		var ctx: Dictionary = q.get("ctx", {}) as Dictionary
 		var paused: bool = false
 		while idx < actions.size():
-			var wait_s: float = _execute_action(actions[idx] as Dictionary, ctx)
+			ctx["act_idx"] = idx; var wait_s: float = _execute_action(actions[idx] as Dictionary, ctx)
 			if _region_changed(): return
 			idx += 1
 			if wait_s > 0.0: q["idx"] = idx; q["wait_t"] = wait_s; paused = true; break
@@ -517,7 +517,12 @@ func _act_remove_interactable(tid: String) -> void:
 		region.call("remove_interactable", tid)
 
 func _act_reward(raw: Variant, ctx: Dictionary = {}) -> void:
-	LxRegionRuntime.apply_script_reward(raw, island_id, region_id, _get_wick_pos(), Callable(self, "_act_spawn_interactable"), str(ctx.get("ev_id", "")))
+	var ev_id: String = str(ctx.get("ev_id", ""))
+	if bool(ctx.get("once", false)) and not ev_id.is_empty() and Lx.state != null:
+		var rkey: String = "%s:r%d" % [_once_flag_key(ev_id), int(ctx.get("act_idx", 0))]
+		if LxRegionRuntime.flag_truthy(Lx.state.story_flags.get(rkey, false)): return
+		Lx.state.story_flags[rkey] = true
+	LxRegionRuntime.apply_script_reward(raw, island_id, region_id, _get_wick_pos(), Callable(self, "_act_spawn_interactable"), ev_id)
 
 func _act_warp(raw: Variant) -> void:
 	if not (raw is Dictionary): return

@@ -1,0 +1,44 @@
+{
+  "_doc": "A lit island's outdoor foes (D5_LITFOES, Marwan 2026-12-05: 'Fewer and weaker', 'Smaller shard drops', 'Bell Isle now, the rule for all islands'). Once an island listed under 'islands' is lit, its outdoor rooms (not dungeons) spawn fewer foes, and each one is dimmed: less health, half-heart hits, a much weaker stolen light, dimmer eye glints and a darker body (most of the moon rim kept: still readable), half the shards. Never bosses, never the kinds in never_kinds (the Curfew Keeper). Tells, warnings and fairness are untouched. Read by luxel/world/lit_island_foes.gd (LxLitIslandFoes). Switch another island on by adding its entry: its lit flag, and per-room picks where a lesson lives (unlisted outdoor rooms keep keep_share of their foes, spread evenly through the room's list).",
+  "defaults": {
+    "hp_mult": 0.65,
+    "damage_mult": 0.5,
+    "shard_mult": 0.5,
+    "look_pool": 0.3,
+    "look_rim": 0.75,
+    "look_glint": 0.5,
+    "body": [0.64, 0.64, 0.76],
+    "fade_s": 0.9,
+    "keep_share": 0.5,
+    "never_kinds": ["curfew_keeper"]
+  },
+  "islands": {
+    "1": {
+      "lit_flag": "island_lit_1",
+      "lit_beacons": ["beacon_orchard", "beacon_observatory", "beacon_bridge"],
+      "rooms": {
+        "overworld": {
+          "skip": ["warden_plaza_0", "warden_orchard_1", "owl_observatory_0", "snatcher_bridge_0", "owl_cliff_0"],
+          "why": "11 -> 6, at most one foe per zone. The plaza is left calm (its tell lesson is done before any beacon). Kept: one Orchard frog, the observatory thornhog (the dash exam), the glasshouse Light Thief (the bait loop), the bridge owl, the trial-ring thornhog (its Ember chest), the east-road shielded frog."
+        },
+        "cliff_foundry": {
+          "skip": [],
+          "why": "One firedog, the hall's only fight: kept, dimmed. The firedog's teaching room is the Manor's r8, not here."
+        },
+        "manor_gardens": {
+          "skip": [],
+          "after": ["manor_portico_open"],
+          "why": "The thornhog's teaching room, first met after the beacons in the demo: both hogs stay full strength until the relay is won and the Manor door opens; dimmed on later visits."
+        },
+        "belfry_forecourt": {
+          "skip": [],
+          "why": "One thornhog, the town road's only fight (its lesson is the gardens'): kept, dimmed."
+        },
+        "vesper_graveyard": {
+          "skip": ["toll_moth_vg_1", "grave_hand_vg_2"],
+          "why": "Full game: 4 -> 2, one frog and one grave hand."
+        }
+      }
+    }
+  }
+}

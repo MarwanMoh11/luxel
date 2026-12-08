@@ -26,7 +26,7 @@ def _draw_snuffer_pole(buf: PixelBuf, px: float, py: float, ang_deg: float, hot:
     tmp.line(px, py - 18, px + 5, py - 20, "gold")
     tmp.line(px + 5, py - 20, px + 7, py - 17, "apricot")
     cx, cy = px + 7, py - 13
-    cone_ramp = ("coral", "apricot", "gold", "cream") if hot else BRASS
+    cone_ramp = ("wine", "blue", "lime", "rose") if hot else BRASS  # D4C: the stolen ember in the cone (markers)
     tmp.shaded_poly([
         (cx, cy - 5),
         (cx - 4.8, cy + 3.5),
@@ -134,12 +134,12 @@ def draw_snuffer_acolyte(ctx: FrameCtx) -> Image.Image:
     if d != "back":
         body.ellipse(hx + (2.2 if d == "side" else 0.0), hy + 0.5, 4.6 if d == "front" else 3.4, 4.0, "void")
         if d == "front":
-            body.eye(hx - 2.6, hy - 0.5, "apricot" if not ctx.is_tell else "coral", "cream", "void", 2, 2)
-            body.eye(hx + 1.0, hy - 0.5, "apricot" if not ctx.is_tell else "coral", "cream", "void", 2, 2)
+            body.eye(hx - 2.6, hy - 0.5, "sky" if not ctx.is_tell else "ice", "ice", "void", 2, 2)
+            body.eye(hx + 1.0, hy - 0.5, "sky" if not ctx.is_tell else "ice", "ice", "void", 2, 2)
             body.line(hx - 2, hy - 4, hx - 5, hy - 8 + hood_tip_lag * 0.4, "gold")
             body.line(hx + 2, hy - 4, hx + 5, hy - 8 - hood_tip_lag * 0.4, "gold")
         else:
-            body.eye(hx + 2.5, hy - 0.5, "apricot" if not ctx.is_tell else "coral", "cream", "void", 2, 2)
+            body.eye(hx + 2.5, hy - 0.5, "sky" if not ctx.is_tell else "ice", "ice", "void", 2, 2)
             body.line(ant_x, hy - 4, ant_x + 4, hy - 8 + hood_tip_lag * 0.4, "gold")
             body.line(ant_x - 1, hy - 4, ant_x + 2, hy - 9 - hood_tip_lag * 0.4, "apricot")
     else:
@@ -175,6 +175,9 @@ SPEC = CreatureSpec(
     anims=list(ENEMY_ANIMS), cool_rim=False, biome_bg="dusk",
     draw_frame=draw_snuffer_acolyte,
 )
+
+import night_theme  # noqa: E402  (D4C: every foe is a piece of the night)
+night_theme.wrap_spec(SPEC, **night_theme.KINDS["snuffer_acolyte"])
 
 if __name__ == "__main__":
     export_creature(SPEC, preview_dir=CACHE_DIR / "creatures_preview")

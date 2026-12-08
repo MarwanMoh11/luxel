@@ -50,10 +50,10 @@
     {
       "id": "exit_r1_nw_gallery",
       "rect": [
+        144,
         0,
-        96,
-        16,
-        32
+        32,
+        16
       ],
       "to_region": "manor_r7",
       "to_spawn": [
@@ -63,7 +63,8 @@
       "requires_flags": [
         "manor_gallery_stair"
       ],
-      "locked_door_id": "door_r1_nw_gallery"
+      "locked_door_id": "door_r1_nw_gallery",
+      "passage": "stair"
     },
     {
       "id": "exit_r1_east",
@@ -89,13 +90,14 @@
       ],
       "to_region": "manor_r5",
       "to_spawn": [
-        424,
-        152
+        40,
+        88
       ],
       "requires_flags": [
         "manor_dumbwaiter"
       ],
-      "locked_door_id": "door_r1_ne_lift"
+      "locked_door_id": "door_r1_ne_lift",
+      "passage": "lift"
     },
     {
       "id": "exit_r1_north_choir",
@@ -140,8 +142,8 @@
       "id": "ws_manor",
       "kind": "waystone",
       "pos": [
-        248,
-        248
+        424,
+        312
       ],
       "props": {
         "zone": "mn_foyer",
@@ -149,94 +151,140 @@
       }
     },
     {
-      "id": "lore_r1_foyer",
-      "kind": "lore_stone",
-      "pos": [
-        192,
-        296
-      ],
-      "props": {
-        "string_id": "ISL1_MN_LORE_FOYER",
-        "icon": "scroll"
-      }
-    },
-    {
       "id": "shrine_mn_r1_rest",
       "kind": "rest_shrine",
       "pos": [
-        312,
-        296
+        472,
+        312
       ],
       "props": {}
     },
     {
-      "id": "portrait_r1_butler",
-      "kind": "lying_portrait",
+      "id": "lore_r1_foyer",
+      "kind": "mn_bell_board",
       "pos": [
-        120,
-        48
+        136,
+        104
+      ],
+      "props": {
+        "string_id": "ISL1_MN_LORE_FOYER_CASE",
+        "icon": "scroll",
+        "persist": true,
+        "auto_read": 2.6,
+        "hang": 12
+      }
+    },
+    {
+      "id": "portrait_r1_butler",
+      "kind": "mn_foyer_portrait",
+      "pos": [
+        184,
+        92
       ],
       "props": {
         "mode": "verdict",
         "suspect": "butler",
         "is_culprit": false,
         "points_to": "portrait_r1_choir",
-        "clue_flag": "clue_butler"
+        "clue_flag": "clue_butler",
+        "hang": true,
+        "size": [
+          20,
+          24
+        ],
+        "case_flags": [
+          "clue_butler",
+          "clue_choir",
+          "clue_steward"
+        ],
+        "look_at": [
+          240,
+          20
+        ]
       }
     },
     {
       "id": "portrait_r1_choir",
-      "kind": "lying_portrait",
+      "kind": "mn_foyer_portrait",
       "pos": [
-        184,
-        48
+        328,
+        92
       ],
       "props": {
         "mode": "verdict",
         "suspect": "choir",
         "is_culprit": false,
         "points_to": "portrait_r1_steward",
-        "clue_flag": "clue_choir"
+        "clue_flag": "clue_choir",
+        "hang": true,
+        "size": [
+          20,
+          24
+        ],
+        "case_flags": [
+          "clue_butler",
+          "clue_choir",
+          "clue_steward"
+        ],
+        "look_at": [
+          240,
+          20
+        ]
       }
     },
     {
       "id": "portrait_r1_steward",
-      "kind": "lying_portrait",
+      "kind": "mn_foyer_portrait",
       "pos": [
-        312,
-        48
+        376,
+        92
       ],
       "props": {
         "mode": "verdict",
         "suspect": "steward",
         "is_culprit": false,
         "points_to": "portrait_r1_butler",
-        "clue_flag": "clue_steward"
-      }
-    },
-    {
-      "id": "door_r1_nw_gallery",
-      "kind": "door",
-      "pos": [
-        24,
-        112
-      ],
-      "props": {
-        "door_kind": "ward_barrier",
+        "clue_flag": "clue_steward",
+        "hang": true,
         "size": [
-          16,
-          32
+          20,
+          24
         ],
-        "requires_flags": [
-          "manor_gallery_stair"
+        "case_flags": [
+          "clue_butler",
+          "clue_choir",
+          "clue_steward"
+        ],
+        "look_at": [
+          240,
+          20
         ]
       }
     },
     {
-      "id": "door_r1_ne_lift",
-      "kind": "door",
+      "id": "door_r1_nw_gallery",
+      "kind": "mn_foyer_door",
       "pos": [
-        488,
+        160,
+        8
+      ],
+      "props": {
+        "door_kind": "ward_barrier",
+        "size": [
+          32,
+          16
+        ],
+        "requires_flags": [
+          "manor_gallery_stair"
+        ],
+        "look": "gallery"
+      }
+    },
+    {
+      "id": "door_r1_ne_lift",
+      "kind": "mn_foyer_door",
+      "pos": [
+        504,
         112
       ],
       "props": {
@@ -247,7 +295,8 @@
         ],
         "requires_flags": [
           "manor_dumbwaiter"
-        ]
+        ],
+        "look": "lift"
       }
     },
     {
@@ -255,7 +304,7 @@
       "kind": "door",
       "pos": [
         384,
-        24
+        8
       ],
       "props": {
         "door_kind": "wick_key",
@@ -270,10 +319,10 @@
     },
     {
       "id": "door_r1_balcony",
-      "kind": "door",
+      "kind": "mn_foyer_door",
       "pos": [
         240,
-        24
+        8
       ],
       "props": {
         "door_kind": "ward_barrier",
@@ -284,284 +333,237 @@
         "requires_flags": [
           "manor_parlor_key",
           "manor_balcony_key"
+        ],
+        "look": "balcony",
+        "near_open": 72,
+        "plates": [
+          {
+            "flag": "manor_parlor_key",
+            "tint": "gold"
+          },
+          {
+            "flag": "manor_balcony_key",
+            "tint": "coral"
+          }
+        ],
+        "consume_keys": [
+          {
+            "dungeon": "manor",
+            "kind": "wick_key"
+          }
         ]
       }
     },
     {
-      "id": "lamp_r1_entry_w",
-      "kind": "road_lamp",
+      "id": "cand_r1_front",
+      "kind": "mn_door_candle",
       "pos": [
-        200,
-        336
+        228,
+        356
       ],
       "props": {
-        "zone": "mn_foyer",
-        "lit": true
+        "always": true
       }
     },
     {
-      "id": "lamp_r1_entry_e",
-      "kind": "road_lamp",
+      "id": "cand_r1_west",
+      "kind": "mn_door_candle",
       "pos": [
-        304,
-        336
+        24,
+        200
       ],
       "props": {
-        "zone": "mn_foyer",
-        "lit": true
+        "always": true,
+        "crest": "plum",
+        "crest_until": "clue_butler"
       }
     },
     {
-      "id": "lamp_r1_west",
-      "kind": "road_lamp",
+      "id": "cand_r1_east",
+      "kind": "mn_door_candle",
       "pos": [
-        72,
-        184
+        488,
+        216
       ],
       "props": {
-        "zone": "mn_foyer",
-        "lit": true
+        "always": true
       }
     },
     {
-      "id": "lamp_r1_east",
-      "kind": "road_lamp",
+      "id": "cand_r1_gallery",
+      "kind": "mn_door_candle",
       "pos": [
-        440,
-        192
+        132,
+        40
       ],
       "props": {
-        "zone": "mn_foyer",
-        "lit": true
+        "door_id": "door_r1_nw_gallery"
       }
     },
     {
-      "id": "lamp_r1_balc_w",
-      "kind": "road_lamp",
+      "id": "cand_r1_lift",
+      "kind": "mn_door_candle",
       "pos": [
-        160,
-        152
+        488,
+        144
       ],
       "props": {
-        "zone": "mn_foyer",
-        "lit": true
+        "door_id": "door_r1_ne_lift"
       }
     },
     {
-      "id": "lamp_r1_balc_e",
-      "kind": "road_lamp",
+      "id": "cand_r1_balcony",
+      "kind": "mn_door_candle",
       "pos": [
-        336,
-        152
+        204,
+        40
       ],
       "props": {
-        "zone": "mn_foyer",
-        "lit": true
+        "door_id": "door_r1_balcony"
       }
     },
     {
-      "id": "lamp_r1_north_w",
-      "kind": "road_lamp",
+      "id": "cand_r1_choir",
+      "kind": "mn_door_candle",
       "pos": [
-        152,
-        64
+        356,
+        40
       ],
       "props": {
-        "zone": "mn_foyer",
-        "lit": true
+        "door_id": "door_r1_north_choir",
+        "crest": "sky",
+        "crest_until": "clue_choir"
       }
     },
     {
-      "id": "lamp_r1_north_e",
-      "kind": "road_lamp",
+      "id": "hint_r1_portraits",
+      "kind": "mn_room_hint",
       "pos": [
-        344,
-        64
-      ],
-      "props": {
-        "zone": "mn_foyer",
-        "lit": true
-      }
-    }
-  ],
-  "enemies": [],
-  "decor": [
-    {
-      "kind": "rug",
-      "rect": [
-        216,
-        32,
-        64,
-        312
-      ],
-      "style": "ornate"
-    },
-    {
-      "kind": "circle",
-      "pos": [
-        248,
-        248
-      ],
-      "radius": 34,
-      "style": "clock"
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        248,
-        136
-      ],
-      "size": [
-        48,
-        76
-      ],
-      "tint": "warm",
-      "shear": 0.3
-    }
-  ],
-  "scenery": [
-    {
-      "sheet": "theme_manor",
-      "prop": "tall_grandfather_clock",
-      "pos": [
-        112,
-        184
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "tall_grandfather_clock",
-      "pos": [
-        400,
-        176
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.5
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "velvet_settee",
-      "pos": [
-        128,
+        256,
         328
       ],
-      "layer": "sort",
+      "props": {
+        "target": [
+          256,
+          84
+        ],
+        "hint_key": "manor_r1_portraits",
+        "duration": 1.35,
+        "delay": 0.25
+      }
+    }
+  ],
+  "enemies": [
+    {
+      "id": "eagle_r1_register",
+      "kind": "lectern_eagle",
+      "pos": [
+        160,
+        164
+      ],
+      "zone": "mn_foyer",
+      "facing": 0.35,
+      "ground": [
+        80,
+        100,
+        240,
+        88
+      ],
+      "leash": 140,
+      "sight": 150,
+      "gaze_deg": 80,
+      "sweep": 0.45,
+      "purpose": "The house's visitors' register on a brass eagle lectern, on the open west parquet of the upper hall under the butler's portrait and the bell board, its gaze across the hall's middle, on the front runner coming in from the gardens and the way to the stair. The Manor's first indoor foe and the plainest eagle fight (r7 teaches it again inside a puzzle): it sees only the lantern, nothing else in the hall attacks, and the parquet is open on every side, so the throw lanes read at once (past it up to the stair foot, or west to the bell board); it turns its back to peck and Wick zips, recalls or dashes through it. Its ground is the upper hall only (x 80-320, y 100-188), so the cross runner, the travel niche, the side doors and every arrival stay calm (116+ px from each); every way up the stair (choir, balcony) passes it. Stands down once the gallery stair is open (r7 done, layer eagle_r1_rests): met on the first half's crossings, then the hub is quiet."
+    },
+    {
+      "id": "owl_r1_gallery",
+      "kind": "owl",
+      "pos": [
+        288,
+        148
+      ],
+      "perches": [
+        [
+          288,
+          148
+        ],
+        [
+          264,
+          140
+        ],
+        [
+          304,
+          132
+        ]
+      ],
+      "zone": "mn_foyer",
+      "leash": 110,
+      "notice_radius": 64,
+      "purpose": "The house owl roosts on the dais carpet under the choir portrait, east of the register eagle on the same upper floor. Both want the light, two ways: the eagle strikes the lantern in Wick's hand and pecks a thrown one; the owl dives on a Wick who stands still and is lured onto a thrown lantern, where it lands and sits open. So standing on the parquet to shoot is struck from the floor and dived from the air, and one throw between them brings both to the light: the eagle turns its back to peck, the owl lands beside it, and a zip onto the lantern bursts through both (or a recall through them). Notice 64 px, so the cross runner, the stair foot and every arrival stay calm (103+ px away); stands down with the eagle once the gallery stair is open (eagle_r1_rests)."
+    }
+  ],
+  "decor": [],
+  "scenery": [
+    {
+      "sheet": "manor_foyer",
+      "prop": "chandelier_shadow",
+      "pos": [
+        256,
+        178
+      ],
+      "layer": "ground",
       "flip_x": false,
-      "shadow": true,
+      "shadow": false,
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "velvet_settee",
+      "sheet": "manor_foyer",
+      "prop": "chandelier",
       "pos": [
-        368,
-        288
+        256,
+        176
       ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
+      "layer": "over",
+      "flip_x": false,
+      "shadow": false,
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
+      "sheet": "manor_foyer",
+      "prop": "newel_l",
       "pos": [
-        200,
-        144
+        216,
+        104
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.1
+      "phase": 0.0,
+      "solid": true
     },
     {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
+      "sheet": "manor_foyer",
+      "prop": "newel_r",
       "pos": [
         296,
-        144
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.45
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
-      "pos": [
-        96,
-        44
+        104
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true
     },
     {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
+      "sheet": "manor_foyer",
+      "prop": "chute_hatch",
       "pos": [
-        416,
-        44
+        78,
+        312
       ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.35
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
-      "pos": [
-        64,
-        152
-      ],
-      "layer": "sort",
+      "layer": "ground",
       "flip_x": false,
-      "shadow": true,
-      "phase": 0.2
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
-      "pos": [
-        448,
-        160
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.6
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "tea_trolley",
-      "pos": [
-        328,
-        320
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "bellmaker_pedestal",
-      "pos": [
-        72,
-        288
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
+      "shadow": false,
       "phase": 0.0
     }
   ],
@@ -578,28 +580,46 @@
     }
   ],
   "design": {
-    "idea": "Grand Manor Foyer where three lying portraits peer down from the locked upper balcony, anchoring all six shortcut cycles.",
+    "idea": "The Grand Foyer, the Manor's hub: every way out reads open or shut, and why, without text. A candle burns by each way while it is open; the gallery-stair door has no handle this side, the dumbwaiter is an empty shaft until its car comes down, the balcony doors carry a lock plate per key. The three suspects hang on the gallery front over the hall with an evidence plaque each, filled as their clues are found; with all three, they look up the stair to the balcony.",
     "kind": "story",
     "beat": "ki",
-    "teaches": "The three suspect portraits watch the foyer while West Dining and East Kitchen invite free-order exploration.",
+    "teaches": "The case (three suspects, one stolen clapper) and the house's shape: the dining and kitchen wings are open, the choir door wants a key, two service doors open from the far side, the balcony wants two keys.",
     "decisions": 5,
     "expert_s": 40,
     "reward": "waystone+3_portraits_tease",
-    "why": "Central architectural hub of The Bellmaker's Manor connecting every wing and shortcut loop.",
+    "why": "Central hub of The Bellmaker's Manor: every wing and shortcut returns here, so the room keeps score.",
     "optional": true,
     "exit": "exit_r1_west",
     "solution": [
       {
-        "op": "interact",
-        "target": "ws_manor"
+        "op": "throw",
+        "from": [
+          232,
+          200
+        ],
+        "to": [
+          176,
+          120
+        ],
+        "encounter": "D10: the crossed decoy, so the clip shows it"
       },
       {
-        "op": "goto",
-        "to": [
-          192,
-          314
-        ],
-        "tol": 4.0
+        "op": "wait",
+        "secs": 1.0,
+        "encounter": true
+      },
+      {
+        "op": "recall",
+        "encounter": true
+      },
+      {
+        "op": "clear",
+        "zone": "mn_foyer",
+        "timeout": 60.0
+      },
+      {
+        "op": "interact",
+        "target": "ws_manor"
       },
       {
         "op": "interact",
@@ -608,7 +628,7 @@
       {
         "op": "goto",
         "to": [
-          168,
+          40,
           232
         ]
       },
@@ -629,5 +649,15 @@
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [
+    {
+      "id": "eagle_r1_rests",
+      "when": "flag:manor_gallery_stair",
+      "disable": [
+        "eagle_r1_register",
+        "owl_r1_gallery"
+      ]
+    }
+  ],
+  "is_2x2_room": true
 }

@@ -7,6 +7,7 @@ import numpy as np
 
 from .base import ThemePainter, ThemeSpec
 from .kit import IX, LIGHT_IX, SHADE_IX, chamfer_dist, fbm_grid, hash01_grid, ramp_blend
+from . import manor_foyer as _foyer  # manor_r1 (The Grand Foyer) branches
 
 
 class UndercroftPainter(ThemePainter):
@@ -92,9 +93,258 @@ class UndercroftPainter(ThemePainter):
 class ManorPainter(ThemePainter):
     """Bellmaker's Manor: calm satin-wood parquet (zero visual static!), velvet runners & gilded portraits."""
 
+    @staticmethod
+    def _rid(ctx: dict[str, Any]) -> str:
+        return str(ctx.get("meta", {}).get("id", "")).lower()
+
+    def _gallery_boards(self, ctx: dict[str, Any], scale: int = 1) -> np.ndarray:
+        """manor_r7 (Hall of Shifting Eyes): long east-west oak boards, plum with dusk seams, staggered joints, a rare
+        lit board edge. No dither and no speckle, so the gaze cones read cleanly on top. scale=2 draws the same floor
+        half size (the foyer far below the atrium)."""
+        xs, ys = ctx["xs"] // scale, ctx["ys"] // scale
+        bh = 5
+        row = ys // bh
+        rl = 18 + (hash01_grid(row, row * 3, self.spec.seed + 811) * 20).astype(np.int32)   # board length per row
+        off = (hash01_grid(row, row, self.spec.seed + 817) * 31).astype(np.int32)
+        bx = (xs + off) // rl
+        tone = hash01_grid(bx, row, self.spec.seed + 823)
+        out = np.full(xs.shape, IX["plum"], dtype=np.uint8)
+        out = np.where(tone < 0.18, IX["dusk"], out)
+        out = np.where((ys % bh == 1) & (tone > 0.86), IX["mauve"], out)            # a few boards catch the light
+        out = np.where(ys % bh == 0, IX["dusk"], out)                                 # board seams
+        out = np.where(((xs + off) % rl == 0) & (ys % bh != 0), IX["night"], out)     # end joints
+        return out
+
+    # ---- manor_r6 (Draped Choir Parlour) ----------------------------------------------------------------------
+    R6_LOFT = (192, 64, 320, 96)       # x0, y0, x1, y1 of the choir loft stage (behind the two curtained arches)
+    R6_VEST_Y = 240                    # the vestibule starts here (row 15)
+
+    def _choir_boards(self, ctx: dict[str, Any]) -> np.ndarray:
+        """Parlour and gallery floor: polished north-south boards (the gallery next door runs east-west), 6 px wide,
+        plum with dusk seams and staggered night end joints, a rare lit edge. No dither, no speckle."""
+        xs, ys = ctx["xs"], ctx["ys"]
+        bw = 7
+        col = xs // bw
+        rl = 30 + (hash01_grid(col, col * 5, self.spec.seed + 911) * 26).astype(np.int32)
+        off = (hash01_grid(col, col, self.spec.seed + 917) * 41).astype(np.int32)
+        seg = (ys + off) // rl
+        tone = hash01_grid(col, seg, self.spec.seed + 923)
+        out = np.full(xs.shape, IX["plum"], dtype=np.uint8)
+        out = np.where(tone < 0.10, IX["dusk"], out)
+        out = np.where((xs % bw == 1) & (tone > 0.90), IX["mauve"], out)
+        out = np.where(xs % bw == 0, IX["dusk"], out)
+        out = np.where(((ys + off) % rl == 0) & (xs % bw != 0), IX["night"], out)
+        return out
+
+    def _choir_floor(self, ctx: dict[str, Any]) -> np.ndarray:
+        """manor_r6: boards in the parlour and gallery, a calm marble chequer in the vestibule, and the lit stage boards
+        of the choir loft (east-west, a storey up behind the arcade)."""
+        xs, ys = ctx["xs"], ctx["ys"]
+        out = self._choir_boards(ctx)
+        # vestibule: large staggered flagstones (32x16), plum with dusk joints, a lit top edge on a few
+        row = ys // 16
+        sx = (xs + np.where(row % 2 == 1, 16, 0)) // 32
+        ft = hash01_grid(sx, row, self.spec.seed + 947)
+        mar = np.full(xs.shape, IX["plum"], dtype=np.uint8)
+        mar = np.where(((xs + np.where(row % 2 == 1, 16, 0)) % 32 == 0) | (ys % 16 == 0), IX["dusk"], mar)
+        mar = np.where((ys % 16 == 1) & (ft > 0.6) & ((xs + np.where(row % 2 == 1, 16, 0)) % 32 > 1), IX["mauve"], mar)
+        out = np.where(ys >= self.R6_VEST_Y, mar, out)
+        # choir loft stage
+        x0, y0, x1, y1 = self.R6_LOFT
+        loft = (xs >= x0) & (xs < x1) & (ys >= y0) & (ys < y1)
+        out = np.where(loft, self._choir_stage(ctx), out)
+        return out
+
+    def _choir_stage(self, ctx: dict[str, Any]) -> np.ndarray:
+        xs, ys = ctx["xs"], ctx["ys"]
+        bh = 4
+        row = ys // bh
+        rl = 20 + (hash01_grid(row, row * 3, self.spec.seed + 931) * 18).astype(np.int32)
+        off = (hash01_grid(row, row, self.spec.seed + 937) * 29).astype(np.int32)
+        tone = hash01_grid((xs + off) // rl, row, self.spec.seed + 941)
+        st = np.full(xs.shape, IX["mauve"], dtype=np.uint8)
+        st = np.where(tone < 0.3, IX["plum"], st)
+        st = np.where(ys % bh == 0, IX["plum"], st)
+        st = np.where(((xs + off) % rl == 0) & (ys % bh != 0), IX["dusk"], st)
+        st = np.where((ys % bh == 1) & (tone > 0.93), IX["stone"], st)
+        return st
+
+    def _choir_runner(self, ctx: dict[str, Any], mask: np.ndarray) -> np.ndarray:
+        """The vestibule runner: night edge, gold trim, plum band, wine centre, a small gilt lozenge every 32 px."""
+        xs, ys = ctx["xs"], ctx["ys"]
+        dist_in = chamfer_dist(mask)
+        out = np.full(mask.shape, IX["wine"], dtype=np.uint8)
+        out = np.where(dist_in < 4.0, IX["plum"], out)
+        out = np.where(dist_in < 3.0, IX["gold"], out)
+        out = np.where(dist_in < 2.0, IX["plum"], out)
+        out = np.where(dist_in < 1.0, IX["night"], out)
+        ctr = (ys >= 264) & (ys < 288)            # the east-west leg, rows 16-17: lozenges on its centre line y 272
+        loz = np.abs((xs % 32) - 16) + np.abs(ys - 271.5)
+        out = np.where(ctr & (loz <= 2.5) & (dist_in > 6.0), IX["rose"], out)
+        out = np.where(ctr & (loz <= 1.0) & (dist_in > 6.0), IX["gold"], out)
+        return out
+
+    def _choir_special(self, buf: np.ndarray, ctx: dict[str, Any]) -> None:
+        """The loft arcade's choir rail (R) and the back stair (S)."""
+        xs, ys, lx, ly = ctx["xs"], ctx["ys"], ctx["lx"], ctx["ly"]
+        if np.any(ctx["m_rail"]):
+            # looking up into the loft through an arch: the stage boards, then a moulded rail on turned balusters
+            m = ctx["m_rail"]
+            out = self._choir_stage(ctx)
+            out = np.where(ly == 5, IX["dusk"], out)                       # shadow under the rail cap
+            out = np.where(ly == 6, IX["stone"], out)                      # rail cap, lit top
+            out = np.where(ly == 7, IX["mauve"], out)
+            out = np.where(ly == 8, IX["plum"], out)
+            bal = (ly >= 9) & (ly <= 12)
+            bx = (xs - 1) % 4
+            out = np.where(bal & (bx == 0), IX["mauve"], out)
+            out = np.where(bal & (bx == 1), IX["plum"], out)
+            out = np.where(bal & (bx >= 2), IX["night"], out)
+            out = np.where(bal & (bx == 0) & (ly == 10), IX["stone"], out)  # the baluster's swell catches the light
+            out = np.where(ly == 13, IX["mauve"], out)                     # plinth
+            out = np.where(ly == 14, IX["plum"], out)
+            out = np.where(ly == 15, IX["night"], out)
+            buf[m] = out[m]
+        if np.any(ctx["m_stairs"]):
+            # the back stair up to the gallery: oak treads, lit nosing, dark riser, the velvet runner carried up
+            m = ctx["m_stairs"]
+            st = ys % 6
+            out = np.full(buf.shape, IX["plum"], dtype=np.uint8)
+            out = np.where(st == 0, IX["mauve"], out)
+            out = np.where(st >= 4, IX["dusk"], out)
+            out = np.where(st == 5, IX["night"], out)
+            run = (xs >= 360) & (xs < 376)
+            rout = np.where(st == 0, IX["rose"], np.where(st >= 4, IX["plum"], IX["wine"]))
+            rout = np.where((xs == 360) | (xs == 375), IX["gold"], rout)
+            out = np.where(run, rout, out)
+            buf[m] = out[m]
+
+    # ---- manor_r8 (The Fireplace Study) -----------------------------------------------------------------------
+    R8_INGLE = (144, 64, 304, 96)      # x0, y0, x1, y1: the inglenook flags in front of and beside the fire
+    R8_HEARTH = (160, 64, 176, 80)     # the hearthstone, where the fire screen belongs
+    R8_CLOSET = (96, 32, 160, 96)      # the steward's closet (and its doorway)
+
+    @staticmethod
+    def _in(xs: np.ndarray, ys: np.ndarray, r: tuple[int, int, int, int]) -> np.ndarray:
+        return (xs >= r[0]) & (xs < r[2]) & (ys >= r[1]) & (ys < r[3])
+
+    def _study_floor(self, ctx: dict[str, Any]) -> np.ndarray:
+        """manor_r8: a chevron parquet (8 px columns of 4 px boards, slanting alternately so they meet in Vs), plum with
+        dusk seams, a few warm boards; quiet so the firelight and the screen's shadow read on it. The closet gets plain
+        dark north-south boards; the inglenook gets sooty stone flags; the hearthstone is black with soot except one
+        clean, screen-shaped patch with two castor marks (where the screen stood before the steward moved it)."""
+        xs, ys = ctx["xs"], ctx["ys"]
+        seed = self.spec.seed
+        col = xs // 8
+        lx = xs % 8
+        even = (col % 2) == 0
+        diag = np.where(even, ys + lx, ys + 7 - lx)
+        idx = diag // 4
+        tone = hash01_grid(col, idx, seed + 881)
+        out = np.full(xs.shape, IX["plum"], dtype=np.uint8)
+        out = np.where(tone < 0.20, IX["dusk"], out)
+        out = np.where((tone > 0.90) & (diag % 4 == 1), IX["wine"], out)
+        out = np.where(diag % 4 == 0, IX["dusk"], out)
+        out = np.where((lx == 0) & (diag % 4 != 0), IX["night"], out)
+        # closet: narrow north-south boards, a shade darker than the study
+        cl = self._in(xs, ys, self.R8_CLOSET)
+        bx = xs // 6
+        joint = (ys + (hash01_grid(bx, bx * 5, seed + 887) * 37).astype(np.int32)) % 29 == 0
+        cb = np.where(hash01_grid(bx, bx, seed + 883) < 0.35, IX["dusk"], IX["plum"])
+        cb = np.where(xs % 6 == 0, IX["night"], cb)
+        cb = np.where(joint & (xs % 6 != 0), IX["night"], cb)
+        out = np.where(cl, cb, out)
+        # inglenook: big square hearth flags 16 x 16 laid in a grid (not a running bond, which read as a brick wall face
+        # in play), pale and warm where the fire washes them, a lit top edge and a dark joint, soot round the fire
+        ing = self._in(xs, ys, self.R8_INGLE)
+        frow = (ys - 64) // 16
+        fx = xs % 16
+        fy = (ys - 64) % 16
+        fid = hash01_grid(xs // 16, frow, seed + 889)
+        soot = np.abs(xs - 168) + np.abs(ys - 64) * 2 < 30
+        flag = np.where(fid < 0.30, IX["plum"], IX["mauve"])
+        flag = np.where((fy == 1) & (fx > 0) & (fx < 15), IX["stone"], flag)              # lit top edge of each flag
+        flag = np.where((fy >= 14) & (fx > 0), IX["dusk"], flag)                          # its lower edge, in shade
+        flag = np.where((fy == 0) | (fx == 0), IX["night"], flag)                         # joints
+        flag = np.where(soot & (flag != IX["night"]), IX["dusk"], flag)
+        out = np.where(ing, flag, out)
+        # the hearthstone: one sooty slab, and the clean footprint of the screen on it
+        hs = self._in(xs, ys, self.R8_HEARTH)
+        hx, hy = xs - 160, ys - 64
+        slab = np.full(xs.shape, IX["night"], dtype=np.uint8)
+        slab = np.where((hy == 0) | (hy == 15) | (hx == 0) | (hx == 15), IX["void"], slab)
+        clean = (hx >= 2) & (hx <= 13) & (hy >= 9) & (hy <= 13)
+        slab = np.where(clean, IX["mauve"], slab)
+        slab = np.where(clean & (hy == 9), IX["stone"], slab)
+        slab = np.where(clean & ((hx == 2) | (hx == 13)) & (hy == 13), IX["dusk"], slab)   # castor marks
+        slab = np.where((hy >= 1) & (hy <= 3) & ((hx + hy) % 3 == 0) & (hx > 1) & (hx < 14), IX["void"], slab)
+        out = np.where(hs, slab, out)
+        return out
+
+    def _study_rug(self, ctx: dict[str, Any], mask: np.ndarray) -> np.ndarray:
+        """manor_r8 rug in front of the hearth (and the exit mats): a wine field, a night edge with a gold line and a
+        coral band, and a rose lozenge medallion in the middle facing the fire."""
+        xs, ys = ctx["xs"], ctx["ys"]
+        dist_in = chamfer_dist(mask)
+        out = np.full(xs.shape, IX["wine"], dtype=np.uint8)
+        out = np.where(dist_in < 7.0, IX["plum"], out)
+        out = np.where(dist_in < 5.0, IX["coral"], out)
+        out = np.where(dist_in < 4.0, IX["plum"], out)
+        out = np.where(dist_in < 3.0, IX["gold"], out)
+        out = np.where(dist_in < 2.0, IX["plum"], out)
+        out = np.where(dist_in < 1.0, IX["night"], out)
+        rug = self._in(xs, ys, (112, 112, 224, 160))
+        loz = np.abs(xs - 168) * 0.5 + np.abs(ys - 136)
+        out = np.where(rug & (loz <= 12.0) & (dist_in > 8.0), IX["rose"], out)
+        out = np.where(rug & (loz <= 10.0) & (dist_in > 8.0), IX["wine"], out)
+        out = np.where(rug & (loz <= 6.0) & (dist_in > 8.0), IX["coral"], out)
+        out = np.where(rug & (loz <= 3.0) & (dist_in > 8.0), IX["gold"], out)
+        for cx in (124, 212):
+            sm = np.abs(xs - cx) + np.abs(ys - 136) * 2
+            out = np.where(rug & (sm <= 4) & (dist_in > 8.0), IX["rose"], out)
+        return out
+
+    def _study_fender(self, buf: np.ndarray, ctx: dict[str, Any]) -> None:
+        """manor_r8 'R' row: the inglenook's raised stone curb with a brass fender rail along it. Firelight passes over;
+        Wick and the screen don't."""
+        m = ctx["m_rail"]
+        if not np.any(m):
+            return
+        xs, ly = ctx["xs"], ctx["ly"]
+        out = np.full(buf.shape, IX["mauve"], dtype=np.uint8)
+        out = np.where(ly <= 1, IX["stone"], out)
+        out = np.where((ly >= 2) & (ly <= 7) & ((xs % 16) == 0), IX["dusk"], out)
+        out = np.where(ly == 4, IX["gold"], out)                      # the brass rail
+        out = np.where(ly == 5, IX["apricot"], out)
+        out = np.where((ly >= 3) & (ly <= 6) & ((xs % 16) == 8), IX["apricot"], out)   # rail posts
+        out = np.where((ly >= 3) & (ly <= 6) & ((xs % 16) == 8) & (ly == 3), IX["gold"], out)
+        # a low curb: its face is only a few px tall, the floor carries on past it (it must not read as a wall)
+        out = np.where((ly >= 8) & (ly <= 12), IX["mauve"], out)
+        out = np.where(ly >= 12, IX["dusk"], out)                     # the curb's short face down to the study floor
+        out = np.where(ly == 12, IX["stone"], out)
+        out = np.where((ly >= 13) & ((xs % 16) == 0), IX["night"], out)
+        out = np.where(ly >= 15, IX["night"], out)
+        buf[m] = out[m]
+
     def paint_floor(self, buf: np.ndarray, ctx: dict[str, Any]) -> None:
         mask = ctx["m_ground"]
         if not np.any(mask):
+            return
+        if self._rid(ctx) == "manor_r8":
+            out = self._study_floor(ctx)
+            buf[mask] = out[mask]
+            return
+        if self._rid(ctx) == "manor_r1":
+            out = _foyer.floor(self, ctx)
+            buf[mask] = out[mask]
+            return
+        if self._rid(ctx) == "manor_r7":
+            out = self._gallery_boards(ctx)
+            buf[mask] = out[mask]
+            return
+        if self._rid(ctx) == "manor_r6":
+            out = self._choir_floor(ctx)
+            buf[mask] = out[mask]
             return
         s = self.spec
         xs, ys = ctx["xs"], ctx["ys"]
@@ -133,6 +383,34 @@ class ManorPainter(ThemePainter):
         s = self.spec
         xs, ys, lx, ly, ts = ctx["xs"], ctx["ys"], ctx["lx"], ctx["ly"], ctx["ts"]
         bg, nb = ctx["bg"], ctx["n_broad"]
+        if self._rid(ctx) == "manor_r6":
+            out = self._choir_runner(ctx, mask)
+            buf[mask] = out[mask]
+            return
+        if self._rid(ctx) == "manor_r8":
+            out = self._study_rug(ctx, mask)
+            buf[mask] = out[mask]
+            return
+        if self._rid(ctx) == "manor_r1":
+            out = _foyer.runner(self, ctx, mask)
+            buf[mask] = out[mask]
+            return
+        if self._rid(ctx) == "manor_r7":
+            # a plain velvet runner: night edge, gold trim one pixel in, a plum band for depth, a wine centre, and
+            # small gilt lozenges every 32 px on its centre line so the eye follows it to the exit
+            dist_in = chamfer_dist(mask)
+            peak = float(dist_in.max()) if dist_in.size else 0.0
+            out = np.full(buf.shape, IX["wine"], dtype=np.uint8)
+            out = np.where((dist_in < 6.0) & ((xs + ys) % 2 == 0), IX["plum"], out)
+            out = np.where(dist_in < 4.0, IX["plum"], out)
+            out = np.where(dist_in < 3.0, IX["gold"], out)
+            out = np.where(dist_in < 2.0, IX["plum"], out)
+            out = np.where(dist_in < 1.0, IX["night"], out)
+            loz = np.abs((xs % 32) - 16) + np.abs(dist_in - peak) * 1.0
+            out = np.where((loz <= 2.5) & (dist_in > 8.0), IX["rose"], out)
+            out = np.where((loz <= 0.9) & (dist_in > 8.0), IX["gold"], out)
+            buf[mask] = out[mask]
+            return
 
         is_edge = (
             ((~ctx["n_up_path"]) & (ly == 0))
@@ -163,6 +441,11 @@ class ManorPainter(ThemePainter):
         # Hanging portrait frames every 48px on south walls
         px_i = xs % 48
         frame = m_wall & dn_open & (px_i >= 20) & (px_i <= 27) & (ly >= ts - 6) & (ly <= ts - 2)
+        if self._rid(ctx) == "manor_r6":
+            # no frames on the loft's back wall: the tuning fork and the organ stand in front of it
+            frame = frame & ~((xs >= 192) & (xs < 320) & (ctx["ys"] < 64))
+        if self._rid(ctx) == "manor_r1":
+            frame = frame & False   # the foyer's walls carry its real portraits and ways, no painted frames
         border = frame & ((px_i == 20) | (px_i == 27) | (ly == ts - 6) | (ly == ts - 2))
         inner = frame & (~border)
         buf[inner] = IX["deep"]
@@ -170,6 +453,73 @@ class ManorPainter(ThemePainter):
         # Tiny pale portrait face silhouette inside
         face = inner & (ly == ts - 4) & ((px_i == 23) | (px_i == 24))
         buf[face] = IX["apricot"]
+
+
+    def paint_pit(self, buf: np.ndarray, ctx: dict[str, Any]) -> None:
+        if self._rid(ctx) != "manor_r7" or not np.any(ctx["m_pit"]):
+            super().paint_pit(buf, ctx)
+            return
+        # The atrium: looking down on the foyer floor a storey below. The same boards at half size, sunk into the
+        # dark (night/void), a dim velvet rug on them, and the gallery's 5 px drop face along the north edge.
+        mask = ctx["m_pit"]
+        xs, ys, ly = ctx["xs"], ctx["ys"], ctx["ly"]
+        far = self._gallery_boards(ctx, scale=2)
+        out = np.where(far == IX["plum"], IX["night"], np.where(far == IX["mauve"], IX["dusk"], IX["void"]))
+        out = out.astype(np.uint8)
+        # far-below rug (the foyer runner), centred under the chandelier
+        rug = (xs >= 376) & (xs < 504) & (ys >= 152) & (ys < 192)
+        out = np.where(rug, IX["night"], out)
+        rug_in = (xs >= 378) & (xs < 502) & (ys >= 154) & (ys < 190)
+        out = np.where(rug & ~rug_in, IX["plum"], out)
+        out = np.where(rug_in, IX["dusk"], out)
+        # depth: the floor below is darkest right under the gallery
+        dist_n = chamfer_dist(mask)
+        out = np.where((dist_n < 10.0) & ((xs + ys) % 2 == 0), IX["void"], out)
+        out = np.where(dist_n < 5.0, IX["void"], out)
+        drop_n = ctx["n_up_land"] & (ly < 6)
+        out = np.where(drop_n & (ly < 4), IX["dusk"], out)
+        out = np.where(drop_n & (ly == 0), IX["mauve"], out)
+        out = np.where(drop_n & (ly >= 4), IX["void"], out)
+        buf[mask] = out[mask]
+
+    def paint_special_floors(self, buf: np.ndarray, ctx: dict[str, Any]) -> None:
+        super().paint_special_floors(buf, ctx)
+        if self._rid(ctx) == "manor_r6":
+            self._choir_special(buf, ctx)
+            return
+        if self._rid(ctx) == "manor_r8":
+            self._study_fender(buf, ctx)
+            return
+        if self._rid(ctx) == "manor_r1":
+            _foyer.special(self, buf, ctx)
+            return
+        if self._rid(ctx) != "manor_r7":
+            return
+        if np.any(ctx["m_stairs"]):
+            # The gallery stair: oak treads with a lit nosing and a dark riser, the velvet runner carried down the middle.
+            m = ctx["m_stairs"]
+            xs, ys = ctx["xs"], ctx["ys"]
+            st = ys % 6
+            out = np.full(buf.shape, IX["plum"], dtype=np.uint8)
+            out = np.where(st == 0, IX["mauve"], out)
+            out = np.where(st >= 4, IX["dusk"], out)
+            out = np.where(st == 5, IX["night"], out)
+            run = (xs >= 30) & (xs < 50)
+            rout = np.where(st == 0, IX["rose"], np.where(st >= 4, IX["plum"], IX["wine"]))
+            rout = np.where((xs == 30) | (xs == 49), IX["gold"], rout)
+            out = np.where(run, rout, out)
+            buf[m] = out[m]
+        if not np.any(ctx["m_rail"]):
+            return
+        # The parapet at the atrium edge (R): gallery boards up to a stone curb, then the curb's face dropping away.
+        m = ctx["m_rail"]
+        ly = ctx["ly"]
+        out = self._gallery_boards(ctx)
+        out = np.where(ly >= 9, IX["mauve"], out)
+        out = np.where(ly == 9, IX["stone"], out)
+        out = np.where(ly >= 11, IX["dusk"], out)
+        out = np.where(ly >= 14, IX["night"], out)
+        buf[m] = out[m]
 
 
 class BellOuterPainter(ThemePainter):
@@ -197,6 +547,15 @@ class BellOuterPainter(ThemePainter):
             ramp = ("pine", "teal", "jade", "lime")
             field = np.clip(nb * 0.64 + warm * 0.20 + 0.12, 0.0, 0.96)
 
+        if rid == "bell_yard":
+            # Chime Town: a kept lawn. Two calm bands, dithered only in narrow seams, no gold confetti.
+            ramp = ("teal", "teal", "jade")
+            field = np.clip(nb * 0.55 + warm * 0.15 + 0.12, 0.0, 0.999)
+            out = ramp_blend(ramp, field, bg)
+            tuft = (nf < 0.006) & (nb > 0.45)
+            out = np.where(tuft, LIGHT_IX[out], out)
+            buf[mask] = out[mask]
+            return
         out = ramp_blend(ramp, field, bg)
         # Subtle grass tuft strokes & sparse clover/petals (calm, organic meadow)
         tuft = (nf < 0.014) & (nb > 0.35)
@@ -229,8 +588,27 @@ class BellOuterPainter(ThemePainter):
         self.paint_floor(grass_buf, ctx)
         ctx["m_ground"] = saved_m
 
-        # Asymmetric domain-warped distance inward from non-path tiles breaks straight '+' edges organically!
         dist_in = chamfer_dist(mask)
+        if rid == "bell_yard":
+            # Chime Town streets: laid cobbles with a stone kerb, gentle edges, no moss blotches or grass fringe.
+            wob = (fbm_grid(H, W, 20.0, seed=s.seed + 351, octaves=2) - 0.5) * 5.0
+            ed = dist_in + wob
+            # flagstones 12x8 in a half-offset bond: flat faces, soft plum joints, a worn lit corner
+            row_id = ys // 8
+            ox = np.where((row_id & 1) == 1, 6, 0)
+            cx = (xs + ox) % 12
+            cy = ys % 8
+            st_h = hash01_grid((xs + ox) // 12, row_id, s.seed + 353)
+            stone = np.where(st_h < 0.12, IX["stone"], IX["mauve"]).astype(np.uint8)
+            out = np.where((cx == 1) & (cy == 1), LIGHT_IX[stone], stone)
+            out = np.where((cx == 0) | (cy == 0), IX["plum"], out)
+            out = np.where(ed < 3.2, IX["mauve"], out)        # kerb stones
+            out = np.where(ed < 2.2, IX["stone"], out)        # kerb's lit top
+            out = np.where(ed < 1.2, IX["night"], out)        # kerb shadow line
+            out = np.where(ed < 0.4, grass_buf, out)
+            buf[mask] = out[mask]
+            return
+        # Asymmetric domain-warped distance inward from non-path tiles breaks straight '+' edges organically!
         # Per-zone seed shift + low-frequency meander warp so left/right & top/bottom NEVER mirror
         z_off = sum(ord(ch) for ch in rid) % 97
         warp_lo = fbm_grid(H, W, 44.0, seed=s.seed + 301 + z_off, octaves=2)
@@ -302,9 +680,18 @@ class BellOuterPainter(ThemePainter):
         ivy_n = fbm_grid(H, W, 22.0, seed=self.spec.seed + 409 + z_off, octaves=2)
         dn_open = ~ctx["n_dn_wall"]
         ly, ts = ctx["ly"], ctx["ts"]
-        cap_ivy = m_wall & (~(dn_open & (ly >= ts - 5))) & (ivy_n > 0.62) & (bg < 0.62)
+        if rid == "bell_yard" and np.any(ctx["m_water"]):
+            # Chime Town basin: a dressed stone rim round the water (and the causeway islet), so it reads as built.
+            d_w = chamfer_dist(~ctx["m_water"])
+            near = (ctx["m_ground"] | ctx["m_path"]) & (d_w <= 4.6)
+            xs_ = ctx["xs"]
+            rim = np.where(d_w < 1.6, IX["stone"], np.where(d_w < 3.6, IX["mauve"], IX["dusk"])).astype(np.uint8)
+            rim = np.where((d_w >= 1.6) & (d_w < 3.6) & ((xs_ + ctx["ys"]) % 9 == 0), IX["plum"], rim)
+            buf[near] = rim[near]
+        ivy_t = 2.0 if rid == "bell_yard" else 0.62
+        cap_ivy = m_wall & (~(dn_open & (ly >= ts - 5))) & (ivy_n > ivy_t) & (bg < 0.62)
         buf[cap_ivy] = np.where(ivy_n > 0.80, IX["jade"], np.where(ivy_n > 0.70, IX["teal"], IX["pine"]))[cap_ivy]
-        lip_ivy = m_wall & dn_open & (ly >= ts - 6) & (ly <= ts - 4) & (ivy_n > 0.68)
+        lip_ivy = m_wall & dn_open & (ly >= ts - 6) & (ly <= ts - 4) & (ivy_n > (2.0 if rid == "bell_yard" else 0.68))
         buf[lip_ivy] = IX["pine"]
 
 

@@ -125,17 +125,17 @@ static func _draw_pixel_ring(ci: CanvasItem, center: Vector2, r: float, segs: in
 		ci.draw_rect(Rect2(roundf(cx + cos(a) * r), roundf(cy + sin(a) * r), thickness, thickness), col)
 
 static func draw_intro_backdrop(ci: CanvasItem, t: float) -> void:
-	ci.draw_rect(Rect2(0.0, 0.0, 320.0, 180.0), LxPalette.PAL["void"])
+	ci.draw_rect(LxView.hstrip(ci, 0.0, 180.0), LxPalette.PAL["void"])
 	var fr: bool = LxHudFx.flash_reduced()
 	if t < 2.5:
 		# Beat 1 (0.0-2.5s): Dusk horizon + Bell Tower silhouette + expanding brass toll waves.
 		var bt1: float = clampf(t / 2.5, 0.0, 1.0)
 		var sky_band: String = "plum" if bt1 < 0.45 else "dusk"
-		ci.draw_rect(Rect2(0.0, 130.0, 320.0, 8.0), LxPalette.PAL[sky_band])
-		_dither(ci, 0.0, 320.0, 128.0, LxPalette.PAL[sky_band], 3)
-		ci.draw_rect(Rect2(0.0, 138.0, 320.0, 26.0), LxPalette.PAL["night"])
-		_dither(ci, 0.0, 320.0, 136.0, LxPalette.PAL["night"])
-		_dither(ci, 0.0, 320.0, 162.0, LxPalette.PAL["void"])
+		ci.draw_rect(LxView.hstrip(ci, 130.0, 8.0), LxPalette.PAL[sky_band])
+		_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 128.0, LxPalette.PAL[sky_band], 3)
+		ci.draw_rect(LxView.hstrip(ci, 138.0, 26.0), LxPalette.PAL["night"])
+		_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 136.0, LxPalette.PAL["night"])
+		_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 162.0, LxPalette.PAL["void"])
 		_draw_stars(ci, t, 28, 8.0, 122.0, 73, true, 0.0, 76.0, 100.0)
 		# Expanding concentric pixel-stepped brass toll waves from the belfry (160, 126).
 		for wi: int in range(2):
@@ -153,46 +153,28 @@ static func draw_intro_backdrop(ci: CanvasItem, t: float) -> void:
 	elif t < 5.0:
 		# Beat 2 (2.5-5.0s): 8 bespoke biome archipelago silhouettes bookending Credits, snuffing west-to-east.
 		var lt2: float = t - 2.5
-		ci.draw_rect(Rect2(0.0, 138.0, 320.0, 26.0), LxPalette.PAL["night"])
-		_dither(ci, 0.0, 320.0, 136.0, LxPalette.PAL["night"])
-		_dither(ci, 0.0, 320.0, 162.0, LxPalette.PAL["void"])
+		ci.draw_rect(LxView.hstrip(ci, 138.0, 26.0), LxPalette.PAL["night"])
+		_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 136.0, LxPalette.PAL["night"])
+		_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 162.0, LxPalette.PAL["void"])
 		_draw_stars(ci, t, 30, 8.0, 124.0, 73, true, 0.0, 76.0, 100.0)
 		var lit_states: Array = []
 		for ii: int in range(8):
 			var sa: float = 0.25 + float(ii) * 0.24
 			lit_states.append(1.0 if lt2 < sa else (1.0 - (lt2 - sa) / 0.30 if lt2 < sa + 0.30 else 0.0))
 		_draw_archipelago_silhouettes(ci, 148.0, lit_states, t)
+	elif t < 7.5:
+		LxIntroArt.draw_lantern_beat(ci, t)
 	else:
-		# Beat 3 (5.0-7.5s): Single warm brass lantern ignites at (160, 128) with pixel gold ring & sparks.
-		var lt3: float = t - 5.0
-		ci.draw_rect(Rect2(0.0, 138.0, 320.0, 26.0), LxPalette.PAL["night"])
-		_dither(ci, 0.0, 320.0, 136.0, LxPalette.PAL["night"])
-		_dither(ci, 0.0, 320.0, 162.0, LxPalette.PAL["void"])
-		_draw_stars(ci, t, 30, 8.0, 124.0, 73, true, 0.0, 76.0, 100.0)
-		var flk: bool = fr or fmod(t * 2.8, 1.0) < 0.58
-		var dr: float = 0.0 if fr else roundf(sin(t * 2.2))
-		var bt3: float = clampf(lt3 / 1.5, 0.0, 1.0)
-		if bt3 < 0.94:
-			var ring_r: float = roundf(lerpf(6.0, 44.0, 1.0 - pow(1.0 - bt3, 2.0)))
-			_draw_pixel_ring(ci, Vector2(160.0, 128.0), ring_r, 30, LxPalette.fade_step(1.0 - bt3 * 0.85, "cream" if bt3 < 0.25 else "gold"))
-			if ring_r > 12.0:
-				_draw_pixel_ring(ci, Vector2(160.0, 128.0), ring_r - 6.0, 22, LxPalette.fade_step(1.0 - bt3, "apricot"))
-		_px(ci, [[-10, 0, 1, 1], [10, 0, 1, 1], [-7, -5, 1, 1], [7, -5, 1, 1], [-7, 5, 1, 1], [7, 5, 1, 1], [-4 + dr, 10, 9, 1], [-2 - dr, 13, 5, 1]], "plum", 160.0, 128.0)
-		_px(ci, [[-6, 0, 1, 1], [6, 0, 1, 1], [0, -6, 1, 1], [0, 6, 1, 1], [-4, -3, 1, 1], [4, -3, 1, 1], [-4, 3, 1, 1], [4, 3, 1, 1]], "coral" if flk else "wine", 160.0, 128.0)
-		_px(ci, [[-2, -5, 5, 1], [-3, -4, 7, 1], [-3, 4, 7, 1], [-2, 5, 5, 1]], "night", 160.0, 128.0)
-		_px(ci, [[-1, -6, 3, 1], [-2, -3, 1, 6], [2, -3, 1, 6], [-2, 3, 5, 1]], "apricot", 160.0, 128.0)
-		ci.draw_rect(Rect2(159.0, 125.0, 3.0, 6.0), LxPalette.PAL["gold" if flk else "apricot"])
-		ci.draw_rect(Rect2(160.0, 126.0, 1.0, 4.0), LxPalette.PAL["cream"])
-		ci.draw_rect(Rect2(159.0 + dr, 138.0, 3.0, 1.0), LxPalette.PAL["apricot"])
-		for mi: int in range(6):
-			var mu: float = fmod(lt3 * (0.45 if fr else 0.70) + float(mi) * 0.19, 1.0)
-			var mx: float = roundf(160.0 + sin(t * 2.1 + float(mi) * 1.4) * (10.0 + mu * 12.0))
-			var my: float = roundf(124.0 - mu * 34.0)
-			ci.draw_rect(Rect2(mx, my, 1.0, 1.0), LxPalette.PAL["cream" if mi % 2 == 0 else "gold"])
+		LxIntroArt.draw_arrival_beat(ci, t, t - 7.5)
 
 static func draw_death_vignette(ci: CanvasItem, panel: Rect2) -> void:
 	var v: Color = LxPalette.PAL["void"]
-	_px(ci, [[0, 0, 320, 16], [0, 162, 320, 18], [0, 16, 22, 146], [298, 16, 22, 146]], "void")
+	var l: float = LxView.left_x(ci) # wide mode: the void frame reaches the real screen edges
+	var r: float = LxView.right_x(ci)
+	ci.draw_rect(Rect2(l, 0.0, r - l, 16.0), v)
+	ci.draw_rect(Rect2(l, 162.0, r - l, 18.0), v)
+	ci.draw_rect(Rect2(l, 16.0, 22.0 - l, 146.0), v)
+	ci.draw_rect(Rect2(298.0, 16.0, r - 298.0, 146.0), v)
 	_dither(ci, 20.0, 300.0, 16.0, v)
 	_dither(ci, 20.0, 300.0, 160.0, v)
 	for row: int in range(18, 160, 4):
@@ -283,9 +265,9 @@ static func _draw_dawn_sky(ci: CanvasItem, t: float, rise: float) -> void:
 	]
 	for bi: int in range(cols.size()):
 		var by: float = 16.0 + float(bi) * 18.0
-		ci.draw_rect(Rect2(0.0, by, 320.0, 16.0 if bi == 5 else 18.0), cols[bi])
+		ci.draw_rect(LxView.hstrip(ci, by, 16.0 if bi == 5 else 18.0), cols[bi])
 		if bi > 0:
-			_dither(ci, 0.0, 320.0, by - 2.0, cols[bi], bi + 1)
+			_dither(ci, LxView.left_x(ci), LxView.right_x(ci), by - 2.0, cols[bi], bi + 1)
 	_draw_stars(ci, t, 20, 18.0, 56.0, 67, true, rise * 1.15, 31.0, 42.0)
 	var sun_y: float = roundf(lerpf(128.0, 88.0, rise))
 	var ray_col: Color = LxPalette.PAL["gold" if rise > 0.45 else "apricot"]
@@ -334,12 +316,12 @@ static func _draw_dawn_sky(ci: CanvasItem, t: float, rise: float) -> void:
 		ci.draw_rect(Rect2(cx + 8.0, cy + 2.0, cw - 16.0, 1.0), LxPalette.PAL["cream"])
 
 static func _draw_dawn_sea(ci: CanvasItem, t: float, rise: float) -> void:
-	ci.draw_rect(Rect2(0.0, 122.0, 320.0, 42.0), LxPalette.PAL["night"])
-	ci.draw_rect(Rect2(0.0, 122.0, 320.0, 12.0), LxPalette.PAL["deep"])
-	_dither(ci, 0.0, 320.0, 134.0, LxPalette.PAL["night"])
-	ci.draw_rect(Rect2(0.0, 152.0, 320.0, 12.0), LxPalette.PAL["void"])
-	_dither(ci, 0.0, 320.0, 150.0, LxPalette.PAL["void"])
-	ci.draw_rect(Rect2(0.0, 122.0, 320.0, 1.0), LxPalette.PAL["coral"])
+	ci.draw_rect(LxView.hstrip(ci, 122.0, 42.0), LxPalette.PAL["night"])
+	ci.draw_rect(LxView.hstrip(ci, 122.0, 12.0), LxPalette.PAL["deep"])
+	_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 134.0, LxPalette.PAL["night"])
+	ci.draw_rect(LxView.hstrip(ci, 152.0, 12.0), LxPalette.PAL["void"])
+	_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 150.0, LxPalette.PAL["void"])
+	ci.draw_rect(LxView.hstrip(ci, 122.0, 1.0), LxPalette.PAL["coral"])
 	ci.draw_rect(Rect2(88.0, 122.0, 144.0, 1.0), LxPalette.PAL["gold"])
 	for i: int in range(18):
 		var wy: float = 125.0 + float((i * 7) % 34)
@@ -446,9 +428,9 @@ static func rank_text_color(rank_key: String) -> Color:
 	return LxPalette.PAL[str((RANK_STYLE.get(rank_key, RANK_STYLE["RANK_C"]) as Array)[0])]
 
 static func draw_results_backdrop(ci: CanvasItem, panel: Rect2, t: float) -> void:
-	ci.draw_rect(Rect2(0.0, 0.0, 320.0, 180.0), LxPalette.PAL["void"])
-	ci.draw_rect(Rect2(0.0, 148.0, 320.0, 32.0), LxPalette.PAL["night"])
-	_dither(ci, 0.0, 320.0, 146.0, LxPalette.PAL["night"])
+	ci.draw_rect(LxView.hstrip(ci, 0.0, 180.0), LxPalette.PAL["void"])
+	ci.draw_rect(LxView.hstrip(ci, 148.0, 32.0), LxPalette.PAL["night"])
+	_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 146.0, LxPalette.PAL["night"])
 	_draw_stars(ci, t, 32, 6.0, 142.0, 79, true, 0.0, 22.0, 158.0)
 	ci.draw_rect(Rect2(panel.position + Vector2(3.0, 3.0), panel.size), LxPalette.PAL["void"])
 
@@ -538,12 +520,12 @@ static func _draw_archipelago_silhouettes(ci: CanvasItem, horizon_y: float, lit_
 	_px(ci, [[213, 158, 5, 5]], "coral" if (lit_states.size() > 5 and float(lit_states[5]) > 0.0) else "wine", 0.0, oy)
 	_px(ci, [[250, 159, 8, 4]], "deep", 0.0, oy)
 	if horizon_y >= 160.0:
-		ci.draw_rect(Rect2(0.0, horizon_y, 320.0, 180.0 - horizon_y), LxPalette.PAL["void"])
-		_dither(ci, 0.0, 320.0, horizon_y - 1.0, LxPalette.PAL["void"])
+		ci.draw_rect(LxView.hstrip(ci, horizon_y, 180.0 - horizon_y), LxPalette.PAL["void"])
+		_dither(ci, LxView.left_x(ci), LxView.right_x(ci), horizon_y - 1.0, LxPalette.PAL["void"])
 	else:
-		ci.draw_rect(Rect2(0.0, horizon_y, 320.0, 1.0), LxPalette.PAL["deep"])
-		_dither(ci, 0.0, 320.0, horizon_y + 1.0, LxPalette.PAL["dusk"], 5)
-		_dither(ci, 0.0, 320.0, horizon_y + 3.0, LxPalette.PAL["deep"], 9)
+		ci.draw_rect(LxView.hstrip(ci, horizon_y, 1.0), LxPalette.PAL["deep"])
+		_dither(ci, LxView.left_x(ci), LxView.right_x(ci), horizon_y + 1.0, LxPalette.PAL["dusk"], 5)
+		_dither(ci, LxView.left_x(ci), LxView.right_x(ci), horizon_y + 3.0, LxPalette.PAL["deep"], 9)
 	var lamps: Array = [[20, 149], [59, 150], [97, 152], [137, 149], [176, 148], [215, 150], [253, 149], [293, 149]]
 	for bi: int in range(8):
 		var bx: float = float((lamps[bi] as Array)[0])
@@ -575,9 +557,9 @@ static func _draw_archipelago_silhouettes(ci: CanvasItem, horizon_y: float, lit_
 			ci.draw_rect(Rect2(bx, by - 1.0, 1.0, 1.0), LxPalette.PAL["void"])
 
 static func draw_credits_backdrop(ci: CanvasItem, t: float) -> void:
-	ci.draw_rect(Rect2(0.0, 0.0, 320.0, 180.0), LxPalette.PAL["void"])
-	ci.draw_rect(Rect2(0.0, 146.0, 320.0, 34.0), LxPalette.PAL["night"])
-	_dither(ci, 0.0, 320.0, 144.0, LxPalette.PAL["night"])
+	ci.draw_rect(LxView.hstrip(ci, 0.0, 180.0), LxPalette.PAL["void"])
+	ci.draw_rect(LxView.hstrip(ci, 146.0, 34.0), LxPalette.PAL["night"])
+	_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 144.0, LxPalette.PAL["night"])
 	_draw_stars(ci, t, 34, 6.0, 138.0, 73, true, 0.0, -1.0, -1.0)
 	_draw_archipelago_silhouettes(ci, 164.0, [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0], t)
 	# Gentle rising lantern fireflies along left/right margins in all 8 biome glows (center lane stays clean).

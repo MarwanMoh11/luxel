@@ -5,6 +5,29 @@ extends RefCounted
 
 const VOID_RETRY_S: float = 0.45
 const VOID_FALL_HEART_COST: int = 1
+## FEEL-1: a blocked bolt is lighter than a landed one (no world stop); blocked heavy hits keep HS_BLOCK.
+const SHAKE_BLOCK_BOLT: float = 0.02
+## FEEL-2 / FEEL-10: resisted chips and glanced hits say "not this move": a dull tink, no stop, no ember.
+const SHAKE_RESISTED: float = 0.012
+## D4H HITS (2026-12-04, "Heavier hits"): a landed bolt gets weight from a short world stop, a shove (land_push) and a
+## deeper sound, never squash or flash. The first bolt of a burst (BOLT_HS_GAP since the last landed bolt) stops
+## BOLT_HS_FIRST (3 frames at 60 fps), a kill BOLT_HS_KILL (4); a held stream, open foe or not, keeps the stop every landed
+## bolt already had (moves.json 0.025 s, 2 frames), so rapid fire stutters no more than before. Gaps use Wick's sim clock.
+const BOLT_HS_FIRST: float = 0.045
+const BOLT_HS_KILL: float = 0.065
+const BOLT_HS_GAP: float = 0.40
+const HEAVY_KILL_HS: float = 0.035 # added to a heavy move's own stop on a kill (was 0.025)
+const PUSH_V: float = 66.0 # D4H: landed-bolt shove, px/s (land_push)
+const PUSH_STATES: Array[int] = [LxEnemyBrain.State.ROUTINE, LxEnemyBrain.State.RECOVER]
+static var _bolt_hs_t: float = -10.0
+## D4I 4.3 (Marwan, blind review: holding fire slid Wick away from his target in a crowd): a shot's base recoil (moves.json
+## 60 px/s, ~2.6 px a shot, ~14 px/s of drift while held) now applies RECOIL_FIRST of it on the first shot of a burst
+## (RECOIL_GAP since the last shot) and RECOIL_HELD on held shots. Pane bonuses to recoil (Bellows Vent, Belfry Weight)
+## and the sprite's own recoil kick stay.
+const RECOIL_FIRST: float = 0.5
+const RECOIL_HELD: float = 0.0
+const RECOIL_GAP: float = 0.34
+static var _shot_t: float = -10.0
 
 
 static func take_damage(w: LxWick, amount: float, from_pos: Vector2, knock_dir: Vector2, source: String = "hazard") -> void:
@@ -59,15 +82,20 @@ static func apply_damage_internal(w: LxWick, amount: float, from_pos: Vector2, k
 		w.knock = kdir * 170.0
 		w.trigger_hitstop(LxWick.HS_HURT)
 		w.trigger_shake(LxWick.SHAKE_HURT)
+		if Lx.input != null: Lx.input.rumble(0.35, 0.55, 0.18)
 		if Lx.camera != null and is_instance_valid(Lx.camera) and Lx.camera.has_method("add_kick") and kdir.length_squared() > 0.0001:
 			Lx.camera.call("add_kick", kdir, 2.2)
-		w.spawn_ring(w.global_position, 2.0, 16.0, 0.24, LxWick.PAL_CORAL, 1.5)
-		w.spawn_sparks(w.global_position, kdir, 10, LxWick.PAL_CORAL, 35.0, 100.0, 0.26)
+		if not LxTellReach.enabled(): # D10 INTEGRATE: with TELLS2 on, LxWickContact draws this ring and sparks above the foes
+			w.spawn_ring(w.global_position, 2.0, 16.0, 0.24, LxWick.PAL_CORAL, 1.5)
+			w.spawn_sparks(w.global_position, kdir, 10, LxWick.PAL_CORAL, 35.0, 100.0, 0.26)
 		w.emit_sfx("wick_hurt", w.global_position, false)
+		LxWickContact.on_hurt(w, from_pos, kdir) # D10 TELLS2: recoil, flash and contact above the foe
 	if Lx.events != null:
 		Lx.events.player_damaged.emit(dmg, from_pos, kdir, source)
 
 	if w.get_hearts() <= 0.0 and not w.god and dmg > 0.0:
+		if LxDemoHunt.spare_wick(w): # the demo's hunt: the Keeper takes the light instead (demo_hunt.gd)
+			return
 		w.dead = true
 		if w.is_mounted(): w.dismount()
 		if w.move_dash != null: w.move_dash.cancel()
@@ -140,6 +168,7 @@ static func kill_by_void(w: LxWick, at_pos: Vector2) -> void:
 	if w.move_throw != null: w.move_throw.cancel_zip()
 	w.trigger_hitstop(LxWick.HS_HURT)
 	w.trigger_shake(LxWick.SHAKE_HURT)
+	if Lx.input != null: Lx.input.rumble(0.35, 0.55, 0.18)
 	w.spawn_ring(at_pos, 10.0, 2.0, 0.28, LxWick.PAL_DUSK, 2.0)
 	w.spawn_ring(at_pos, 2.0, 14.0, 0.24, LxWick.PAL_CORAL, 1.2)
 	w.spawn_sparks(at_pos, Vector2.UP, 10, LxWick.PAL_CORAL, 20.0, 75.0, 0.28)
@@ -148,8 +177,7 @@ static func kill_by_void(w: LxWick, at_pos: Vector2) -> void:
 		w.dead = true
 		w._void_resume_hearts = 0.0
 		w._void_retry_t = 0.0
-		if Lx.state != null and Lx.state.has_method("append_run_log"):
-			Lx.state.append_run_log("death")
+		# BOSS-3: the run log's "death" line comes from main.gd's player_died handler only.
 		if Lx.events != null:
 			Lx.events.player_damaged.emit(maxf(cost, prev_hp), at_pos, Vector2.ZERO, "void")
 			Lx.events.player_died.emit()
@@ -335,36 +363,39 @@ static func _find_nearest_safe_tile(ctx: Node, from_pos: Vector2, restrict_rect:
 
 
 static func on_hit_landed(w: LxWick, hit: LxHit, result: int, target_pos: Vector2, hitstop_s: float, shake_i: float) -> void:
-	if result < 0:
+	var fx: bool = not hit.has_meta(&"swallowed") # the Curfew Keeper drinks it: its swallow is the only mark
+	if result < 0 or (result == LxEnemyBrain.HitResult.CHIPPED and hit.resisted):
+		w.trigger_shake(SHAKE_RESISTED)
+		if fx: _reject(w, hit, result, target_pos)
 		return
 	if result == 0:
-		w.trigger_hitstop(LxWick.HS_BLOCK)
-		w.trigger_shake(LxWick.SHAKE_BLOCK)
-		if Lx.camera != null and is_instance_valid(Lx.camera) and Lx.camera.has_method("add_kick"):
-			Lx.camera.call("add_kick", -hit.dir, 1.1)
-		w.spawn_ring(target_pos, 1.5, 9.0, 0.14, LxWick.PAL_STONE, 1.1)
-		w.spawn_sparks(target_pos, -hit.dir, 5, LxWick.PAL_STONE, 25.0, 75.0, 0.16)
-		w.emit_sfx("shield_clang", target_pos, true)
+		var bolt_block: bool = not hit.is_heavy()
+		if not bolt_block: w.trigger_hitstop(LxWick.HS_BLOCK)
+		w.trigger_shake(SHAKE_BLOCK_BOLT if bolt_block else LxWick.SHAKE_BLOCK) # D4B E5: no camera kick on a foe hit
+		if fx: _reject(w, hit, result, target_pos)
 		return
 	var heavy: bool = hit.is_heavy()
 	var is_opened: bool = result == LxEnemyBrain.HitResult.OPENED
 	var is_killed: bool = result == LxEnemyBrain.HitResult.KILLED
-	var eff_hs: float = hitstop_s + (0.018 if is_killed else (0.010 if (is_opened and heavy) else 0.0))
+	# D4 quieter hits (W2 via W1): heavy hits stop 0.055-0.06 s (moves.json), a heavy opener tops up to ~0.08, a kill ~0.09.
+	var eff_hs: float = hitstop_s + ((HEAVY_KILL_HS if heavy else 0.025) if is_killed else (0.025 if (is_opened and heavy) else 0.0))
+	var bolt_first: bool = true
+	if fx and hit.is_bolt(): # D4H: bolt_stop (the Keeper's swallowed bolts keep the old flat stop)
+		var bs: Vector2 = bolt_stop(w, hitstop_s, is_killed)
+		eff_hs = bs.x; bolt_first = bs.y > 0.5
 	var eff_sh: float = shake_i + (0.04 if is_killed else (0.02 if is_opened else 0.0))
 	w.trigger_hitstop(eff_hs)
 	w.trigger_shake(eff_sh)
-	if (heavy or is_opened or is_killed) and Lx.camera != null and is_instance_valid(Lx.camera) and Lx.camera.has_method("add_kick"):
-		Lx.camera.call("add_kick", hit.dir, 1.8 if is_killed else (1.3 if (heavy or is_opened) else 0.8))
-	var sp_cnt: int = 10 if is_killed else (8 if (heavy or is_opened) else 4)
-	var sp_col: Color = LxWick.PAL_GOLD if (heavy or is_opened or is_killed) else LxWick.PAL_CREAM
-	w.spawn_sparks(target_pos, hit.dir, sp_cnt, sp_col, 30.0, 102.0 if is_killed else 95.0, 0.22 if is_killed else 0.20)
-	if is_opened or is_killed:
+	if Lx.input != null and heavy and (is_opened or is_killed): Lx.input.rumble(0.25, 0.45 if is_killed else 0.3, 0.12)
+	if is_killed and Lx.camera != null and is_instance_valid(Lx.camera) and Lx.camera.has_method("add_kick"):
+		Lx.camera.call("add_kick", hit.dir, 1.1) # D4B E5: the camera answers the kill only, never a foe hit
+	var sp_cnt: int = 3 if is_killed else (2 if (heavy or is_opened) else 1) # the foe's LxHitReact adds its glint (D4 quieter hits)
+	var sp_col: Color = LxWick.PAL_ICE if (heavy or is_opened or is_killed) else LxWick.PAL_CREAM # D6 HITFEEL: impacts never the bolt's gold
+	if fx: w.spawn_sparks(target_pos, hit.dir, sp_cnt, sp_col, 30.0, 102.0 if is_killed else 95.0, 0.22 if is_killed else 0.20)
+	if is_killed:
 		var isl_h: int = Lx.state.island_id if Lx.state != null else 1
-		w.spawn_sparks(target_pos, -hit.dir, 5 if is_killed else 3, LxBiomePalette.col(isl_h, "glow"), 24.0, 78.0, 0.20)
-		w.spawn_ring(target_pos, 2.0, 18.0 if is_killed else 14.0, 0.24 if is_killed else 0.18, LxWick.PAL_CREAM if is_killed else LxWick.PAL_GOLD, 1.5 if is_killed else 1.2)
-	elif heavy:
-		w.spawn_ring(target_pos, 2.0, 14.0, 0.20, LxWick.PAL_GOLD, 1.0)
-	w.emit_sfx("heavy_hit" if (heavy or is_opened) else "bolt_chip", target_pos, true)
+		if fx: w.spawn_sparks(target_pos, -hit.dir, 1, LxBiomePalette.col(isl_h, "glow"), 24.0, 78.0, 0.20)
+	if fx: w.emit_sfx("hit_kill_land" if is_killed else ("hit_heavy_land" if (heavy or is_opened) else ("bolt_chip" if not hit.is_bolt() else ("bolt_land" if bolt_first else "bolt_land_stream"))), target_pos, true) # D4H: d4h_* impacts
 	if hit.source != LxHit.SOURCE_SUNFLARE:
 		var sd: Dictionary = Lx.get_move_data("sunflare")
 		var gain: float = float(sd.get("ember_per_kill", 20.0)) if result == LxEnemyBrain.HitResult.KILLED else (float(sd.get("ember_per_heavy", 18.0)) if heavy else float(sd.get("ember_per_bolt", 6.0)))
@@ -377,3 +408,54 @@ static func on_hit_landed(w: LxWick, hit: LxHit, result: int, target_pos: Vector
 		if not was_full and w.ember >= emax - 0.001 and w.move_sunflare != null and w.move_sunflare.unlocked:
 			w.spawn_ring(w.global_position, 3.0, 18.0, 0.28, LxWick.PAL_GOLD, 1.5)
 			w.emit_sfx("beam_ready", w.global_position, false)
+
+
+## D4H HITS: a landed bolt shoves the foe ~3.6 px (PUSH_V px/s under the brain's 600 px/s/s knock decay), up from D4_W1's
+## ~2 px nudge (LxWickWorld.bolt_nudge: never mid-tell or mid-attack, never a boss, the Keeper or a slag slime, only
+## topped up). Only on an unaware or recovering foe (PUSH_STATES): a bigger shove on a foe walking up to attack let a
+## stand-and-shoot Wick hold it off (the plaza frog never lunged), and on a staggered one it cut the thornhog's dash loop
+## to one flip, so those keep the 2 px nudge. Called by LxMoveBolt.tick_bolts.
+static func land_push(entity: Object, hit: LxHit, res: int) -> void:
+	if hit == null or not hit.is_bolt() or not (entity is LxEnemyBrain) or not is_instance_valid(entity):
+		return
+	if not (res == LxEnemyBrain.HitResult.OPENED or (res == LxEnemyBrain.HitResult.CHIPPED and not hit.resisted)):
+		return
+	var e: LxEnemyBrain = entity as LxEnemyBrain
+	if e.is_boss or e.kind == "curfew_keeper" or LxWickWorld.NUDGE_SKIP_KINDS.has(e.kind) \
+			or not (e.state in PUSH_STATES):
+		return
+	var d: Vector2 = hit.dir.normalized()
+	var along: float = e.knock.dot(d)
+	if along < PUSH_V:
+		e.knock += d * (PUSH_V - along)
+
+
+## D4I 4.3: the share of the base recoil this shot gets (first of a burst or held), on Wick's sim clock.
+static func recoil_share(w: LxWick) -> float:
+	var gap: float = w._clock_t - _shot_t
+	_shot_t = w._clock_t
+	return RECOIL_FIRST if (gap < 0.0 or gap > RECOIL_GAP) else RECOIL_HELD
+
+
+## D4H: the world stop for a landed bolt and whether it is a first contact (Vector2(stop_s, 1 or 0)); see BOLT_HS_*.
+static func bolt_stop(w: LxWick, stream_s: float, killed: bool) -> Vector2:
+	var gap: float = w._clock_t - _bolt_hs_t
+	_bolt_hs_t = w._clock_t
+	var first: bool = gap < 0.0 or gap >= BOLT_HS_GAP # a stream into an open foe keeps the stream's stop too (no stutter)
+	var s: float = BOLT_HS_KILL if killed else (BOLT_HS_FIRST if first else stream_s)
+	return Vector2(s, 1.0 if (first or killed) else 0.0)
+
+
+## A hit that did no harm reads as a rejection (LxDeflectFx; D3_CLEAN.md "Rejected hits"): grey ricochet, Zelda star,
+## stone sparks and a dull pitched-down clank; a bolt the Light Thief eats is drawn into its beak with a gulp.
+static func _reject(w: LxWick, hit: LxHit, result: int, target_pos: Vector2) -> void:
+	var r: float = float(hit.get_meta(&"lx_target_r", 7.0))
+	var body: Vector2 = hit.get_meta(&"lx_centre", target_pos + Vector2(0.0, -5.0)) as Vector2
+	var contact: Vector2 = hit.get_meta(&"lx_contact", body - hit.dir.normalized() * maxf(3.0, r * 0.75)) as Vector2 # where it touched the drawn body (LxHurtShape), else the face it came at
+	if result == 0 and bool(hit.get_meta(&"lx_eater", false)) and hit.is_bolt():
+		LxDeflectFx.spawn(contact, hit.dir, LxDeflectFx.Mode.GULP, false, body) # its own gulp sfx plays from the brain
+		return
+	var heavy: bool = hit.is_heavy()
+	LxDeflectFx.spawn(contact, hit.dir, LxDeflectFx.Mode.RICOCHET, heavy, hit.get_meta(&"lx_ward_c", Vector2.INF) as Vector2, true, hit.get_meta(&"lx_face_n", Vector2.ZERO) as Vector2,
+		hit.get_meta(&"lx_lead_from", Vector2.INF) as Vector2, bool(hit.get_meta(&"lx_ward", false))) # CHAND_DEFLECT: at the drawn face
+	w.emit_sfx("hit_deflect_heavy" if heavy else "hit_deflect", contact, true)

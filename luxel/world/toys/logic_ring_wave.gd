@@ -3,7 +3,7 @@ extends Node2D
 ## Expanding acoustic ring wave emitted by LxBell (tones: "dawn" | "dusk" | "war").
 ## Fixed speed, stopped by walls & acoustic baffles via 72-ray radial occlusion plus exact segment
 ## occlusion checks, touches each listener once, calls `on_ring(tone, dir)` on interactables and
-## enemies, and notifies Island 1's rule engine for universal Dusk freeze / War shatter / Dawn wake.
+## enemies, and notifies Island 1's rule engine: Dawn stuns foes (D4C) and relights, Dusk freezes machinery and douses, War shatters.
 
 const RAY_COUNT: int = 72
 const RAY_STEP: float = 4.0
@@ -22,11 +22,13 @@ var region: Node = null
 
 var _ray_limits: PackedFloat32Array = PackedFloat32Array()
 var _touched_ids: Dictionary = {}
+var _cracks: Array[Dictionary] = [] # War: {p, t} where the shockwave struck something it weakens
+var _eaten: Array[Dictionary] = [] # stretches of the front a listener swallowed (the Curfew Keeper): {a, hw, r0, r1}
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	z_index = 2
+	z_index = -3 # on the floor: under props, toys and actors (it was drawn over everything), over the ground art
 
 
 func setup(
@@ -56,6 +58,7 @@ func setup(
 	prev_radius = 0.0
 	done = false
 	_touched_ids.clear()
+	_eaten.clear()
 	_compute_radial_occlusion()
 	queue_redraw()
 
@@ -141,11 +144,26 @@ func occlusion_limit_at_angle(ang: float) -> float:
 	return lerpf(_ray_limits[i0], _ray_limits[i1], f)
 
 
+## A listener took the stretch of the front within `half_w` radians of `ang`: it isn't drawn while the front runs from
+## r0 to r1 (the listener draws it going into itself), then the ring closes again. Drawing only: delivery is unchanged.
+func eat_arc(ang: float, half_w: float, r0: float, r1: float) -> void:
+	if _eaten.size() < 8:
+		_eaten.append({"a": ang, "hw": half_w, "r0": r0, "r1": r1})
+
+
+func _is_eaten(ang: float) -> bool:
+	for e: Dictionary in _eaten:
+		if radius >= float(e["r0"]) and radius <= float(e["r1"]) and absf(angle_difference(ang, float(e["a"]))) <= float(e["hw"]):
+			return true
+	return false
+
+
 func tick(dt: float) -> void:
 	if done or dt <= 0.0:
 		return
 	prev_radius = radius
 	radius += speed * dt
+	for cr: Dictionary in _cracks: cr["t"] = float(cr["t"]) + dt
 	_deliver_rings()
 	if radius >= max_radius:
 		done = true
@@ -214,6 +232,8 @@ func _try_touch_listener(listener: Object, target_pos: Vector2, target_rad: floa
 	elif listener.has_method("on_ring"):
 		listener.call("on_ring", tone, dir)
 		handled = true
+	if handled and tone == "war" and _cracks.size() < 12 and not listener.has_meta(&"lx_swallows_bells"):
+		_cracks.append({"p": rel, "t": 0.0})
 	if region != null and region.has_method("notify"):
 		region.call("notify", "ring_touch", {
 			"tone": tone, "target": listener, "dir": dir, "origin": origin,
@@ -246,18 +266,41 @@ func _draw() -> void:
 		# Dusk = dashed ice line + perpendicular frost ticks; War = jagged spikes; Dawn = solid bright ring + pips
 		if tone == "dusk" and (i / 2) % 2 == 1:
 			continue
-		draw_line(p0, p1, c_outer, 2.0 if not red else 1.0, false)
+		if not _eaten.is_empty() and _is_eaten((a0 + a1) * 0.5):
+			continue
+		# 1 px core and a fainter 1 px halo just outside it (D3_UI.md: no 2 px strokes)
+		var h0 := Vector2(roundf(cos(a0) * (r0 + 1.0)), roundf(sin(a0) * (r0 + 1.0)))
+		var h1 := Vector2(roundf(cos(a1) * (r1 + 1.0)), roundf(sin(a1) * (r1 + 1.0)))
+		draw_line(h0, h1, Color(c_outer, c_outer.a * 0.55), 1.0, false)
 		draw_line(p0, p1, c_core, 1.0, false)
 		if is_echo and r0 > 7.0 and r1 > 7.0:
 			var e0 := Vector2(roundf(cos(a0) * (r0 - 4.0)), roundf(sin(a0) * (r0 - 4.0)))
 			var e1 := Vector2(roundf(cos(a1) * (r1 - 4.0)), roundf(sin(a1) * (r1 - 4.0)))
 			draw_line(e0, e1, Color(trip[1], fade * 0.65), 1.0, false)
-		if tone == "war" and i % 4 == 0:
-			var spk := Vector2(roundf(cos(a0) * (r0 + 4.0)), roundf(sin(a0) * (r0 + 4.0)))
-			draw_line(p0, spk, c_cream, 1.0, false)
+		if tone == "war":
+			# a shockwave: a heavy front, two pressure rings trailing it, jagged spikes ahead
+			draw_line(p0, p1, c_outer, 2.0 if not red else 1.0, false) # the heaviest ring in the game, still 2 px
+			draw_line(p0, p1, c_core, 1.0, false)
+			for back: float in [5.0, 11.0]:
+				if r0 > back + 3.0 and r1 > back + 3.0 and (i + int(back)) % 2 == 0:
+					var t0 := Vector2(roundf(cos(a0) * (r0 - back)), roundf(sin(a0) * (r0 - back)))
+					var t1 := Vector2(roundf(cos(a1) * (r1 - back)), roundf(sin(a1) * (r1 - back)))
+					draw_line(t0, t1, Color(trip[1], fade * (0.5 if back < 8.0 else 0.28)), 1.0, false)
+			if i % 4 == 0:
+				var spk := Vector2(roundf(cos(a0) * (r0 + 4.0)), roundf(sin(a0) * (r0 + 4.0)))
+				draw_line(p0, spk, c_cream, 1.0, false)
 		elif tone == "dusk" and i % 6 == 0:
 			var tk0 := Vector2(roundf(cos(a0) * maxf(2.0, r0 - 2.0)), roundf(sin(a0) * maxf(2.0, r0 - 2.0)))
 			var tk1 := Vector2(roundf(cos(a0) * (r0 + 2.0)), roundf(sin(a0) * (r0 + 2.0)))
 			draw_line(tk0, tk1, c_cream, 1.0, false)
 		elif tone == "dawn" and i % 6 == 0:
 			draw_rect(Rect2(p0, Vector2(2.0, 2.0)), c_cream)
+	for cr: Dictionary in _cracks: # what the shockwave weakens cracks where it is struck
+		var ct: float = float(cr["t"]) / 0.32
+		if ct >= 1.0: continue
+		var cp: Vector2 = (cr["p"] as Vector2).round()
+		var len0: float = roundf(3.0 + ct * 7.0)
+		for k: int in range(4):
+			var d: Vector2 = Vector2.from_angle(PI * 0.25 + PI * 0.5 * float(k))
+			draw_line((cp + d * 2.0).round(), (cp + d * len0).round(), Color(trip[2] if ct < 0.5 else trip[0], 1.0 - ct), 1.0, false)
+		if ct < 0.4 and not red: draw_rect(Rect2(cp - Vector2.ONE, Vector2(3.0, 3.0)), c_cream)

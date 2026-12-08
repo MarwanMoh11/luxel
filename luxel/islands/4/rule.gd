@@ -373,7 +373,7 @@ func _draw_hud(ci: CanvasItem) -> void:
 	if sweep_t > 0.0 and sweep_dur > 0.01:
 		var u: float = 1.0 - clampf(sweep_t / sweep_dur, 0.0, 1.0)
 		var a: float = sin(u * PI) * (0.22 if fred else 0.52)
-		var band_x: float = roundf(lerpf(320.0, -24.0, u) if sweep_mode == "rewind" else lerpf(-24.0, 320.0, u))
+		var band_x: float = roundf(lerpf(320.0 + LxView.pad(), -24.0 - LxView.pad(), u) if sweep_mode == "rewind" else lerpf(-24.0 - LxView.pad(), 320.0 + LxView.pad(), u))
 		var sweep_c: Color = c_rose if sweep_mode == "rewind" else c_gold
 		ci.draw_rect(Rect2(band_x - 8.0, 0.0, 18.0, 180.0), Color(sweep_c, a * 0.45))
 		ci.draw_rect(Rect2(band_x, 0.0, 2.0, 180.0), Color(c_cream, a * (0.55 if fred else 0.85)))

@@ -4,6 +4,7 @@ extends RefCounted
 ## ambience aliases & hub bed, per-SFX retrigger guards, polyphony caps,
 ## enemy-tell music ducking, and surface footstep overrides.
 
+const BossMusicBuild := preload("res://luxel/core/boss_music_build.gd")
 const ISLAND_AMBIENCE: Dictionary = {
 	0: ["night_breeze", "kiln_embers"],
 	1: ["night_breeze", "river_murmur"],
@@ -25,7 +26,73 @@ const AMBIENCE_ALIASES: Dictionary = {
 	"void_hum": "long_night_drone",
 }
 
+## N3 (2026-12-04): a bed per kind of place on Bell Isle, set here rather than in the room JSONs. Other Bell Isle rooms
+## keep their JSON `ambience` (night air + river outdoors; muffled night air + the house clock in the Manor).
+const ROOM_BEDS: Dictionary = {
+	"1:cliff_foundry": ["night_breeze", "kiln_rumble"],      # cliff night air + the foundry's furnace
+	"1:manor_gardens": ["night_breeze", "river_murmur"],     # night air + the fountain and pools
+	"1:manor_r4": ["kiln_embers", "clockwork_tick"],         # kitchen: the range's fire + the house clock
+	"1:manor_r8": ["kiln_embers", "clockwork_tick"],         # study: the hearth + the clock
+	"1:manor_r10a": ["long_night_drone", "cave_drip"],       # vault: cold stone hum + drips
+	"1:manor_r10b": ["kiln_rumble", "cave_drip"],            # cellar: the boiler + drips
+}
+
+## Written each frame by LxAmbientSounds (luxel/world/ambient/), 0 everywhere else: dB added to the music players
+## (the quieter, resting exploring music on Bell Isle) and to the ambience layers (the lifted room bed).
+static var explore_bed_db: float = 0.0
+static var ambience_bed_db: float = 0.0
+
+
+static func room_bed(island_id: int, region_id: String, raw: Variant) -> Array:
+	var key: String = "%d:%s" % [island_id, region_id]
+	if ROOM_BEDS.has(key):
+		return (ROOM_BEDS[key] as Array).duplicate()
+	return resolve_ambience_arg(raw)
+
+
+## D4I MUSIC (blind review 2.2, 2026-12-04): the Manor theme's quiet, eerie variant in the stealth and dark rooms.
+## isl1_manor_quiet (docs/soundtrack/manor_quiet/manor_quiet.py) is the same piece as isl1_manor (126 BPM, 28 bars,
+## same chords, same length to the sample), so moving between the two carries the playback position and cross-fades
+## over MANOR_XFADE_S: the tune goes on at the same bar, only the band changes. Asked for: the gardens, r2, r3, the
+## verdict r9, the cellar r10b; added: the vault r10a (dark, the other verdict road) and r6 (its puzzle is listening
+## to the tuning forks). Every other Manor room keeps the jaunty loop. The gardens asked for "explore" before (the
+## island's outdoor track with its combat layer); here it gets the quiet Manor cue, so no combat drums play there.
+const QUIET_ROOM_CUES: Dictionary = {
+	"1:manor_gardens": "isl1_manor_quiet", "1:manor_r2": "isl1_manor_quiet", "1:manor_r3": "isl1_manor_quiet",
+	"1:manor_r6": "isl1_manor_quiet", "1:manor_r9": "isl1_manor_quiet", "1:manor_r10a": "isl1_manor_quiet",
+	"1:manor_r10b": "isl1_manor_quiet",
+}
+const MANOR_XFADE_S: float = 2.0
+const QUIET_TRIM_DB: float = -3.0 # in-game level of the quiet cue against the jaunty one (both files master at -16 LUFS)
+
+
+## The cue a room really plays: a quiet room swaps the Manor theme or the island's explore track for its variant.
+## Boss cues, silence and every other cue pass through untouched.
+static func room_cue(cue: String, island_id: int = -1, region_id: String = "") -> String:
+	if island_id < 0 and Lx.state != null:
+		island_id = Lx.state.island_id
+		region_id = Lx.state.region_id
+	if not cue in ["isl1_manor", "explore", "island1_explore", "isl1_manor_quiet"]:
+		return cue
+	var key: String = "%d:%s" % [island_id, region_id]
+	if QUIET_ROOM_CUES.has(key):
+		return str(QUIET_ROOM_CUES[key])
+	return "isl1_manor" if cue == "isl1_manor_quiet" else cue
+
+
+## Cross-fade length when the next cue continues the current one at the same playback position, 0 when it doesn't:
+## a boss's phase pair (0.35 s) or the Manor theme and its quiet variant (MANOR_XFADE_S).
+static func carry_xfade_s(prev_cue: String, next_cue: String, boss_phase_pair: bool) -> float:
+	if boss_phase_pair:
+		return 0.35
+	var pair: Array[String] = [prev_cue, next_cue]
+	pair.sort()
+	return MANOR_XFADE_S if pair == ["isl1_manor", "isl1_manor_quiet"] else 0.0
+
+
 const MIN_INTERVAL_BY_ID: Dictionary = {
+	"wick_hurt": 2.4, # D4I COPYUI (blind review 2.3): Wick's hurt voice at most every 2.4 s; six takes cycle (sfx_map)
+	"perfect_dodge": 1.2, # a dodge chain chimes once, not on every dodge
 	"lamp_lit": 0.28,
 	"brazier_lit": 0.22,
 	"denied": 0.30,
@@ -49,6 +116,8 @@ const MIN_INTERVAL_BY_ID: Dictionary = {
 	"mirror_avatar_step": 0.16,
 	"beetle_hoof": 0.15,
 	"heavy_hit": 0.10,
+	"d4h_bolt_hit": 0.07, "d4h_heavy_hit": 0.07, # D4H + blind review 2.1: at most one impact per 70 ms, the rest dropped
+	"d4l_bolt_hit": 0.07, "d4l_kill_hit": 0.07, # D4L BOLTFEEL: the same caps for the lower bolt and kill takes
 	"sunflare_burst": 0.18,
 	"enemy_kill": 0.11,
 	"magma_crack": 0.14,
@@ -124,6 +193,8 @@ const MIN_INTERVAL_BY_ID: Dictionary = {
 }
 
 const SINGLE_VOICE_IDS: Dictionary = {
+	"d4h_bolt_hit": true, # D4H: a new bolt impact cuts the last one's tail (no low-mid pile-up in a held stream)
+	"d4l_bolt_hit": true, # D4L: the same for the lower bolt takes
 	"denied": true,
 	"lamp_lit": true,
 	"beam_charge": true,
@@ -157,6 +228,10 @@ const TELL_SUBSTR: Array[String] = [
 	"_tell", "_windup", "_inhale", "_swell", "_crouch", "_mark", "owl_lock",
 	"warden_alert", "beam_charge", "shadow_whisper", "void_hum",
 ]
+## D4H HITS: a landed hit carves a small, quick dip in the music so the impact sits on top of it (sidechain-style):
+## heavy hits and kills 2.5 dB, the first bolt of a burst 1.5 dB, held briefly, then the router's 6.5 dB/s release.
+## Bolts later in a held stream (bolt_land_stream) never duck: under rapid fire the music stays on top (blind review 2.1).
+const IMPACT_DUCK: Dictionary = {"hit_heavy_land": Vector2(2.5, 0.10), "hit_kill_land": Vector2(2.5, 0.10), "bolt_land": Vector2(1.5, 0.06)}
 
 
 static func resolve_ambience_name(raw_name: String) -> String:
@@ -191,12 +266,16 @@ static func max_polyphony_for(base_id: String) -> int:
 
 
 static func cue_trim_db(cue_name: String) -> float:
+	if BossMusicBuild.is_build_cue(cue_name): # D7 BOSSMUSIC: the Keeper's and the Valet's steps climb by level
+		return BossMusicBuild.trim_db(cue_name)
 	if cue_name == "title" or cue_name == "credits":
 		return 2.5
 	if cue_name == "hub":
 		return 2.0
 	if cue_name == "ending_dawn":
 		return -1.8
+	if cue_name == "isl1_manor_quiet":
+		return QUIET_TRIM_DB
 	if cue_name.begins_with("island6_boss") or cue_name.begins_with("island7_boss") or cue_name.begins_with("island8_boss"):
 		return -1.5
 	if cue_name.begins_with("island5_boss"):
@@ -217,6 +296,8 @@ static func dynamic_music_duck(sfx_id: String, base_id: String) -> Vector2:
 	for tok: String in TELL_SUBSTR:
 		if sfx_id.contains(tok) or base_id.contains(tok):
 			return Vector2(2.0, 0.30)
+	if IMPACT_DUCK.has(sfx_id):
+		return IMPACT_DUCK[sfx_id] as Vector2
 	return Vector2.ZERO
 
 

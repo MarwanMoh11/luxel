@@ -3,7 +3,8 @@
   "owner": "C1-A",
   "strings": {
     "ISL1_BOSS_HOUND": "THE TOLL-HOUND",
-    "ISL1_BOSS_SEXTON": "THE SEXTON"
+    "ISL1_BOSS_SEXTON": "THE SEXTON",
+    "ISL1_KEEPER": "THE CURFEW KEEPER"
   },
   "enemies": {
     "toll_moth": {
@@ -126,6 +127,21 @@
         "attack_damage": 1.0,
         "is_boss": true
       }
+    },
+    "curfew_keeper": {
+      "script": "res://luxel/enemies/curfew_keeper/brain.gd",
+      "data": {
+        "max_hp": 80.0,
+        "body_radius": 11.0,
+        "routine_speed": 40.0,
+        "leash_radius": 160.0,
+        "notice_radius": 120.0,
+        "tell_time": 0.6,
+        "recover_time": 1.1,
+        "shard_drop": 0,
+        "attack_damage": 2.0,
+        "is_boss": false
+      }
     }
   },
   "bosses": {
@@ -234,6 +250,196 @@
       "id": "warden_swing",
       "pitch": 0.8,
       "db": 0.5
+    },
+    "keeper_idle": {
+      "id": "clockwork_chime",
+      "pitch": 0.55,
+      "db": -9.0
+    },
+    "keeper_wake": {
+      "id": "intro_toll",
+      "pitch": 0.8,
+      "db": -1.0
+    },
+    "keeper_ward": {
+      "id": "shield_clang",
+      "pitch": 0.82,
+      "db": -2.0
+    },
+    "keeper_tink": {
+      "id": "shield_clang",
+      "pitch": 1.6,
+      "db": -7.0
+    },
+    "keeper_drink": {
+      "id": "prop_chime",
+      "pitch": 0.75,
+      "db": -6.0
+    },
+    "keeper_bell_gulp": {
+      "id": "snuffer_gulp",
+      "pitch": 0.55,
+      "db": -3.0
+    },
+    "keeper_sweep_tell": {
+      "id": "warden_swing",
+      "pitch": 0.78,
+      "db": -1.0
+    },
+    "keeper_sweep": {
+      "id": "heavy_hit",
+      "pitch": 0.85,
+      "db": -1.0
+    },
+    "keeper_toll_tell": {
+      "id": "bell_dawn_ring",
+      "pitch": 1.3,
+      "db": -2.0
+    },
+    "keeper_toll": {
+      "id": "bell_war_ring",
+      "pitch": 0.9,
+      "db": -1.0
+    },
+    "keeper_cap_tell": {
+      "id": "shadow_whisper",
+      "pitch": 0.85,
+      "db": -2.0
+    },
+    "keeper_cap": {
+      "id": "anchor_slam",
+      "pitch": 1.1,
+      "db": -1.0
+    },
+    "keeper_vault_tell": {
+      "id": "gust_whoosh",
+      "pitch": 0.8,
+      "db": -2.0
+    },
+    "keeper_vault_air": {
+      "id": "wing_gale",
+      "pitch": 0.85,
+      "db": -3.0
+    },
+    "keeper_vault_land": {
+      "id": "golem_stomp",
+      "pitch": 0.9,
+      "db": 0.0
+    },
+    "keeper_volley_tell": {
+      "id": "beam_charge",
+      "pitch": 0.9,
+      "db": -2.0
+    },
+    "keeper_volley": {
+      "id": "barnacle_shot",
+      "pitch": 0.85,
+      "db": -2.0
+    },
+    "keeper_snuff_tell": {
+      "id": "snuffer_gulp",
+      "pitch": 0.8,
+      "db": -2.0
+    },
+    "keeper_snuff": {
+      "id": "snuffer_gulp",
+      "pitch": 0.65,
+      "db": 0.0
+    },
+    "keeper_snuff_pin": {
+      "id": "shield_clang",
+      "pitch": 0.7,
+      "db": -1.0
+    },
+    "keeper_snuff_rip": {
+      "id": "shield_shatter",
+      "pitch": 1.25,
+      "db": -1.0
+    },
+    "keeper_lightsout_tell": {
+      "id": "bell_toll_heavy",
+      "pitch": 0.75,
+      "db": -2.0
+    },
+    "keeper_lightsout": {
+      "id": "void_hum",
+      "pitch": 0.9,
+      "db": -1.0
+    },
+    "keeper_break": {
+      "id": "stagger_break",
+      "pitch": 0.9,
+      "db": 0.0
+    },
+    "keeper_break_bell": {
+      "id": "bell_slam",
+      "pitch": 0.7,
+      "db": -1.0
+    },
+    "keeper_phase": {
+      "id": "shield_shatter",
+      "pitch": 0.8,
+      "db": 0.0
+    },
+    "keeper_death": {
+      "id": "bell_toll_heavy",
+      "pitch": 0.6,
+      "db": 0.0
+    },
+    "keeper_line_bump": {
+      "id": "shield_clang",
+      "pitch": 1.2,
+      "db": -6.0
+    },
+    "keeper_line_open": {
+      "id": "great_lamp_bloom",
+      "pitch": 1.1,
+      "db": -4.0
+    },
+    "keeper_dread_enter": {
+      "id": "keeper_dread_enter",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "keeper_scream": {
+      "id": "keeper_scream",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "keeper_rush_tell": {
+      "id": "keeper_rush_tell",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "keeper_rush_tell_b": {
+      "id": "keeper_rush_tell",
+      "pitch": 0.9,
+      "db": -1.0
+    },
+    "keeper_rush_tell_soft": {
+      "id": "keeper_rush_step",
+      "pitch": 0.8,
+      "db": -4.0
+    },
+    "keeper_rush_step": {
+      "id": "keeper_rush_step",
+      "pitch": 1.0,
+      "db": 0.0,
+      "variants": [
+        "keeper_rush_step",
+        "keeper_rush_step_2",
+        "keeper_rush_step_3"
+      ]
+    },
+    "keeper_rush_hit": {
+      "id": "keeper_rush_hit",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "keeper_kill": {
+      "id": "keeper_kill",
+      "pitch": 1.0,
+      "db": 0.0
     }
   }
 }

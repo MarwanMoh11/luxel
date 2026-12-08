@@ -462,6 +462,17 @@
         "target": "lore_hg_r8_shadow"
       },
       {
+        "op": "wait_until",
+        "interactable": "rose_hg_r8",
+        "prop": "mode",
+        "not_value": 1,
+        "timeout": 9.0
+      },
+      {
+        "op": "wait",
+        "secs": 1.1
+      },
+      {
         "op": "interact",
         "target": "rose_hg_r8"
       },

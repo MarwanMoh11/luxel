@@ -17,6 +17,11 @@ var points_to: Variant = ""
 var clue_flag: String = ""
 var verdict_bell_id: String = ""
 var open_door_id: String = ""
+# Opt-in per room (defaults keep every other room as it was): `look` hands the drawing to a room-owned painter
+# ("verdict": manor_r9's servants' portraits, luxel/islands/1/verdict/mv_portrait_draw.gd); `narrate` false drops the
+# verdict title lines, for a room that shows the verdict instead.
+var look: String = ""
+var narrate: bool = true
 
 var watch_dir: Vector2 = Vector2.DOWN
 var cone_range: float = 108.0
@@ -34,6 +39,22 @@ var _crack_left: float = 0.0
 var _sweep_phase: float = 0.0
 var _eye_offset: Vector2 = Vector2.ZERO
 var _last_alert_kind: String = "calm"
+# Hall of Shifting Eyes (manor_r7) readability: wall-hung frames, a gaze cone clipped by walls and shelves (so their
+# shadows show on the floor), a gaze line to the light it sees, a short hold so edges don't flicker.
+const HANG_LIFT: float = 15.0
+const RAY_STEP: float = 4.0
+var hang: bool = false
+var liar: bool = false
+var lose_secs: float = 0.12
+var gaze_boost: float = 1.0 # opt-in `gaze_boost` (1-3): a bolder gaze fill and edges so a blind wedge reads at 1x; default unchanged
+var _lose_t: float = 0.0
+var _seen_pos: Vector2 = Vector2.ZERO
+var _seen_target: String = "none"
+var _ray_ends: PackedVector2Array = PackedVector2Array()
+var _ray_sig: String = ""
+var _seen_c: Color = Color("e2725b")
+var _overlay_layer: CanvasLayer = null
+var _overlay: Node2D = null
 
 
 func _toy_setup() -> void:
@@ -47,6 +68,8 @@ func _toy_setup() -> void:
 	clue_flag = str(props.get("clue_flag", "")).strip_edges()
 	verdict_bell_id = str(props.get("verdict_bell_id", "")).strip_edges()
 	open_door_id = str(props.get("open_door_id", "")).strip_edges()
+	look = str(props.get("look", "")).strip_edges().to_lower()
+	narrate = bool(props.get("narrate", true))
 	watch_dir = dir_vec("dir", Vector2.DOWN)
 	if watch_dir.length_squared() <= 0.001:
 		watch_dir = Vector2.DOWN
@@ -64,6 +87,24 @@ func _toy_setup() -> void:
 	_crack_left = 0.0
 	_sweep_phase = float(props.get("phase_offset", 0.0))
 	_last_alert_kind = "calm"
+	hang = bool(props.get("hang", false))
+	liar = bool(props.get("liar", false))
+	lose_secs = maxf(0.0, float(props.get("lose_secs", 0.12)))
+	gaze_boost = clampf(float(props.get("gaze_boost", 1.0)), 1.0, 3.0)
+	_seen_c = PAL.get(str(props.get("seen_color", "coral")), PAL["coral"]) as Color
+	if mode == "watcher" and hang and _overlay_layer == null:
+		# The gaze's lines (rim, blind-wedge edges, the line to the light it sees) are drawn on a world-following
+		# layer just above the darkness veil, so a gaze reads in an unlit room; its soft fill stays in the world.
+		_overlay_layer = CanvasLayer.new()
+		_overlay_layer.name = "GazeOverlay"
+		_overlay_layer.layer = 6
+		_overlay_layer.follow_viewport_enabled = true
+		add_child(_overlay_layer)
+		_overlay = Node2D.new()
+		_overlay_layer.add_child(_overlay)
+		_overlay.draw.connect(_draw_gaze_lines)
+	_lose_t = 0.0
+	_ray_sig = ""
 	state = State.WATCHING if mode == "watcher" else State.IDLE
 	_sync_clue_state()
 	queue_redraw()
@@ -92,7 +133,10 @@ func blocks_sight() -> bool:
 
 
 func get_solid_rect() -> Rect2:
-	return Rect2(pos - size * 0.5, size) if is_solid() else Rect2()
+	if not is_solid():
+		return Rect2()
+	# A wall-hung frame sits on the wall face above its eye point, so it never blocks the floor in front of it.
+	return Rect2(pos - size * 0.5 - Vector2(0.0, HANG_LIFT if hang else 0.0), size)
 
 
 func on_hit(hit: LxHit) -> bool:
@@ -143,7 +187,7 @@ func accuse() -> bool:
 	if is_culprit:
 		state = State.ACCUSED_RIGHT
 		_flare_t = 0.55
-		z_index = -4
+		z_index = 0 if look == "verdict" else -4   # look=verdict sinks once its swing is done (tick)
 		if Lx.vars != null:
 			Lx.vars.set_var("dungeon:manor", "manor_verdict", "right")
 		else:
@@ -157,7 +201,7 @@ func accuse() -> bool:
 			if door is LxInteractable:
 				(door as LxInteractable).on_signal(id, true)
 		_emit_sfx("door_open")
-		if Lx.events != null and LxStrings.has_id("ISL1_VERDICT_OK"):
+		if narrate and Lx.events != null and LxStrings.has_id("ISL1_VERDICT_OK"):
 			Lx.events.narration_requested.emit("ISL1_VERDICT_OK", "title", 3.2)
 		if region != null and region.has_method("notify"):
 			region.call("notify", "verdict_right", {"id": id, "suspect": suspect})
@@ -172,7 +216,7 @@ func accuse() -> bool:
 			Lx.state.story_flags["manor_verdict_wrong"] = true
 		_emit_sfx("bell_slam")
 		_emit_shake(0.24)
-		if Lx.events != null and LxStrings.has_id("ISL1_VERDICT_BAD"):
+		if narrate and Lx.events != null and LxStrings.has_id("ISL1_VERDICT_BAD"):
 			Lx.events.narration_requested.emit("ISL1_VERDICT_BAD", "title", 3.2)
 		if region != null and region.has_method("notify"):
 			region.call("notify", "verdict_wrong", {"id": id, "suspect": suspect})
@@ -195,6 +239,8 @@ func tick(dt: float) -> void:
 	if _flare_t > 0.0:
 		_flare_t = maxf(0.0, _flare_t - dt)
 		dirty = true
+		if _flare_t <= 0.0 and look == "verdict" and state == State.ACCUSED_RIGHT:
+			z_index = -4
 	if mode == "verdict":
 		_sync_clue_state()
 		_glance_t += dt
@@ -206,6 +252,10 @@ func tick(dt: float) -> void:
 		dirty = _tick_watcher(dt) or dirty
 	if dirty:
 		queue_redraw()
+		if _overlay != null:
+			_overlay.position = pos.round()
+			_overlay.visible = visible and is_visible_in_tree()
+			_overlay.queue_redraw()
 
 
 func _tick_watcher(dt: float) -> bool:
@@ -228,6 +278,14 @@ func _tick_watcher(dt: float) -> bool:
 	var seen_res: Dictionary = _sample_watch_cone()
 	var saw: bool = bool(seen_res.get("seen", false))
 	var alert: String = str(seen_res.get("alert", "calm"))
+	_refresh_rays()
+	if saw:
+		_lose_t = 0.0
+		_seen_pos = seen_res.get("pos", pos) as Vector2
+		_seen_target = str(seen_res.get("target", "none"))
+	elif state == State.ALERTED and _lose_t < lose_secs:
+		_lose_t += dt
+		return true
 	if saw:
 		var tpos: Vector2 = seen_res.get("pos", pos + current_look * 32.0) as Vector2
 		if tpos.distance_to(pos) > 1.0:
@@ -323,7 +381,15 @@ func load_state(d: Dictionary) -> void:
 	queue_redraw()
 
 
+## Art box for tests/luxel/demo_overlap_check (the frame; the verdict look draws its own).
+func get_draw_rect() -> Rect2:
+	return Rect2() if (look == "verdict" and mode == "verdict") else Rect2((-size * 0.5).round(), size.round())
+
+
 func _draw() -> void:
+	if look == "verdict" and mode == "verdict":
+		LxMvPortraitDraw.draw(self)
+		return
 	var red: bool = LxHudFx.flash_reduced()
 	var c_void: Color = PAL["void"] as Color
 	var c_night: Color = PAL["night"] as Color
@@ -333,20 +399,11 @@ func _draw() -> void:
 	var c_ice: Color = PAL["ice"] as Color
 	var r := Rect2((-size * 0.5).round(), size.round())
 
-	# Watcher vision cone on floor
+	# Watcher gaze on the floor, clipped by walls and shelves
 	if mode == "watcher" and state not in [State.FROZEN, State.CRACKED]:
-		var cone_c: Color = c_coral if state == State.ALERTED else (c_gold if _last_alert_kind == "lured" else PAL["sky"] as Color)
-		var a0: float = current_look.angle() - cone_half_rad
-		var a1: float = current_look.angle() + cone_half_rad
-		var pts := PackedVector2Array([Vector2.ZERO])
-		for i: int in range(9):
-			var a: float = lerpf(a0, a1, float(i) / 8.0)
-			pts.append((Vector2.from_angle(a) * cone_range).round())
-		var fill_a: float = (0.11 if red else 0.16) if state == State.ALERTED else (0.06 if red else 0.09)
-		var edge_a: float = 0.32 if red else 0.45
-		draw_colored_polygon(pts, Color(cone_c, fill_a))
-		draw_line(Vector2.ZERO, pts[1], Color(cone_c, edge_a), 1.0)
-		draw_line(Vector2.ZERO, pts[pts.size() - 1], Color(cone_c, edge_a), 1.0)
+		_draw_gaze(red)
+	if hang:
+		draw_set_transform(Vector2(0.0, -HANG_LIFT))
 
 	# Swung-open doorway on ACCUSED_RIGHT
 	if state == State.ACCUSED_RIGHT:
@@ -390,7 +447,6 @@ func _draw() -> void:
 	# Eyes (closed when frozen/cracked, bright tracking sclera+pupil when alert/verdict)
 	if state == State.FROZEN:
 		draw_rect(Rect2(-3.0, -3.0, 6.0, 1.0), c_ice)
-		draw_rect(r.grow(1.0), c_ice, false, 1.0)
 		LxToyDraw.draw_bar(self, Vector2(-7.0, r.position.y - 5.0), 14.0, _freeze_left / maxf(0.1, freeze_secs), c_ice)
 	elif state == State.CRACKED:
 		draw_line(inner.position, inner.end, c_coral, 1.0)
@@ -407,12 +463,12 @@ func _draw() -> void:
 		draw_rect(Rect2(-2.0 + ex, -3.0 + ey, 1.0, 1.0), c_void if state == State.IDLE else c_gold)
 		draw_rect(Rect2(2.0 + ex, -3.0 + ey, 1.0, 1.0), c_void if state == State.IDLE else c_gold)
 		# Subtle eerie glint on portrait frame when active/exposed
-		if (state in [State.EXPOSED, State.ALERTED]) and (red or int(floorf(_clock * 4.0)) % 2 == 0):
+		if (state in [State.EXPOSED, State.ALERTED]) and (red or sin(_clock * 2.0) > 0.3):
 			draw_rect(Rect2(r.position.x + 1.0, r.position.y + 1.0, 3.0, 1.0), c_cream)
 		# Greyscale-distinct alert pip above watcher frame ('!' spotted vs dot lured)
 		if mode == "watcher" and state == State.ALERTED:
 			var ay: float = r.position.y - 10.0
-			draw_rect(Rect2(-2.0, ay, 4.0, 7.0), c_void)
+			draw_rect(Rect2(1.0, ay + 1.0, 1.0, 5.0), Color(c_void, 0.6))
 			if _last_alert_kind == "lured":
 				draw_rect(Rect2(-1.0, ay + 2.0, 2.0, 3.0), c_gold)
 				draw_rect(Rect2(-1.0, ay + 2.0, 1.0, 1.0), c_cream)
@@ -430,7 +486,114 @@ func _draw() -> void:
 		else:
 			draw_rect(Rect2(-1.0, r.end.y + 2.0, 2.0, 2.0), c_cream)
 	_draw_signal_pulses()
+	if hang:
+		draw_set_transform(Vector2.ZERO)
 
 
 func c_stone_col() -> Color:
 	return PAL["stone"] as Color
+
+
+func _refresh_rays() -> void:
+	# Recompute the clipped gaze only when something that blocks sight has moved (a sliding shelf) or the gaze turned.
+	if region == null or not region.has_method("get_interactables"):
+		return
+	var sig: String = "%.2f" % current_look.angle()
+	var blockers: Array[Rect2] = []
+	var aabb := Rect2(pos - Vector2(cone_range, cone_range), Vector2(cone_range, cone_range) * 2.0)
+	for it: LxInteractable in region.call("get_interactables"):
+		if it == null or it == self or not is_instance_valid(it) or not it.blocks_sight():
+			continue
+		var sr: Rect2 = it.get_solid_rect()
+		if sr.has_area() and sr.intersects(aabb):
+			blockers.append(sr)
+			sig += "|%d,%d" % [int(sr.position.x), int(sr.position.y)]
+	if sig == _ray_sig and not _ray_ends.is_empty():
+		return
+	_ray_sig = sig
+	_ray_ends.clear()
+	var n: int = clampi(int(ceil(rad_to_deg(cone_half_rad * 2.0) / 2.5)), 6, 64)
+	var a0: float = current_look.angle() - cone_half_rad
+	for i: int in range(n + 1):
+		var d := Vector2.from_angle(a0 + cone_half_rad * 2.0 * float(i) / float(n))
+		var t: float = RAY_STEP
+		while t < cone_range:
+			var p: Vector2 = pos + d * t
+			var tt: String = str(region.call("tile_at", p)) if region.has_method("tile_at") else "ground"
+			if LxMapFormat.blocks_sight_tile(tt):
+				break
+			var hit: bool = false
+			for br: Rect2 in blockers:
+				if br.has_point(p):
+					hit = true
+					break
+			if hit:
+				break
+			t += RAY_STEP
+		_ray_ends.append((d * minf(t, cone_range)).round())
+
+
+func _draw_gaze(red: bool) -> void:
+	if _ray_ends.size() < 2:
+		_refresh_rays()
+		if _ray_ends.size() < 2:
+			return
+	var seeing: bool = state == State.ALERTED
+	var c: Color = _gaze_colour(seeing)
+	var pts := PackedVector2Array([Vector2.ZERO])
+	pts.append_array(_ray_ends)
+	var fill_a: float = ((0.16 if red else 0.22) if seeing else (0.09 if red else 0.12)) * gaze_boost
+	draw_colored_polygon(pts, Color(c, fill_a))
+	if _overlay == null:
+		_gaze_lines_on(self, red)
+
+
+func _gaze_colour(seeing: bool) -> Color:
+	if liar:
+		return PAL["coral"] as Color
+	return _seen_c if seeing else PAL["sky"] as Color
+
+
+func _draw_gaze_lines() -> void:
+	if _overlay == null or mode != "watcher" or state in [State.FROZEN, State.CRACKED] or not active:
+		return
+	_gaze_lines_on(_overlay, LxHudFx.flash_reduced())
+
+
+func _gaze_lines_on(cv: CanvasItem, red: bool) -> void:
+	if _ray_ends.size() < 2:
+		return
+	var seeing: bool = state == State.ALERTED
+	var c: Color = _gaze_colour(seeing)
+	# the rim where the gaze lands: broken into 2 px dashes so it reads as light, not a wall
+	var rim_a: float = minf(0.9, (0.55 if seeing else 0.34) * gaze_boost)
+	for i: int in range(_ray_ends.size() - 1):
+		if i % 2 == 0 and absf(_ray_ends[i].length() - _ray_ends[i + 1].length()) < 14.0:
+			cv.draw_line(_ray_ends[i], _ray_ends[i + 1], Color(c, rim_a), 1.0)
+	cv.draw_line(Vector2.ZERO, _ray_ends[0], Color(c, rim_a * 0.7), 1.0)
+	cv.draw_line(Vector2.ZERO, _ray_ends[_ray_ends.size() - 1], Color(c, rim_a * 0.7), 1.0)
+	# blind-wedge edges: where a ray grazes an occluder (a shelf, a pier) the next ray runs on much further; draw that
+	# grazing ray from the occluder's corner outward, so every blind wedge in the gaze has two crisp sides
+	var edge_c := Color(c, minf(1.0, (0.62 if seeing else 0.42) * gaze_boost))
+	for i: int in range(_ray_ends.size() - 1):
+		var la: float = _ray_ends[i].length()
+		var lb: float = _ray_ends[i + 1].length()
+		if absf(la - lb) < 14.0:
+			continue
+		var short_v: Vector2 = _ray_ends[i] if la < lb else _ray_ends[i + 1]
+		var long_v: Vector2 = _ray_ends[i + 1] if la < lb else _ray_ends[i]
+		cv.draw_line((long_v.normalized() * short_v.length()).round(), long_v, edge_c, 1.0)
+	# gaze line to the light it sees: dotted and flowing from the eye to the lantern
+	if seeing and _seen_pos != Vector2.ZERO:
+		var hot_c: Color = PAL["coral"] as Color if liar else _seen_c
+		var to: Vector2 = _seen_pos - pos
+		var dist: float = to.length()
+		if dist > 6.0:
+			var step: float = 5.0
+			var k: float = 4.0
+			var phase: float = 0.0 if red else fmod(_clock * 18.0, step)
+			while k + phase < dist - 4.0:
+				var pt: Vector2 = (to / dist * (k + phase)).round()
+				cv.draw_rect(Rect2(pt, Vector2.ONE), hot_c)
+				k += step
+

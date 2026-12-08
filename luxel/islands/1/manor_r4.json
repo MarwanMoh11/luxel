@@ -35,8 +35,8 @@
     {
       "id": "exit_r4_tunnel",
       "rect": [
-        112,
-        0,
+        64,
+        304,
         32,
         16
       ],
@@ -80,15 +80,87 @@
       }
     },
     {
-      "id": "hearth_r4_fire",
-      "kind": "brazier",
+      "id": "range_r4",
+      "kind": "kn_range",
       "pos": [
-        392,
-        152
+        288,
+        76
       ],
       "props": {
-        "lit": true,
+        "look": "range",
+        "size": [
+          64,
+          24
+        ],
+        "radius": 12,
+        "light": [
+          288,
+          82,
+          260,
+          1.2
+        ],
+        "dusk_douse": true,
+        "sets_flag": "manor_r4_range_out"
+      }
+    },
+    {
+      "id": "copper_r4",
+      "kind": "kn_range",
+      "pos": [
+        256,
+        236
+      ],
+      "props": {
+        "look": "copper",
+        "size": [
+          20,
+          12
+        ],
+        "radius": 8,
+        "light": [
+          256,
+          230,
+          72,
+          1.0
+        ],
         "dusk_douse": true
+      }
+    },
+    {
+      "id": "place_r4_dog_hearth",
+      "kind": "kn_dog_place",
+      "pos": [
+        288,
+        108
+      ],
+      "props": {
+        "size": [
+          28,
+          12
+        ],
+        "dog": "firedog_r4_hearth",
+        "wake_r": 40,
+        "wake_light": 56,
+        "stays_up": true
+      }
+    },
+    {
+      "id": "place_r4_dog_copper",
+      "kind": "kn_dog_place",
+      "pos": [
+        228,
+        250
+      ],
+      "props": {
+        "size": [
+          24,
+          12
+        ],
+        "dog": "firedog_r4_copper",
+        "wake_r": 40,
+        "face": 0.0,
+        "wake_light": 56,
+        "stays_up": true
       }
     },
     {
@@ -103,50 +175,39 @@
           16,
           48
         ],
-        "threshold": 0.35
+        "threshold": 0.35,
+        "unlock_flag": "manor_miniboss_done"
       }
     },
     {
       "id": "bell_r4_dusk",
       "kind": "bell",
       "pos": [
-        344,
-        216
+        304,
+        236
       ],
       "props": {
         "tone": "dusk",
-        "wave_radius": 200
+        "wave_radius": 250
       }
     },
     {
-      "id": "bell_r4_war",
-      "kind": "bell",
-      "pos": [
-        224,
-        176
-      ],
-      "props": {
-        "tone": "war",
-        "wave_radius": 240
-      }
-    },
-    {
-      "id": "hook_r4_scullery",
+      "id": "hook_r4_rack",
       "kind": "lantern_hook",
       "pos": [
-        264,
-        264
+        320,
+        134
       ],
       "props": {
-        "light_radius": 72
+        "light_radius": 64
       }
     },
     {
       "id": "sw_r4_tunnel",
       "kind": "switch_eye",
       "pos": [
-        168,
-        56
+        120,
+        200
       ],
       "props": {
         "target_id": "door_r4_tunnel",
@@ -157,8 +218,8 @@
       "id": "chest_mn_r4",
       "kind": "chest",
       "pos": [
-        320,
-        40
+        216,
+        58
       ],
       "props": {
         "reward": "shards",
@@ -166,23 +227,11 @@
       }
     },
     {
-      "id": "lore_mn_r4",
-      "kind": "lore_stone",
-      "pos": [
-        88,
-        120
-      ],
-      "props": {
-        "string_id": "ISL1_MN_LORE_R4",
-        "icon": "flame"
-      }
-    },
-    {
       "id": "door_r4_tunnel",
       "kind": "door",
       "pos": [
-        128,
-        24
+        80,
+        312
       ],
       "props": {
         "door_kind": "switch_door",
@@ -197,11 +246,11 @@
       }
     },
     {
-      "id": "lamp_r4_entry_n",
+      "id": "lamp_r4_entry",
       "kind": "road_lamp",
       "pos": [
-        64,
-        128
+        32,
+        138
       ],
       "props": {
         "zone": "mn_kitchen",
@@ -209,152 +258,105 @@
       }
     },
     {
-      "id": "lamp_r4_entry_s",
-      "kind": "road_lamp",
+      "id": "solid_r4_dresser",
+      "kind": "solid",
       "pos": [
-        64,
-        208
+        398,
+        77
       ],
       "props": {
-        "zone": "mn_kitchen",
-        "lit": true
+        "size": [
+          30,
+          10
+        ]
       }
     },
     {
-      "id": "lamp_r4_tunnel",
-      "kind": "road_lamp",
+      "id": "solid_r4_sink",
+      "kind": "solid",
       "pos": [
-        128,
-        80
+        159,
+        240
       ],
       "props": {
-        "zone": "mn_kitchen",
-        "lit": true
+        "size": [
+          26,
+          10
+        ]
       }
     },
     {
-      "id": "lamp_r4_sw",
-      "kind": "road_lamp",
+      "id": "cue_r4_tunnel",
+      "kind": "mn_link_cue",
       "pos": [
-        136,
-        264
+        120,
+        200
       ],
       "props": {
-        "zone": "mn_kitchen",
-        "lit": true
-      }
+        "from_id": "sw_r4_tunnel",
+        "to_id": "door_r4_tunnel",
+        "size": [
+          32,
+          16
+        ],
+        "trigger": "flag:manor_tunnel_open",
+        "narrate": "ISL1_MN_SHORTCUT",
+        "path": [
+          [
+            80,
+            204
+          ]
+        ]
+      },
+      "purpose": "D4I: the eye switch opens the tunnel door off screen below: a spark runs down to it and it lights up (blind review 3.6). D4M PUZZLE2: the fuse runs along the floor (path), lights it as it goes, and the opening keeps a glow and an edge badge until Wick has seen it."
     }
   ],
   "enemies": [
     {
-      "id": "butler_r4_n",
-      "kind": "lamp_butler",
+      "id": "firedog_r4_hearth",
+      "kind": "firedog",
       "pos": [
-        224,
-        72
+        288,
+        98
       ],
       "zone": "mn_kitchen",
-      "route": [
-        [
-          192,
-          72
-        ],
-        [
-          264,
-          72
-        ]
-      ]
+      "leash_radius": 100,
+      "heat_from": [
+        "range_r4",
+        "copper_r4"
+      ],
+      "lantern_heats": true,
+      "sleeps_cold": true,
+      "facing": -1.5708,
+      "purpose": "The range's andiron: a cast-iron firedog standing alone on the hearth before the firebox. Its iron stands across the Dusk bell's only line to the fire, so while it stands there the Dusk song breaks on it and the range burns on (the range's light holds the workshop door). The rack hook stands at the hearth's corner: the lantern hung there (the step the door asks for) throws its light on the iron, and the light wakes it and its twin by the copper; each transforms into a hound and comes for Wick, red-hot in the firelight, and once up it stays up until it dies. Off the hearth it leaves the way open: call the lantern back, ring Dusk and the range goes out, the kitchen goes dark and both dogs go cold; then the kit beats them. Leash 100 keeps it off the passage, the tunnel stair and the workshop door."
     },
     {
-      "id": "butler_r4_e",
-      "kind": "lamp_butler",
+      "id": "firedog_r4_copper",
+      "kind": "firedog",
       "pos": [
-        296,
-        88
+        228,
+        240
       ],
       "zone": "mn_kitchen",
-      "route": [
-        [
-          272,
-          88
-        ],
-        [
-          336,
-          88
-        ]
-      ]
-    },
-    {
-      "id": "snuffer_r4",
-      "kind": "snuffer_acolyte",
-      "pos": [
-        304,
-        264
+      "leash_radius": 100,
+      "heat_from": [
+        "range_r4",
+        "copper_r4"
       ],
-      "zone": "mn_kitchen"
-    },
-    {
-      "id": "mimic_r4",
-      "kind": "pew_mimic",
-      "pos": [
-        168,
-        232
-      ],
-      "zone": "mn_kitchen"
+      "lantern_heats": true,
+      "sleeps_cold": true,
+      "facing": 0.0,
+      "purpose": "The scullery's andiron: a cast-iron firedog standing by the copper's small fire, across the kitchen from its twin on the range's hearth. It wakes with the house: the lantern's light on either statue (hung on the rack hook by the hearth, thrown, or carried up to it) gets both up, so nobody solves the kitchen without meeting both, and once up neither lies down again. One attacker at a time; hot in the range's light, cold once Dusk has put the range out, when the kit beats it. Leash 100 keeps it out of the west annex and away from the workshop door."
     }
   ],
-  "decor": [
-    {
-      "kind": "stain",
-      "pos": [
-        344,
-        168
-      ],
-      "radius": 24,
-      "style": "ash"
-    },
-    {
-      "kind": "cracks",
-      "pos": [
-        168,
-        224
-      ],
-      "radius": 20,
-      "glow": false
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        128,
-        88
-      ],
-      "size": [
-        36,
-        56
-      ],
-      "tint": "cool",
-      "shear": 0.2
-    }
-  ],
+  "decor": [],
   "scenery": [
     {
-      "sheet": "theme_manor",
-      "prop": "hearth_fireplace",
+      "sheet": "manor_kitchen",
+      "prop": "dresser",
       "pos": [
-        392,
-        100
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.1
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "mahogany_table",
-      "pos": [
-        256,
-        44
+        398,
+        82
       ],
       "layer": "sort",
       "flip_x": false,
@@ -362,11 +364,24 @@
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "tea_trolley",
+      "sheet": "manor_kitchen",
+      "prop": "larder_shelves",
       "pos": [
-        104,
-        208
+        216,
+        43
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_kitchen",
+      "prop": "flour_sacks",
+      "pos": [
+        182,
+        88
       ],
       "layer": "sort",
       "flip_x": false,
@@ -374,86 +389,110 @@
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "tea_trolley",
+      "sheet": "manor_kitchen",
+      "prop": "sink",
+      "pos": [
+        159,
+        246
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "fire_irons",
+      "pos": [
+        248,
+        92
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_pantry",
+      "prop": "copper_pans",
+      "pos": [
+        336,
+        78
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_pantry",
+      "prop": "bell_board",
+      "pos": [
+        72,
+        140
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "coal_scuttle",
       "pos": [
         328,
-        272
+        92
       ],
       "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
+      "flip_x": false,
+      "shadow": false,
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
+      "sheet": "manor_pantry",
+      "prop": "plate_rack",
       "pos": [
-        192,
-        40
+        366,
+        78
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "coal_scuttle",
+      "pos": [
+        282,
+        253
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_cellar",
+      "prop": "coal_heap",
+      "pos": [
+        393,
+        255
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.3
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        104,
-        112
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "velvet_settee",
-      "pos": [
-        120,
-        272
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": [
+        40,
+        8
+      ]
     }
   ],
   "events": [
-    {
-      "id": "ev_mn_r4_hearth_wave",
-      "on": "signal:bell_r4_war",
-      "once": true,
-      "do": [
-        {
-          "wave": [
-            {
-              "id": "moth_mn_r4_w",
-              "kind": "toll_moth",
-              "pos": [
-                344,
-                120
-              ],
-              "zone": "mn_kitchen",
-              "leash": 150
-            },
-            {
-              "id": "snuffer_mn_r4_w",
-              "kind": "snuffer_acolyte",
-              "pos": [
-                248,
-                280
-              ],
-              "zone": "mn_kitchen",
-              "leash": 150
-            }
-          ]
-        }
-      ]
-    },
     {
       "id": "mn_r4_tunnel_msg",
       "on": "signal:sw_r4_tunnel",
@@ -461,58 +500,75 @@
       "do": [
         {
           "set_flag": "manor_tunnel_open"
-        },
-        {
-          "narrate": "ISL1_MN_SHORTCUT"
         }
       ]
     }
   ],
   "design": {
-    "idea": "Reverse instinct: unmask the kitchen mimic with War while weathering the pantry alarm wave, douse the blazing hearth holding the Shadow Gate shut, claim the north pantry chest, and hang your lantern to slip into the Valet's Workshop.",
+    "idea": "The kitchen range's light holds the Valet's Workshop door shut. Two cast-iron andirons stand at the kitchen's fires: one alone on the range's hearth, one by the scullery copper. The Dusk bell's song puts the copper out but breaks on the hearth andiron's iron: the range burns on. The only place to set the lantern down, the rack hook, stands at the hearth's corner: hung there, its light falls on the iron and both andirons wake, transform into firedogs and come for Wick, red-hot in the firelight, and they stay up. With the lantern hung Wick has no bolts: call it back, ring Dusk past the empty hearth, the range goes out, the kitchen goes dark and both dogs go cold; beat them, hang the lantern again and the door opens.",
     "kind": "combat",
     "beat": "sho",
-    "teaches": "Ambient hearths seal Shadow Gates; Dusk bells douse hearths and War bells unmask Pew Mimics and crack Butler hoods.",
-    "decisions": 8,
-    "expert_s": 50,
+    "teaches": "Dusk puts out fire (the scullery copper); iron on the hearth stops bell song; light wakes iron (the hung lantern's pool on the andiron); a hung lantern means no bolts until it is called back; a firedog is hot in firelight and quenches in the dark, so the dark after Dusk is how it is beaten.",
+    "decisions": 6,
+    "expert_s": 45,
     "reward": "manor_tunnel_open+open_r5+20sh",
-    "why": "Combines stealth-brawl combat with reverse-instinct light dousing and unlocks the Midnight Garden tunnel.",
+    "why": "A fight-puzzle in light and Dusk: the room's own light step starts the fight, the fight empties the hearth, and Dusk past the empty hearth wins both.",
     "exit": "exit_r4_east",
     "solution": [
       {
         "op": "shoot",
         "from": [
-          168,
-          176
-        ],
-        "target": "bell_r4_war"
-      },
-      {
-        "op": "clear",
-        "timeout": 55.0
-      },
-      {
-        "op": "recall"
-      },
-      {
-        "op": "shoot",
-        "from": [
-          168,
-          112
+          120,
+          160
         ],
         "target": "sw_r4_tunnel"
       },
       {
+        "op": "wait_until",
+        "flag": "manor_tunnel_open",
+        "timeout": 3.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          320,
+          150
+        ]
+      },
+      {
+        "op": "interact",
+        "target": "hook_r4_rack"
+      },
+      {
+        "op": "recall",
+        "timeout": 2.0
+      },
+      {
         "op": "shoot",
         "from": [
-          344,
-          176
+          320,
+          150
         ],
         "target": "bell_r4_dusk"
       },
       {
+        "op": "wait_until",
+        "interactable": "range_r4",
+        "prop": "lit",
+        "value": false,
+        "timeout": 5.0
+      },
+      {
+        "op": "clear",
+        "timeout": 90.0
+      },
+      {
         "op": "interact",
-        "target": "hook_r4_scullery"
+        "target": "chest_mn_r4"
+      },
+      {
+        "op": "interact",
+        "target": "hook_r4_rack"
       },
       {
         "op": "wait_until",
@@ -520,6 +576,10 @@
         "prop": "opened",
         "value": true,
         "timeout": 4.0
+      },
+      {
+        "op": "expect",
+        "flag": "manor_r4_range_out"
       },
       {
         "op": "expect",
@@ -535,12 +595,13 @@
   "island_id": 1,
   "tile_size": 16,
   "is_dungeon": true,
-  "theme": "manor",
+  "theme": "manor_kitchen",
   "music": "isl1_manor",
   "ambience": [
     "night_breeze",
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [],
+  "is_2x2_room": true
 }

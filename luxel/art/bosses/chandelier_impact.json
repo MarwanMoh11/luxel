@@ -1,0 +1,22 @@
+{
+ "id": "chandelier_impact",
+ "sheet": "chandelier_impact.png",
+ "frame": [
+  40,
+  40
+ ],
+ "centre": [
+  20,
+  20
+ ],
+ "frames": 6,
+ "ms": [
+  35.0,
+  40.0,
+  45.0,
+  50.0,
+  60.0,
+  70.0
+ ],
+ "faces": "right (the blow comes from the left); mirror when it comes from the right"
+}

@@ -902,13 +902,25 @@ def assert_palette_clean(img: Image.Image, label: str) -> None:
         raise ValueError(f"{label}: palette violation: {', '.join(bad[:6])}")
 
 
-def export_creature(spec: CreatureSpec, preview_dir: Path | None = None, make_gif: bool = True) -> dict[tuple[str, str], list[Image.Image]]:
+def export_creature(
+    spec: CreatureSpec, preview_dir: Path | None = None, make_gif: bool = True, max_sheet_w: int = 0,
+) -> dict[tuple[str, str], list[Image.Image]]:
+    """Render, audit and write <id>.png/.json. max_sheet_w > 0 wraps frames left-to-right into a grid
+    no wider than max_sheet_w (rects carry the true positions; "row" is the first frame's grid row).
+    0 keeps the classic one-row-per-anim-direction layout."""
     t0 = time.perf_counter()
     fw, fh = spec.frame
     ax, ay = spec.anchor
     max_cols = max(len(ms) for _, _, ms in spec.anims)
     total_rows = len(spec.anims) * len(spec.directions)
     sheet_w, sheet_h = fw * max_cols, fh * total_rows
+    grid_cols = 0
+    if max_sheet_w > 0:
+        grid_cols = max(1, max_sheet_w // fw)
+        total_frames = sum(len(ms) for _, _, ms in spec.anims) * len(spec.directions)
+        total_rows = (total_frames + grid_cols - 1) // grid_cols
+        sheet_w, sheet_h = fw * min(grid_cols, total_frames), fh * total_rows
+    slot = 0
     sheet = Image.new("RGBA", (sheet_w, sheet_h), (0, 0, 0, 0))
 
     rendered: dict[tuple[str, str], list[Image.Image]] = {}
@@ -927,12 +939,16 @@ def export_creature(spec: CreatureSpec, preview_dir: Path | None = None, make_gi
                 bbox = fr.getbbox()
                 if bbox and (bbox[0] == 0 or bbox[1] == 0 or bbox[2] == fw or bbox[3] == fh):
                     edge_warns += 1
-                x0, y0 = fi * fw, row * fh
+                if grid_cols:
+                    x0, y0 = (slot % grid_cols) * fw, (slot // grid_cols) * fh
+                    slot += 1
+                else:
+                    x0, y0 = fi * fw, row * fh
                 sheet.alpha_composite(fr, (x0, y0))
                 frames.append(fr)
                 rects.append([x0, y0, fw, fh])
             rendered[(anim_name, d)] = frames
-            dirs_json[d] = {"row": row, "frames": nf, "ms": ms_list, "rects": rects}
+            dirs_json[d] = {"row": (rects[0][1] // fh) if grid_cols else row, "frames": nf, "ms": ms_list, "rects": rects}
             row += 1
         anims_json[anim_name] = {
             "loop": loop, "frame": [fw, fh], "anchor": [ax, ay], "dirs": dirs_json,

@@ -35,17 +35,19 @@
     {
       "id": "exit_r3_chute",
       "rect": [
-        64,
-        272,
-        32,
-        16
+        432,
+        240,
+        16,
+        32
       ],
       "to_region": "manor_r1",
       "to_spawn": [
-        80,
+        96,
         312
       ],
-      "one_way": true
+      "one_way": true,
+      "locked_door_id": "hatch_r3_chute",
+      "passage": "chute"
     }
   ],
   "interactables": [
@@ -61,74 +63,125 @@
       }
     },
     {
-      "id": "bell_r3_dusk",
-      "kind": "bell",
+      "id": "safe_r3",
+      "kind": "mn_pantry_safe",
       "pos": [
-        264,
-        104
+        80,
+        82
       ],
       "props": {
-        "tone": "dusk",
-        "wave_radius": 210
+        "need": 3.0,
+        "open_flag": "manor_r3_safe_open",
+        "sets_flag": "manor_r3_safe_open"
       }
     },
     {
-      "id": "hook_r3_pillar",
+      "id": "eye_r3_portrait",
+      "kind": "mn_pantry_eye",
+      "pos": [
+        80,
+        88
+      ],
+      "props": {
+        "dir": 0.0,
+        "range": 190,
+        "band_x0": 54,
+        "axis_y": 100,
+        "half": 26,
+        "near": 22,
+        "safe_id": "safe_r3",
+        "bell_id": "bell_r3_dusk",
+        "hook_id": "hook_r3_lamp",
+        "eye_at": [
+          78,
+          70
+        ],
+        "moon_at": [
+          69,
+          52
+        ]
+      }
+    },
+    {
+      "id": "bell_r3_dusk",
+      "kind": "mn_pantry_bell",
+      "pos": [
+        192,
+        98
+      ],
+      "props": {
+        "tone": "dusk",
+        "wave_radius": 200,
+        "speed": 220,
+        "cooldown": 0.6,
+        "glare_r": 10
+      }
+    },
+    {
+      "id": "hook_r3_lamp",
       "kind": "lantern_hook",
       "pos": [
-        232,
-        232
+        248,
+        100
       ],
       "props": {
         "light_radius": 72
       }
     },
     {
-      "id": "gate_r3_safe",
-      "kind": "shadow_gate",
-      "pos": [
-        152,
-        72
-      ],
-      "props": {
-        "size": [
-          16,
-          48
-        ],
-        "threshold": 0.35
-      }
-    },
-    {
       "id": "clue_r3_butler",
-      "kind": "lore_stone",
+      "kind": "mn_butler_gloves",
       "pos": [
-        56,
-        72
+        78,
+        75
       ],
       "props": {
         "string_id": "ISL1_CLUE_BUTLER",
-        "icon": "scroll"
+        "requires_flag": "manor_r3_safe_open",
+        "persist": true,
+        "sets_flag": "clue_butler"
       }
     },
     {
       "id": "manor_key_1",
       "kind": "wick_key",
       "pos": [
-        104,
-        144
+        84,
+        75
       ],
       "props": {
         "dungeon_id": "manor",
         "key_kind": "wick_key",
-        "flag_id": "manor_key_1"
+        "flag_id": "manor_key_1",
+        "requires_flag": "manor_r3_safe_open"
+      }
+    },
+    {
+      "id": "hatch_r3_chute",
+      "kind": "mn_foyer_door",
+      "pos": [
+        32,
+        136
+      ],
+      "props": {
+        "door_kind": "ward_barrier",
+        "size": [
+          32,
+          16
+        ],
+        "requires_flags": [
+          "manor_r3_safe_open"
+        ],
+        "look": "hatch",
+        "sheet": "res://luxel/art/props/manor_pantry.json"
       }
     },
     {
       "id": "ow_r3_chute",
       "kind": "one_way_gate",
       "pos": [
-        80,
-        224
+        32,
+        170
       ],
       "props": {
         "dir": "s",
@@ -139,11 +192,11 @@
       }
     },
     {
-      "id": "lamp_r3_entry_n",
+      "id": "lamp_r3_door",
       "kind": "road_lamp",
       "pos": [
-        392,
-        64
+        408,
+        96
       ],
       "props": {
         "zone": "mn_pantry",
@@ -151,11 +204,11 @@
       }
     },
     {
-      "id": "lamp_r3_entry_s",
+      "id": "lamp_r3_stair",
       "kind": "road_lamp",
       "pos": [
-        392,
-        144
+        296,
+        36
       ],
       "props": {
         "zone": "mn_pantry",
@@ -163,11 +216,11 @@
       }
     },
     {
-      "id": "lamp_r3_se",
+      "id": "lamp_r3_passage",
       "kind": "road_lamp",
       "pos": [
-        328,
-        224
+        136,
+        36
       ],
       "props": {
         "zone": "mn_pantry",
@@ -175,11 +228,11 @@
       }
     },
     {
-      "id": "lamp_r3_sw_chute",
+      "id": "lamp_r3_run",
       "kind": "road_lamp",
       "pos": [
-        80,
-        192
+        232,
+        244
       ],
       "props": {
         "zone": "mn_pantry",
@@ -189,149 +242,88 @@
   ],
   "enemies": [
     {
-      "id": "butler_r3_pantry",
-      "kind": "lamp_butler",
+      "id": "eagle_r3_pantry",
+      "kind": "lectern_eagle",
       "pos": [
-        320,
-        200
+        136,
+        112
       ],
       "zone": "mn_pantry",
-      "route": [
-        [
-          272,
-          200
-        ],
-        [
-          360,
-          200
-        ]
-      ]
-    },
-    {
-      "id": "eye_r3_safe",
-      "kind": "portrait_eye",
-      "pos": [
-        216,
-        40
-      ],
-      "zone": "mn_pantry",
-      "facing": 2.35
-    }
-  ],
-  "decor": [
-    {
-      "kind": "rug",
-      "rect": [
-        40,
-        56,
+      "facing": -2.88,
+      "ground": [
+        16,
         80,
-        144
-      ],
-      "style": "ornate"
-    },
-    {
-      "kind": "cracks",
-      "pos": [
-        296,
-        168
-      ],
-      "radius": 18,
-      "glow": false
-    },
-    {
-      "kind": "stain",
-      "pos": [
-        184,
-        240
-      ],
-      "radius": 20,
-      "style": "moss"
-    }
-  ],
-  "scenery": [
-    {
-      "sheet": "theme_manor",
-      "prop": "gilded_portrait_a",
-      "pos": [
-        56,
-        40
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "bellmaker_pedestal",
-      "pos": [
-        104,
+        240,
         48
       ],
+      "leash": 160,
+      "sight": 150,
+      "gaze_deg": 80,
+      "sweep": 0.4,
+      "purpose": "The pantry's brass eagle reads at the near end of the aisle, its gaze on the nook where Wick drops in from the passage. It sees only light, so the lantern he carries down brings it hopping into the nook (the one spot the portrait can't see) to strike, and its brass front turns his bolts. The answer is the act the puzzle asks next, parting with the lantern: throw it down the aisle past the eagle and it turns its back to peck it inside the portrait's band, where the eye's glare at the loose lantern strikes the eagle first and it reels; recall the lantern through it from the nook, or zip in and take the eye's glare yourself. Its ground is the pantry floor only (never the passage, the landing or the chute); 264 px from the arrival."
+    }
+  ],
+  "decor": [],
+  "scenery": [
+    {
+      "sheet": "manor_pantry",
+      "prop": "glass_dresser",
+      "pos": [
+        124,
+        81
+      ],
       "layer": "sort",
       "flip_x": false,
-      "shadow": true,
+      "shadow": false,
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "mahogany_table",
+      "sheet": "manor_pantry",
+      "prop": "glass_dresser_silver",
       "pos": [
-        344,
-        184
+        164,
+        81
       ],
       "layer": "sort",
       "flip_x": false,
-      "shadow": true,
+      "shadow": false,
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "tea_trolley",
+      "sheet": "manor_pantry",
+      "prop": "copper_pans",
       "pos": [
-        288,
-        64
+        226,
+        72
       ],
       "layer": "sort",
       "flip_x": false,
-      "shadow": true,
+      "shadow": false,
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
+      "sheet": "manor_pantry",
+      "prop": "plate_rack",
       "pos": [
-        360,
-        240
+        46,
+        18
       ],
       "layer": "sort",
       "flip_x": false,
-      "shadow": true,
-      "phase": 0.2
+      "shadow": false,
+      "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
+      "sheet": "manor_pantry",
+      "prop": "bell_board",
       "pos": [
-        112,
-        232
+        216,
+        18
       ],
       "layer": "sort",
       "flip_x": false,
-      "shadow": true,
-      "phase": 0.5
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
-      "pos": [
-        128,
-        40
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.1
+      "shadow": false,
+      "phase": 0.0
     }
   ],
   "events": [
@@ -347,60 +339,271 @@
     }
   ],
   "design": {
-    "idea": "Freeze the Portrait Eye guarding the Pantry Safe with Dusk, hang your lantern behind the cellar pillar to open the Shadow Gate, claim Clue #1 plus Key 1, and drop down the chute to the Foyer.",
+    "idea": "The Bellmaker's portrait hides the pantry safe and stares down the pantry: whatever light it sees, it glares at. Its glare is the only thing that reaches the Dusk bell hung high at the far end, and a rung Dusk shuts its eye. Hang your lantern on the lamp hook under the bell and the portrait keeps putting itself to sleep while you crack the safe; drop down the coal chute to the foyer. First a brass eagle that sees only light guards the aisle: thrown down the aisle as a decoy, the lantern draws it into the portrait's band, where the glare meant for the lantern strikes the eagle first.",
     "kind": "puzzle",
     "beat": "sho",
-    "teaches": "Portrait Eyes guard Shadow Gates; Dusk freezes their gaze while hiding your lantern behind a wall opens the vault.",
-    "decisions": 7,
-    "expert_s": 50,
+    "teaches": "A fixed watcher: its gaze never moves, so its line of fire can be used. The one-way chute home.",
+    "decisions": 6,
+    "expert_s": 70,
     "reward": "clue_butler+manor_key_1",
-    "why": "Delivers Whodunit Clue #1 (Butler's Alibi), Key 1 for the Choir Parlor, and Cycle #1 back to Foyer.",
+    "why": "Clue #1 (the Butler's alibi: clean gloves, the pantry locked at dusk), Key 1 for the choir door, and the first one-way shortcut back to the foyer.",
     "exit": "exit_r3_chute",
     "solution": [
       {
-        "op": "shoot",
-        "from": [
-          328,
-          104
+        "op": "goto",
+        "to": [
+          36,
+          100
         ],
-        "target": "bell_r3_dusk"
+        "tol": 6.0,
+        "timeout": 14.0
+      },
+      {
+        "op": "throw",
+        "from": [
+          36,
+          100
+        ],
+        "target": [
+          150,
+          92
+        ],
+        "hold": 0.6
+      },
+      {
+        "op": "wait",
+        "secs": 0.6
+      },
+      {
+        "op": "recall",
+        "timeout": 2.0
+      },
+      {
+        "op": "throw",
+        "from": [
+          36,
+          100
+        ],
+        "target": [
+          150,
+          92
+        ],
+        "hold": 0.6
+      },
+      {
+        "op": "wait",
+        "secs": 0.6
+      },
+      {
+        "op": "recall",
+        "timeout": 2.0
+      },
+      {
+        "op": "throw",
+        "from": [
+          36,
+          100
+        ],
+        "target": [
+          150,
+          92
+        ],
+        "hold": 0.6
+      },
+      {
+        "op": "wait",
+        "secs": 0.6
+      },
+      {
+        "op": "recall",
+        "timeout": 2.0
       },
       {
         "op": "clear",
-        "timeout": 40.0
+        "zone": "mn_pantry",
+        "timeout": 60.0
       },
       {
-        "op": "recall"
+        "op": "goto",
+        "to": [
+          206,
+          100
+        ],
+        "tol": 6.0,
+        "timeout": 20.0
       },
       {
         "op": "interact",
-        "target": "hook_r3_pillar"
+        "target": "hook_r3_lamp"
       },
       {
         "op": "wait_until",
-        "interactable": "gate_r3_safe",
-        "prop": "opened",
+        "interactable": "eye_r3_portrait",
+        "prop": "shut",
         "value": true,
+        "timeout": 6.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          36,
+          100
+        ],
+        "tol": 6.0,
+        "timeout": 6.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "eye_r3_portrait",
+        "prop": "shut",
+        "value": false,
         "timeout": 4.0
       },
       {
-        "op": "interact",
-        "target": "clue_r3_butler"
+        "op": "wait_until",
+        "interactable": "eye_r3_portrait",
+        "prop": "shut",
+        "value": true,
+        "timeout": 6.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          80,
+          93
+        ],
+        "tol": 4.0,
+        "timeout": 3.0
       },
       {
         "op": "interact",
-        "target": "manor_key_1"
+        "target": "safe_r3"
       },
       {
-        "op": "recall"
+        "op": "wait",
+        "secs": 1.2
+      },
+      {
+        "op": "goto",
+        "to": [
+          36,
+          100
+        ],
+        "tol": 6.0,
+        "timeout": 3.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "eye_r3_portrait",
+        "prop": "shut",
+        "value": false,
+        "timeout": 4.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "eye_r3_portrait",
+        "prop": "shut",
+        "value": true,
+        "timeout": 6.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          80,
+          93
+        ],
+        "tol": 4.0,
+        "timeout": 3.0
+      },
+      {
+        "op": "interact",
+        "target": "safe_r3"
+      },
+      {
+        "op": "wait",
+        "secs": 1.2
+      },
+      {
+        "op": "goto",
+        "to": [
+          36,
+          100
+        ],
+        "tol": 6.0,
+        "timeout": 3.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "eye_r3_portrait",
+        "prop": "shut",
+        "value": false,
+        "timeout": 4.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "eye_r3_portrait",
+        "prop": "shut",
+        "value": true,
+        "timeout": 6.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          80,
+          93
+        ],
+        "tol": 4.0,
+        "timeout": 3.0
+      },
+      {
+        "op": "interact",
+        "target": "safe_r3"
+      },
+      {
+        "op": "wait_until",
+        "interactable": "safe_r3",
+        "prop": "opened",
+        "value": true,
+        "timeout": 3.0
+      },
+      {
+        "op": "wait",
+        "secs": 3.4
+      },
+      {
+        "op": "expect",
+        "flag": "manor_key_1"
       },
       {
         "op": "expect",
         "flag": "clue_butler"
       },
       {
-        "op": "expect",
-        "flag": "manor_key_1"
+        "op": "goto",
+        "to": [
+          32,
+          100
+        ],
+        "tol": 6.0,
+        "timeout": 4.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          32,
+          236
+        ],
+        "tol": 8.0,
+        "timeout": 6.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          416,
+          256
+        ],
+        "tol": 8.0,
+        "timeout": 8.0
       },
       {
         "op": "expect_exit",
@@ -412,12 +615,13 @@
   "island_id": 1,
   "tile_size": 16,
   "is_dungeon": true,
-  "theme": "manor",
+  "theme": "manor_pantry",
   "music": "isl1_manor",
   "ambience": [
     "night_breeze",
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [],
+  "is_2x2_room": true
 }

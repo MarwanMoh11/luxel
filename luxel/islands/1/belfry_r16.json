@@ -41,10 +41,10 @@
     {
       "id": "exit_r16_west",
       "rect": [
+        80,
         0,
-        144,
-        16,
-        32
+        32,
+        16
       ],
       "to_region": "belfry_r17",
       "to_spawn": [
@@ -143,14 +143,14 @@
       "id": "door_r16_west",
       "kind": "door",
       "pos": [
-        24,
-        160
+        96,
+        24
       ],
       "props": {
         "door_kind": "shortcut_door",
         "size": [
-          16,
-          32
+          32,
+          16
         ],
         "requires_flags": [
           "metronome_defeated"

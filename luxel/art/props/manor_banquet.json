@@ -1,0 +1,218 @@
+{
+ "id": "manor_banquet",
+ "name": "Banquet Screen Hall",
+ "version": 1,
+ "palette": {
+  "void": "#0d0b1e",
+  "night": "#211a3b",
+  "dusk": "#3d2c5c",
+  "plum": "#6a3d6f",
+  "wine": "#a0466a",
+  "coral": "#e2725b",
+  "apricot": "#f5a96a",
+  "gold": "#ffd98c",
+  "cream": "#fff4dc",
+  "pine": "#1d3d4c",
+  "teal": "#2b6b68",
+  "jade": "#4c9e78",
+  "lime": "#a3cf7d",
+  "deep": "#263873",
+  "blue": "#3e6db0",
+  "sky": "#78a9da",
+  "ice": "#c7e5ef",
+  "mauve": "#8a6e91",
+  "stone": "#c2a7ae",
+  "rose": "#ec9fa8"
+ },
+ "sheet": "manor_banquet.png",
+ "sheet_size": [
+  86,
+  207
+ ],
+ "props": {
+  "banquet_table": {
+   "frame": [
+    86,
+    38
+   ],
+   "anchor": [
+    43,
+    37
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     0,
+     86,
+     38
+    ]
+   ]
+  },
+  "sideboard": {
+   "frame": [
+    50,
+    26
+   ],
+   "anchor": [
+    25,
+    25
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     38,
+     50,
+     26
+    ]
+   ]
+  },
+  "screen_arch": {
+   "frame": [
+    42,
+    18
+   ],
+   "anchor": [
+    21,
+    17
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     64,
+     42,
+     18
+    ]
+   ]
+  },
+  "gong_frame": {
+   "frame": [
+    28,
+    34
+   ],
+   "anchor": [
+    14,
+    33
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     82,
+     28,
+     34
+    ]
+   ]
+  },
+  "gong_disc": {
+   "frame": [
+    17,
+    17
+   ],
+   "anchor": [
+    8,
+    16
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     116,
+     17,
+     17
+    ]
+   ]
+  },
+  "plate_rack": {
+   "frame": [
+    34,
+    22
+   ],
+   "anchor": [
+    17,
+    21
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     133,
+     34,
+     22
+    ]
+   ]
+  },
+  "coat_stand": {
+   "frame": [
+    14,
+    32
+   ],
+   "anchor": [
+    7,
+    31
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     155,
+     14,
+     32
+    ]
+   ]
+  },
+  "hall_console": {
+   "frame": [
+    32,
+    20
+   ],
+   "anchor": [
+    16,
+    19
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     187,
+     32,
+     20
+    ]
+   ]
+  }
+ }
+}

@@ -71,14 +71,14 @@ func on_ring(tone: String, _dir: Vector2) -> void:
 	if state == State.DEAD:
 		return
 	var t: String = tone.strip_edges().to_lower()
-	if t == "dusk":
+	if t == "dawn":
+		# D4C: the light bell stuns, the Darkness bell doesn't (Marwan, 2026-12-04); the light reveals it too
+		_revealed_t = maxf(_revealed_t, 2.5)
 		_release_token()
 		_silenced_t = 2.2
 		state = State.STAGGER
 		state_timer = 2.2
 		_emit_sfx("choir_silence")
-	elif t == "dawn":
-		_revealed_t = maxf(_revealed_t, 2.5)
 
 
 func take_hit(hit: LxHit) -> int:

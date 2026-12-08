@@ -1,0 +1,72 @@
+{
+  "steps": [
+    {
+      "id": "tunnel",
+      "when": "!flag:manor_tunnel_open && wx<232",
+      "act": "shoot",
+      "target": "sw_r4_tunnel",
+      "pace": 0.8
+    },
+    {
+      "id": "copper",
+      "when": "it:range_r4.lit && it:copper_r4.lit && it:place_r4_dog_hearth.engaged",
+      "act": "ring",
+      "target": "bell_r4_dusk",
+      "intro": true
+    },
+    {
+      "id": "wake",
+      "when": "it:range_r4.lit && it:place_r4_dog_hearth.engaged",
+      "act": "hang",
+      "target": "hook_r4_rack",
+      "pace": 0.8
+    },
+    {
+      "id": "dusk",
+      "when": "it:range_r4.lit",
+      "act": "ring",
+      "target": "bell_r4_dusk",
+      "bolt": true,
+      "pace": 0.5
+    },
+    {
+      "id": "hook",
+      "when": "!it:gate_r4_hearth.opened",
+      "act": "hang",
+      "target": "hook_r4_rack",
+      "pace": 0.6
+    },
+    {
+      "id": "out",
+      "act": "go",
+      "target": "exit:exit_r4_east",
+      "lead": true,
+      "pace": 1.2
+    }
+  ],
+  "moments": [
+    {
+      "id": "song_breaks",
+      "do": "look",
+      "when": "!it:copper_r4.lit && it:range_r4.lit && it:place_r4_dog_hearth.engaged",
+      "target": "place_r4_dog_hearth",
+      "edge": true,
+      "near": 220
+    },
+    {
+      "id": "range_out",
+      "do": "dance",
+      "when": "!it:range_r4.lit",
+      "target": "range_r4",
+      "col": "cream",
+      "edge": true
+    },
+    {
+      "id": "chest",
+      "do": "notice",
+      "when": "!it:range_r4.lit && !it:chest_mn_r4.opened",
+      "target": "chest_mn_r4",
+      "near": 200
+    }
+  ]
+}

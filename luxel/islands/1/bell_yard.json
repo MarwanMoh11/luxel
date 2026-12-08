@@ -37,8 +37,27 @@
       ],
       "to_region": "overworld",
       "to_spawn": [
-        432,
-        144
+        640,
+        152
+      ],
+      "requires_flags": [
+        "beacon_orchard",
+        "beacon_observatory",
+        "beacon_bridge"
+      ]
+    },
+    {
+      "id": "exit_town_south_outer",
+      "rect": [
+        368,
+        496,
+        32,
+        16
+      ],
+      "to_region": "overworld",
+      "to_spawn": [
+        640,
+        280
       ]
     },
     {
@@ -90,8 +109,8 @@
       "id": "town_bell_lever",
       "kind": "state_lever",
       "pos": [
-        384,
-        360
+        440,
+        320
       ],
       "props": {
         "scope": "island:1",
@@ -109,8 +128,8 @@
       "id": "ws_bell_yard",
       "kind": "waystone",
       "pos": [
-        312,
-        396
+        432,
+        436
       ],
       "props": {
         "zone": "bell_yard",
@@ -121,8 +140,8 @@
       "id": "rest_shrine_town",
       "kind": "rest_shrine",
       "pos": [
-        456,
-        396
+        480,
+        432
       ],
       "props": {
         "zone": "bell_yard",
@@ -144,8 +163,8 @@
       "id": "npc_bell_snail",
       "kind": "npc",
       "pos": [
-        336,
-        352
+        280,
+        404
       ],
       "props": {
         "folk": "bell_snail",
@@ -162,15 +181,25 @@
             ],
             "line": "ISL1_Q1_HINT"
           }
-        ]
+        ],
+        "demo": {
+          "quest": "",
+          "bubbles": [
+            [
+              "bell",
+              "music",
+              "happy"
+            ]
+          ]
+        }
       }
     },
     {
       "id": "npc_moth_kid",
       "kind": "npc",
       "pos": [
-        296,
-        368
+        516,
+        424
       ],
       "props": {
         "folk": "moth_kid",
@@ -187,15 +216,25 @@
             ],
             "line": "ISL1_Q2_HINT"
           }
-        ]
+        ],
+        "demo": {
+          "quest": "",
+          "bubbles": [
+            [
+              "moth",
+              "happy",
+              "star"
+            ]
+          ]
+        }
       }
     },
     {
       "id": "npc_grandma_relit",
       "kind": "npc",
       "pos": [
-        512,
-        208
+        504,
+        204
       ],
       "props": {
         "folk": "candle_grandma",
@@ -239,8 +278,8 @@
       "id": "hide_moth_town",
       "kind": "ow_hide_moth",
       "pos": [
-        144,
-        192
+        208,
+        176
       ],
       "props": {
         "spot_id": "i1_town"
@@ -296,23 +335,11 @@
       }
     },
     {
-      "id": "lamp_town_s",
-      "kind": "road_lamp",
-      "pos": [
-        352,
-        448
-      ],
-      "props": {
-        "zone": "bell_yard",
-        "lit": true
-      }
-    },
-    {
       "id": "lamp_town_w",
       "kind": "road_lamp",
       "pos": [
         96,
-        224
+        234
       ],
       "props": {
         "zone": "bell_yard",
@@ -323,8 +350,8 @@
       "id": "lamp_town_e",
       "kind": "road_lamp",
       "pos": [
-        672,
-        224
+        722,
+        238
       ],
       "props": {
         "zone": "bell_yard",
@@ -356,30 +383,6 @@
       }
     },
     {
-      "id": "lamp_town_hub",
-      "kind": "road_lamp",
-      "pos": [
-        528,
-        176
-      ],
-      "props": {
-        "zone": "bell_yard",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_town_carillon",
-      "kind": "road_lamp",
-      "pos": [
-        608,
-        368
-      ],
-      "props": {
-        "zone": "bell_yard",
-        "lit": true
-      }
-    },
-    {
       "id": "lamp_town_quay",
       "kind": "road_lamp",
       "pos": [
@@ -392,15 +395,101 @@
       }
     },
     {
-      "id": "lamp_town_sw",
-      "kind": "road_lamp",
+      "id": "solid_cottage_wine",
+      "kind": "solid",
       "pos": [
-        224,
-        368
+        136,
+        202
       ],
       "props": {
-        "zone": "bell_yard",
-        "lit": true
+        "size": [
+          72,
+          52
+        ]
+      }
+    },
+    {
+      "id": "solid_cottage_moss",
+      "kind": "solid",
+      "pos": [
+        680,
+        202
+      ],
+      "props": {
+        "size": [
+          56,
+          52
+        ]
+      }
+    },
+    {
+      "id": "solid_wick_house_top",
+      "kind": "solid",
+      "pos": [
+        560,
+        132
+      ],
+      "props": {
+        "size": [
+          96,
+          40
+        ]
+      }
+    },
+    {
+      "id": "solid_wick_house_w",
+      "kind": "solid",
+      "pos": [
+        530,
+        162
+      ],
+      "props": {
+        "size": [
+          36,
+          20
+        ]
+      }
+    },
+    {
+      "id": "solid_wick_house_e",
+      "kind": "solid",
+      "pos": [
+        590,
+        162
+      ],
+      "props": {
+        "size": [
+          36,
+          20
+        ]
+      }
+    },
+    {
+      "id": "solid_cottage_slate",
+      "kind": "solid",
+      "pos": [
+        232,
+        372
+      ],
+      "props": {
+        "size": [
+          64,
+          52
+        ]
+      }
+    },
+    {
+      "id": "solid_lantern_stall",
+      "kind": "solid",
+      "pos": [
+        312,
+        387
+      ],
+      "props": {
+        "size": [
+          42,
+          14
+        ]
       }
     }
   ],
@@ -446,58 +535,7 @@
       ]
     }
   ],
-  "decor": [
-    {
-      "kind": "circle",
-      "pos": [
-        384,
-        360
-      ],
-      "radius": 44,
-      "style": "clock"
-    },
-    {
-      "kind": "circle",
-      "pos": [
-        592,
-        320
-      ],
-      "radius": 38,
-      "style": "mosaic"
-    },
-    {
-      "kind": "rug",
-      "rect": [
-        528,
-        164,
-        64,
-        40
-      ],
-      "style": "hearth"
-    },
-    {
-      "kind": "stain",
-      "pos": [
-        144,
-        192
-      ],
-      "radius": 24,
-      "style": "moss"
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        384,
-        360
-      ],
-      "size": [
-        48,
-        72
-      ],
-      "tint": "warm",
-      "shear": 0.3
-    }
-  ],
+  "decor": [],
   "scenery": [
     {
       "sheet": "island1_scenery",
@@ -506,226 +544,253 @@
         384,
         328
       ],
-      "layer": "over",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "belfry_bell_hanging",
-      "pos": [
-        384,
-        336
-      ],
       "layer": "sort",
       "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
+      "shadow": false,
+      "phase": 0.0,
+      "solid": [
+        [
+          -30,
+          -8,
+          17,
+          8
+        ],
+        [
+          13,
+          -8,
+          17,
+          8
+        ]
+      ]
     },
     {
       "sheet": "island1_scenery",
-      "prop": "hanging_chimes",
+      "prop": "stone_bench",
       "pos": [
         304,
-        248
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.1
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "hanging_chimes",
-      "pos": [
-        464,
-        248
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.4
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_bench",
-      "pos": [
-        288,
         336
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true
     },
     {
       "sheet": "island1_scenery",
       "prop": "stone_bench",
       "pos": [
-        480,
-        336
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "orchard_tree_warm",
-      "pos": [
-        112,
-        160
+        444,
+        350
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_bloom",
+      "pos": [
+        72,
+        188
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_bloom",
+      "pos": [
+        200,
+        136
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "theme_wick_house",
+      "prop": "warm_porch_lantern",
+      "pos": [
+        530,
+        198
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "theme_wick_house",
+      "prop": "potted_herb_urn",
+      "pos": [
+        596,
+        194
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true,
+      "wind": 10
+    },
+    {
+      "sheet": "town_chime",
+      "prop": "cottage_wine",
+      "pos": [
+        136,
+        230
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0,
+      "smoke": [
+        15,
+        -78
+      ]
+    },
+    {
+      "sheet": "town_chime",
+      "prop": "cottage_moss",
+      "pos": [
+        680,
+        230
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0,
+      "smoke": [
+        7,
+        -78
+      ]
+    },
+    {
+      "sheet": "town_chime",
+      "prop": "wick_house",
+      "pos": [
+        560,
+        174
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "town_chime",
+      "prop": "cottage_slate",
+      "pos": [
+        232,
+        400
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "town_chime",
+      "prop": "lantern_stall",
+      "pos": [
+        312,
+        396
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
       "phase": 0.0
     },
     {
       "sheet": "island1_scenery",
       "prop": "orchard_tree_bloom",
       "pos": [
-        224,
-        144
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "weeping_willow",
-      "pos": [
-        528,
-        128
+        96,
+        300
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": [
+        12,
+        6
+      ]
     },
     {
       "sheet": "island1_scenery",
-      "prop": "flower_bed_warm",
+      "prop": "orchard_tree_warm",
       "pos": [
-        240,
-        272
-      ],
-      "layer": "ground",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.2
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_cool",
-      "pos": [
-        496,
-        384
-      ],
-      "layer": "ground",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.5
-    },
-    {
-      "sheet": "theme_wick_house",
-      "prop": "cozy_stone_hearth",
-      "pos": [
-        592,
-        176
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_wick_house",
-      "prop": "warm_porch_lantern",
-      "pos": [
-        512,
-        160
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_wick_house",
-      "prop": "potted_herb_urn",
-      "pos": [
-        528,
-        212
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_lantern_garden",
-      "pos": [
-        160,
-        272
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_lantern_garden",
-      "pos": [
-        656,
-        288
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        272,
-        176
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": false,
-      "phase": 0.3
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "river_reeds",
-      "pos": [
-        496,
-        176
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.7
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "belfry_bell_hanging",
-      "pos": [
-        672,
+        140,
         344
       ],
       "layer": "sort",
-      "flip_x": false,
+      "flip_x": true,
       "shadow": true,
+      "phase": 0.0,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_warm",
+      "pos": [
+        60,
+        336
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": [
+        12,
+        6
+      ]
+    },
+    {
+      "sheet": "town_chime",
+      "prop": "town_gate",
+      "pos": [
+        384,
+        456
+      ],
+      "layer": "over",
+      "flip_x": false,
+      "shadow": false,
       "phase": 0.0
+    },
+    {
+      "sheet": "island1_scenery",
+      "prop": "orchard_tree_bloom",
+      "pos": [
+        628,
+        140
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": [
+        12,
+        6
+      ]
     }
   ],
   "triggers": [],
@@ -781,7 +846,14 @@
         "op": "expect_exit",
         "exit": "exit_town_west"
       }
-    ]
+    ],
+    "setup": {
+      "flags": [
+        "manor_cleared",
+        "demo_end_seen"
+      ],
+      "why": "the town explored after the Manor (in the demo, before it Pip leads east to the Manor first: NAV-5)"
+    }
   },
   "theme": "bell_outer"
 }

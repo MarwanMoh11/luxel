@@ -52,7 +52,8 @@ func on_ring(tone: String, _dir: Vector2) -> void:
 	if state == State.DEAD:
 		return
 	var t: String = tone.strip_edges().to_lower()
-	if t == "dusk":
+	if t == "dawn":
+		# D4C: the light bell stuns, the Darkness bell doesn't (Marwan, 2026-12-04)
 		_release_token()
 		_dusk_frozen_t = 2.2
 		_beam_pts = PackedVector2Array()

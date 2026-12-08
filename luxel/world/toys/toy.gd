@@ -34,11 +34,19 @@ func _on_power_changed(_is_on: bool) -> void:
 func on_signal(from_id: String, is_on: bool) -> void:
 	_in_signals[from_id] = is_on
 	var mode: String = str(props.get("signal_mode", "any"))
+	# veto_signals: while any listed source is on the toy stays unpowered, and those sources never power it
+	# (manor_r7: the Steward's portrait holds the exit shelf shut whenever it sees light).
+	var veto: Array = props.get("veto_signals", []) as Array if props.get("veto_signals", []) is Array else []
 	var any_on: bool = false
 	var all_on: bool = true
-	for v: Variant in _in_signals.values():
-		any_on = any_on or bool(v)
-		all_on = all_on and bool(v)
+	for k: Variant in _in_signals.keys():
+		if veto.has(k):
+			if bool(_in_signals[k]):
+				set_powered(false)
+				return
+			continue
+		any_on = any_on or bool(_in_signals[k])
+		all_on = all_on and bool(_in_signals[k])
 	var need_v: Variant = props.get("requires_signals", [])
 	if need_v is Array and not (need_v as Array).is_empty():
 		all_on = true
@@ -48,10 +56,19 @@ func on_signal(from_id: String, is_on: bool) -> void:
 		"all":
 			set_powered(all_on)
 		"toggle":
-			if is_on:
+			if is_on and not veto.has(from_id):
 				set_powered(not powered)
 		_:
 			set_powered(any_on)
+
+
+func is_vetoed() -> bool:
+	var veto_v: Variant = props.get("veto_signals", [])
+	if veto_v is Array:
+		for vid: Variant in veto_v as Array:
+			if bool(_in_signals.get(str(vid), false)):
+				return true
+	return false
 
 
 func set_powered(is_on: bool) -> void:

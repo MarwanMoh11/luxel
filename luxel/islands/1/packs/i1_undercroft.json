@@ -15,12 +15,12 @@
     "ISL1_UC_CHOIR": "THE CHOIR OF COFFINS",
     "ISL1_UC_BALCONY": "CHANDELIER BALCONY",
     "ISL1_UC_TOMB": "THE SEXTONS TOMB",
-    "ISL1_POW_ECHO": "ECHO CLAPPER: THROWN BELLS RING TWICE!",
+    "ISL1_POW_ECHO": "ECHO CLAPPER: THROWN BELLS RING TWICE.",
     "ISL1_PROMPT_CLAPPER": "CLAIM ECHO CLAPPER",
     "ISL1_UC_LORE_NAVE": "DAWN WAKES. DUSK HUSHES. WAR SHATTERS.",
     "ISL1_UC_LORE_CHOIR": "THREE COFFINS ANSWER. ONE BLOCK SHIELDS.",
-    "ISL1_UC_SHORTCUT": "A CRYPT SHORTCUT GRATES OPEN!",
-    "ISL1_UC_CLEARED": "THE SEXTON FALLS. HALF-LANTERN CLAIMED!",
+    "ISL1_UC_SHORTCUT": "A SHORTCUT OPENS.",
+    "ISL1_UC_CLEARED": "EMBER PIECE CLAIMED.",
     "ISL1_UC_LORE_R2": "STONE BLOCKS SHIELD MIMICS FROM WAR RING.",
     "ISL1_UC_LORE_R3": "HANG YOUR LANTERN TO LIFT THE BAFFLE.",
     "ISL1_UC_LORE_R4": "HUSH THE SNUFFERS BEFORE LIGHTING ALTARS.",
@@ -64,8 +64,12 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        2,
-        3
+        3,
+        2
+      ],
+      "map_size": [
+        1,
+        2
       ]
     },
     "undercroft_r2": {
@@ -74,7 +78,7 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        1,
+        2,
         3
       ]
     },
@@ -84,7 +88,7 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        0,
+        1,
         3
       ]
     },
@@ -95,7 +99,7 @@
       "dark": true,
       "map": [
         0,
-        2
+        3
       ]
     },
     "undercroft_r5": {
@@ -104,7 +108,7 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        1,
+        0,
         2
       ]
     },
@@ -114,7 +118,7 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        3,
+        4,
         3
       ]
     },
@@ -124,7 +128,7 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        3,
+        4,
         2
       ]
     },
@@ -134,7 +138,7 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        4,
+        5,
         2
       ]
     },
@@ -144,7 +148,7 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        4,
+        5,
         1
       ]
     },
@@ -154,8 +158,8 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        3,
-        1
+        5,
+        0
       ]
     },
     "undercroft_r11": {
@@ -164,7 +168,7 @@
       "music": "isl1_undercroft",
       "dark": true,
       "map": [
-        2,
+        3,
         1
       ]
     }

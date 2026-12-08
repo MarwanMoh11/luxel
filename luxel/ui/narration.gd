@@ -39,6 +39,9 @@ var _prompt_dur: float = 0.0
 var _bound: bool = false
 var _bound_events: Object = null
 var _sim_tick_frame: int = -1
+var _queue: Array[Dictionary] = [] # D4M: lines waiting for a held clue to be read
+var _calm_t: float = 9.0 # D6: seconds since a foe near Wick was last fighting him (pickup titles wait for calm)
+const PICKUP_CALM_S: float = 1.2
 
 
 func _ready() -> void:
@@ -156,6 +159,17 @@ func is_saying(slot: String = "main") -> bool:
 	return _slots.has(slot)
 
 
+## D6 POLISH (Codex r2: "the card still temporarily hides the minimap and ability icons"): a collectible's small count
+## card (LOST MOTH 2/4, EMBER PIECE 3/8) is a title, but not a ceremony: the HUD keeps its map, kit and meters under it.
+func is_saying_ceremony_title() -> bool:
+	if not _slots.has("title"):
+		return false
+	return str((_slots["title"] as Dictionary).get("id", "")) not in SMALL_CARDS
+
+
+const SMALL_CARDS: PackedStringArray = ["MOTH_CAUGHT", "CUE_EMBER_FOUND"]
+
+
 func has_active_prompt() -> bool:
 	return not _prompt_text.is_empty()
 
@@ -178,14 +192,21 @@ func clear_transient() -> void:
 	_slots.erase("title")
 	_slots.erase("main")
 	_slots.erase("story")
+	_queue.clear()
 	clear_prompt()
 	queue_redraw()
 
 
 func clear_all() -> void:
 	_slots.clear()
+	_queue.clear()
 	clear_prompt()
 	queue_redraw()
+
+
+## A boss's own name (BOSS_*, MINIBOSS_*, ISL<n>_BOSS_*): the room's entry used to title it over the live arena.
+static func is_boss_name_id(string_id: String) -> bool:
+	return string_id.begins_with("BOSS_") or string_id.begins_with("MINIBOSS_") or (string_id.begins_with("ISL") and string_id.substr(4, 6) == "_BOSS_")
 
 
 static func _is_zone_or_chapter_id(string_id: String) -> bool:
@@ -195,7 +216,10 @@ static func _is_zone_or_chapter_id(string_id: String) -> bool:
 
 
 func _on_narration_requested(string_id: String, style: String, duration: float) -> void:
-	var resolved: String = LxStrings.text(string_id)
+	if LxRewardCard.claims(string_id): return # D10 HUDFLOW: a key pickup is named on its card instead (luxel/ui/reward_card.gd)
+	if style == "title" and is_boss_name_id(string_id): return # D10 HUDFLOW (GAP #9): a boss's name sits in its bar, never over the arena
+	var counted: String = LxCollectCount.counted(string_id) # D4M item 9: LOST MOTH 2/4, EMBER PIECE 3/8
+	var resolved: String = counted if not counted.is_empty() else LxStrings.text(string_id)
 	var hud: Node = Lx.ui.get("hud") as Node if (Lx.ui != null and Lx.ui.get("hud") != null) else null
 	var cur_notice: String = str(hud.get("_notice_text")) if hud != null else ""
 	if _is_zone_or_chapter_id(string_id):
@@ -208,7 +232,124 @@ func _on_narration_requested(string_id: String, style: String, duration: float) 
 		return
 	var slot_name: String = "title" if (style == "title" or style == "warning") else "main"
 	var eff_dur: float = minf(duration, 2.6) if (slot_name == "main" and style == "narration" and not is_letterbox_on()) else duration
-	say_id(string_id, style, eff_dur, -1.0, 1, slot_name)
+	# D4M (blind round 2, items 5-6): a clue or a lore line the player stopped to read keeps its reading time (it was cut
+	# to 2.6 s), the same line asked again while it shows is not popped twice, and a title that would land on an unread
+	# clue waits for it (KEY FOUND! used to replace the r3 clue after about 1.5 s).
+	var held: bool = _is_read_line(string_id)
+	if held:
+		eff_dur = maxf(duration, read_secs(resolved))
+	if _showing_text(slot_name, resolved):
+		var cur: Dictionary = _slots[slot_name] as Dictionary
+		cur["secs"] = maxf(float(cur["secs"]), float(cur["t"]) + eff_dur)
+		return
+	# D6 (blind round 4, item 6): an optional find (a Lost Moth) never interrupts a fight; its title waits for calm.
+	if _waits_for_calm(string_id) and not is_letterbox_on() and fight_near():
+		for q: Dictionary in _queue:
+			if str(q.get("id", "")) == string_id:
+				return
+		_queue.append({"id": string_id, "style": style, "dur": eff_dur, "slot": slot_name, "held": held, "text": counted, "calm": true})
+		return
+	if not is_letterbox_on() and _blocked_by_unread(slot_name):
+		for q: Dictionary in _queue:
+			if str(q.get("id", "")) == string_id:
+				return
+		_queue.append({"id": string_id, "style": style, "dur": eff_dur, "slot": slot_name, "held": held, "text": counted})
+		return
+	if slot_name == "title": _requeue_cut_title()
+	_say_now(string_id, style, eff_dur, slot_name, held, counted)
+
+
+## D7 BUGS4 (blind round 5: the boss-death banner overwrote HALF LANTERN FOUND! after 0.2 s): a title cut short by a new
+## one goes back in the queue and shows after it, with what was left of its time (at least TITLE_RESUME_S).
+const TITLE_RESUME_S: float = 1.8
+func _requeue_cut_title() -> void:
+	if not _slots.has("title"): return
+	var cur: Dictionary = _slots["title"] as Dictionary
+	var left: float = float(cur.get("secs", 0.0)) - float(cur.get("t", 0.0))
+	var cid: String = str(cur.get("id", ""))
+	if left < 0.8 or cid.is_empty(): return
+	for q: Dictionary in _queue:
+		if str(q.get("id", "")) == cid: return
+	var lines: PackedStringArray = cur.get("lines", PackedStringArray()) as PackedStringArray
+	_queue.push_front({"id": cid, "style": str(cur.get("colour", "gold")), "dur": maxf(TITLE_RESUME_S, left), "slot": "title",
+		"held": false, "text": lines[0] if lines.size() == 1 else "", "after_title": true})
+
+
+## Lines the player reads on purpose (a case, a clue, a plaque): they keep a reading time and hold the next title back.
+static func _is_read_line(string_id: String) -> bool:
+	return string_id.find("_CLUE_") >= 0 or string_id.find("_LORE_") >= 0 or string_id.begins_with("LORE_")
+
+
+## Seconds to read a line in the 3x5 font: 1.4 s plus 0.075 s a letter (a 36-letter clue gets about 4 s).
+static func read_secs(text: String) -> float:
+	return clampf(1.4 + 0.075 * float(text.length()), 2.6, 6.5)
+
+
+func _say_now(string_id: String, style: String, secs: float, slot_name: String, held: bool, text: String = "") -> void:
+	if text.is_empty():
+		say_id(string_id, style, secs, -1.0, 1, slot_name)
+	else:
+		say_lines(PackedStringArray([text]), style, secs, -1.0, 1, slot_name)
+	if held and _slots.has(slot_name):
+		(_slots[slot_name] as Dictionary)["held"] = true
+	if _slots.has(slot_name):
+		(_slots[slot_name] as Dictionary)["id"] = string_id
+
+
+func _showing_text(slot_name: String, text: String) -> bool:
+	if not _slots.has(slot_name):
+		return false
+	var lines: PackedStringArray = (_slots[slot_name] as Dictionary).get("lines", PackedStringArray()) as PackedStringArray
+	return lines.size() == 1 and lines[0] == text
+
+
+## A held (clue / lore) line still on screen blocks a new line in its own slot and a title over it.
+func _blocked_by_unread(slot_name: String) -> bool:
+	if _slots.has("main") and bool((_slots["main"] as Dictionary).get("held", false)):
+		return slot_name == "main" or slot_name == "title"
+	return false
+
+
+func _flush_queue() -> void:
+	var i: int = 0
+	while i < _queue.size():
+		var q: Dictionary = _queue[i]
+		if bool(q.get("after_title", false)) and _slots.has("title"):
+			i += 1; continue # a cut title waits for the title slot; lines for other slots may pass it
+		if i > 0 and str(q.get("slot", "main")) == "title":
+			return # a queued title never jumps the cut one
+		if _blocked_by_unread(str(q.get("slot", "main"))):
+			return
+		if bool(q.get("calm", false)) and _calm_t < PICKUP_CALM_S:
+			return
+		_queue.remove_at(i)
+		_say_now(str(q["id"]), str(q["style"]), float(q["dur"]), str(q["slot"]), bool(q.get("held", false)), str(q.get("text", "")))
+
+
+static func _waits_for_calm(string_id: String) -> bool:
+	return string_id == "MOTH_CAUGHT"
+
+
+## Any live foe within a screen of Wick that is fighting him (noticing, closing in, waiting its turn, telling, striking
+## or recovering); a foe on its round, walking home or held in a stagger is not (same test as the foyer bell board).
+static func fight_near() -> bool:
+	if Lx.world == null or not Lx.world.has_method("get_enemies") or not (Lx.player is Node2D) or not is_instance_valid(Lx.player):
+		return false
+	var wp: Vector2 = (Lx.player as Node2D).global_position
+	for e_v: Variant in Lx.world.call("get_enemies"):
+		if not is_instance_valid(e_v) or not (e_v is LxEnemyBrain):
+			continue
+		var e: LxEnemyBrain = e_v as LxEnemyBrain
+		if not e.is_alive() or not e.visible or e.global_position.distance_to(wp) > 230.0:
+			continue
+		if e.state in [LxEnemyBrain.State.NOTICE, LxEnemyBrain.State.POSITION, LxEnemyBrain.State.WAIT_TOKEN,
+				LxEnemyBrain.State.TELL, LxEnemyBrain.State.COMMIT, LxEnemyBrain.State.RECOVER]:
+			return true
+	return false
+
+
+func queued_count() -> int:
+	return _queue.size()
 
 
 static func _is_duplicate_boss_title(hud: Node, string_id: String, resolved: String) -> bool:
@@ -239,6 +380,9 @@ func tick_sim(delta: float) -> void:
 	_tick_narration(delta)
 
 
+var _was_modal_paused: bool = false
+
+
 func _process(delta: float) -> void:
 	if _sim_tick_frame == Engine.get_process_frames():
 		return
@@ -257,6 +401,10 @@ func _tick_narration(delta: float) -> void:
 		and Lx.ui.has_method("is_modal_open")
 		and bool(Lx.ui.call("is_modal_open"))
 	)
+	if modal_paused != _was_modal_paused:
+		# Repaint on the modal edge so a prompt never stays frozen behind (or after) a menu.
+		_was_modal_paused = modal_paused
+		dirty = true
 	if not modal_paused:
 		if not _slots.is_empty():
 			for key: Variant in _slots.keys():
@@ -266,6 +414,9 @@ func _tick_narration(delta: float) -> void:
 				if float(entry["t"]) >= float(entry["secs"]):
 					_slots.erase(slot_name)
 				dirty = true
+		if not _queue.is_empty():
+			_calm_t = 0.0 if fight_near() else _calm_t + delta
+			_flush_queue()
 		if not _prompt_text.is_empty():
 			_prompt_t += delta
 			if _prompt_t >= _prompt_dur:
@@ -320,6 +471,10 @@ func _draw_slot(s: Dictionary) -> void:
 			if slot_name == "title":
 				base_y -= 13.0 if _slots.has("main") else 2.0
 			y = base_y - gap * float(lines.size() - 1)
+		var rc: LxRewardCard = LxRewardCard.live() # D11 UXBUGS: a line never crosses an open reward card; it sits just above it
+		if rc != null and rc.is_active() and not is_letterbox_on():
+			var ct: float = float(rc.current().get("y", LxRewardCard.Y))
+			if y + gap * float(lines.size()) + 2.0 > ct and y - 2.0 < ct + LxRewardCard.H: y = ct - 4.0 - gap * float(lines.size())
 	var no_motion: bool = LxHudFx.flash_reduced()
 	if not is_letterbox_on() and not no_motion and t < 0.22:
 		var ep: float = 1.0 - clampf(t / 0.22, 0.0, 1.0)
@@ -375,7 +530,7 @@ func _draw_prompt() -> void:
 func _is_boss_bar_active() -> bool:
 	if Lx.ui != null and Lx.ui.get("hud") != null:
 		var hud: Node = Lx.ui.get("hud") as Node
-		if hud != null and hud.get("_boss_active") == true:
+		if hud != null and hud.get("_boss_active") == true and hud.get("_boss_bar_top") != true: # a top-band bar leaves the bottom free
 			return true
 	return false
 
@@ -394,4 +549,4 @@ func _screen_rect() -> Rect2:
 	var disp: Node = get_node_or_null("/root/Display")
 	if disp != null and disp.has_method("screen_rect"):
 		return disp.call("screen_rect") as Rect2
-	return VIEW_RECT
+	return LxView.screen_rect(self) if LxView.wide else VIEW_RECT

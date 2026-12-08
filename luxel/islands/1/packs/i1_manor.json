@@ -3,7 +3,7 @@
   "owner": "P1-B",
   "comment": "Island 1 Minor Dungeon B: The Bellmaker's Manor (12 rooms, stealth whodunit, 6 internal cycles). Wired into manor_gardens (manor_r1 front portico, manor_r4 Midnight tunnel, manor_r11 boss terrace).",
   "strings": {
-    "ISL1_Z_MANOR": "BELLMAKERS MANOR",
+    "ISL1_Z_MANOR": "BELLMAKER'S MANOR",
     "ISL1_MN_FOYER": "THE GRAND FOYER",
     "ISL1_MN_DINING": "BANQUET SCREEN HALL",
     "ISL1_MN_PANTRY": "THE PANTRY SAFE",
@@ -16,22 +16,29 @@
     "ISL1_MN_VAULT": "THE VELVET VAULT",
     "ISL1_MN_CELLAR": "COAL-CHUTE CELLAR",
     "ISL1_MN_BALLROOM": "THE GRAND BALLROOM",
-    "ISL1_POW_HOOD": "SHUTTER HOOD: UNARMED WICK WALKS UNSEEN!",
+    "ISL1_POW_HOOD": "SHUTTER HOOD: UNSEEN WITH THE LANTERN AWAY.",
     "ISL1_PROMPT_HOOD": "CLAIM SHUTTER HOOD",
     "ISL1_CLUE_BUTLER": "CLEAN GLOVES. PANTRY LOCKED AT DUSK.",
     "ISL1_CLUE_CHOIR": "SNAPPED FORK. TOO FRAIL FOR HEAVY BRASS.",
     "ISL1_CLUE_STEWARD": "BRASS DUST AND CUT ROPE UNDER CORAL HEM.",
-    "ISL1_MN_LORE_FOYER": "THREE WATCHERS LIE. DARKNESS OPENS GATES.",
-    "ISL1_MN_LORE_EYES": "LIGHT SHIFTS WALLS. DUSK FREEZES THEIR GAZE.",
-    "ISL1_MN_LORE_VERDICT": "RING THE GUILTY PORTRAITS BELL!",
-    "ISL1_MN_SHORTCUT": "A MANOR SHORTCUT LATCHES OPEN!",
-    "ISL1_MN_CHAIN_CUT": "A BALLROOM CHANDELIER CHAIN SNAPS ABOVE!",
-    "ISL1_MN_CLEARED": "THE CHANDELIER FALLS. CLAPPER RECOVERED!",
+    "ISL1_MN_SHORTCUT": "A SHORTCUT OPENS.",
+    "ISL1_MN_CHAIN_CUT": "A CHAIN SNAPS ABOVE.",
+    "ISL1_MN_CLEARED": "THE CHANDELIER FALLS.",
     "ISL1_MN_LORE_R2": "HANG YOUR LAMP BEHIND SCREENS FOR DARK.",
-    "ISL1_MN_LORE_R4": "DOUSE THE HEARTH WITH DUSK TO OPEN EAST."
+    "ISL1_MN_LORE_R4": "DOUSE THE HEARTH WITH DUSK TO OPEN EAST.",
+    "ISL1_MN_RELAY_PROMPT": "START THE RELAY",
+    "ISL1_MN_RELAY_SPOTTED": "SPOTTED",
+    "ISL1_MN_RELAY_TIMEOUT": "TOO SLOW",
+    "ISL1_MN_RELAY_MEDAL": "NEW MEDAL"
   },
   "interactables": {
-    "mn_hood_altar": "res://luxel/islands/1/manor/mn_hood_altar.gd"
+    "mn_hood_altar": "res://luxel/islands/1/manor/mn_hood_altar.gd",
+    "mn_coral_arch": "res://luxel/islands/1/manor/mn_coral_arch.gd",
+    "mn_room_hint": "res://luxel/islands/1/manor/mn_room_hint.gd",
+    "mn_hearth": "res://luxel/islands/1/manor/mn_hearth.gd",
+    "mn_fire_screen": "res://luxel/islands/1/manor/mn_fire_screen.gd",
+    "mn_steward_coat": "res://luxel/islands/1/manor/mn_steward_coat.gd",
+    "mn_link_cue": "res://luxel/islands/1/manor/mn_link_cue.gd"
   },
   "dungeons": [
     {
@@ -69,7 +76,11 @@
       "dark": true,
       "map": [
         2,
-        4
+        6
+      ],
+      "map_size": [
+        2,
+        1
       ]
     },
     "manor_r2": {
@@ -79,7 +90,7 @@
       "dark": true,
       "map": [
         1,
-        4
+        6
       ]
     },
     "manor_r3": {
@@ -89,7 +100,7 @@
       "dark": true,
       "map": [
         0,
-        4
+        6
       ]
     },
     "manor_r4": {
@@ -98,8 +109,8 @@
       "music": "isl1_manor",
       "dark": true,
       "map": [
-        3,
-        4
+        4,
+        6
       ]
     },
     "manor_r5": {
@@ -108,8 +119,8 @@
       "music": "isl1_manor",
       "dark": true,
       "map": [
-        4,
-        4
+        5,
+        6
       ]
     },
     "manor_r6": {
@@ -118,8 +129,8 @@
       "music": "isl1_manor",
       "dark": true,
       "map": [
-        2,
-        3
+        3,
+        5
       ]
     },
     "manor_r7": {
@@ -128,8 +139,8 @@
       "music": "isl1_manor",
       "dark": true,
       "map": [
-        1,
-        3
+        3,
+        4
       ]
     },
     "manor_r8": {
@@ -138,8 +149,8 @@
       "music": "isl1_manor",
       "dark": true,
       "map": [
-        1,
-        2
+        3,
+        3
       ]
     },
     "manor_r9": {
@@ -150,6 +161,10 @@
       "map": [
         2,
         2
+      ],
+      "map_size": [
+        2,
+        1
       ]
     },
     "manor_r10a": {
@@ -158,7 +173,7 @@
       "music": "isl1_manor",
       "dark": true,
       "map": [
-        1,
+        3,
         1
       ]
     },
@@ -168,7 +183,7 @@
       "music": "isl1_manor",
       "dark": true,
       "map": [
-        3,
+        4,
         1
       ]
     },
@@ -178,8 +193,12 @@
       "music": "isl1_manor",
       "dark": true,
       "map": [
-        2,
+        3,
         0
+      ],
+      "map_size": [
+        2,
+        1
       ]
     }
   },

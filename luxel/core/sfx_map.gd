@@ -11,10 +11,12 @@ const SFX_VARIANTS: Dictionary = {
 	"bolt_fire": ["bolt_fire", "bolt_fire_2", "bolt_fire_3"], "bolt_wall": ["bolt_wall", "bolt_wall_2", "bolt_wall_3"],
 	"footstep_stone": ["footstep_stone", "footstep_stone_2", "footstep_stone_3"], "footstep_grass": ["footstep_grass", "footstep_grass_2", "footstep_grass_3"],
 	"footstep_wood": ["footstep_wood", "footstep_wood_2", "footstep_wood_3"], "shard_pickup": ["shard_pickup", "shard_pickup_2", "shard_pickup_3"],
+	"shard_tick": ["shard_tick", "shard_tick_2", "shard_tick_3"], "shard_gem": ["shard_gem", "shard_gem_2", "shard_gem_3"], "shard_crystal": ["shard_crystal", "shard_crystal_2"], "shard_spill": ["shard_spill", "shard_spill_2", "shard_spill_3"],
 	"ui_move": ["ui_move", "ui_move_2", "ui_move_3"], "bolt_chip": ["bolt_chip", "bolt_chip_2", "bolt_chip_3"], "shield_clang": ["shield_clang", "shield_clang_2", "shield_clang_3"],
 	"enemy_kill": ["enemy_kill", "enemy_kill_2", "enemy_kill_3"], "heavy_hit": ["heavy_hit", "heavy_hit_2", "heavy_hit_3"], "dash_whoosh": ["dash_whoosh", "dash_whoosh_2", "dash_whoosh_3"],
+	"d4h_bolt_hit": ["d4h_bolt_hit", "d4h_bolt_hit_2", "d4h_bolt_hit_3"], "d4h_heavy_hit": ["d4h_heavy_hit", "d4h_heavy_hit_2", "d4h_heavy_hit_3"], "d4l_bolt_hit": ["d4l_bolt_hit", "d4l_bolt_hit_2", "d4l_bolt_hit_3"], "d4l_kill_hit": ["d4l_kill_hit", "d4l_kill_hit_2", "d4l_kill_hit_3"],
 	"lantern_throw": ["lantern_throw", "lantern_throw_2", "lantern_throw_3"], "lantern_land": ["lantern_land", "lantern_land_2", "lantern_land_3"], "lantern_catch": ["lantern_catch", "lantern_catch_2", "lantern_catch_3"],
-	"lantern_recall": ["lantern_recall", "lantern_recall_2"], "wick_hurt": ["wick_hurt", "wick_hurt_2", "wick_hurt_3"], "warden_swing": ["warden_swing", "warden_swing_2"],
+	"lantern_recall": ["lantern_recall", "lantern_recall_2"], "wick_hurt": ["wick_hurt", "wick_hurt_low", "wick_hurt_2", "wick_hurt_low_3", "wick_hurt_3", "wick_hurt_low_2"], "warden_swing": ["warden_swing", "warden_swing_2"],
 	"boss_roar": ["boss_roar", "boss_roar_2"], "perfect_dodge": ["perfect_dodge", "perfect_dodge_2"], "mirror_ping": ["mirror_ping", "mirror_ping_2"],
 	"mirror_turn": ["mirror_turn", "mirror_turn_2"], "beam_fire": ["beam_fire", "beam_fire_2", "beam_fire_3"], "brazier_lit": ["brazier_lit", "brazier_lit_2"],
 	"switch_eye": ["switch_eye", "switch_eye_2"], "door_open": ["door_open", "door_open_2"], "owl_dive": ["owl_dive", "owl_dive_2"],
@@ -139,6 +141,9 @@ const EPIC_VARIANTS: Dictionary = {
 	"arena_bars_rise": ["arena_bars_rise", "arena_bars_rise_2"], "arena_bars_fall": ["arena_bars_fall", "arena_bars_fall_2"],
 	"phase_shift_crown": ["phase_shift_crown", "phase_shift_crown_2"],
 	"half_lantern_pickup": ["half_lantern_pickup", "half_lantern_pickup_2"],
+	"pip_chirp": ["pip_chirp", "pip_chirp_2", "pip_chirp_3"],
+	"pip_happy": ["pip_happy", "pip_happy_2"],
+	"pip_curious": ["pip_curious", "pip_curious_2"],
 }
 
 const SFX_BASE_TRIM_DB: Dictionary = {
@@ -150,7 +155,7 @@ const SFX_BASE_TRIM_DB: Dictionary = {
 	"folk_chirp_warm": -6.5, "folk_chirp_bright": -6.5, "folk_chirp_croak": -6.5, "folk_chirp_clack": -6.5,
 	"prop_chime": -9.5, "prop_rustle": -9.0, "lamp_lit": -5.0, "brazier_lit": -3.0,
 	"lantern_throw": -4.5, "lantern_land": -5.5, "lantern_catch": -5.0, "lantern_recall": -4.5,
-	"dash_whoosh": -3.5, "zip_streak": -5.5, "shield_clang": -5.5, "crystal_clank": -5.5, "thorn_clank": -5.5,
+	"dash_whoosh": -3.5, "zip_streak": -8.0, "shield_clang": -5.5, "crystal_clank": -5.5, "thorn_clank": -5.5,
 	"heavy_hit": -4.0, "sunflare_burst": -4.5, "mirror_ping": -4.5, "prism_bounce": -5.0, "lens_reveal": -3.5,
 	"perfect_counter": -2.5, "wick_hurt": -2.5, "beam_charge": -2.5, "beam_fire": -3.0,
 	"bell_dawn_ring": -4.0, "bell_dusk_ring": -4.0, "bell_war_ring": -5.0, "dusk_clock_chime": -4.0,
@@ -158,7 +163,7 @@ const SFX_BASE_TRIM_DB: Dictionary = {
 	"ui_move": -6.5, "ui_confirm": -5.5, "ui_back": -6.5, "ui_pause": -6.5, "denied": -6.0, "shop_buy": -3.5,
 	"menu_open": -5.5, "menu_close": -5.5, "map_open": -5.5, "intro_toll": -2.5, "boss_awaken": -3.0,
 	"owl_lock": -1.5, "warden_alert": -1.5, "shadow_whisper": -1.5, "clockwork_chime": -1.5,
-	"enemy_kill": -3.5, "warden_swing": -3.0, "phantom_phase": -4.0, "bell_toll_heavy": -3.0,
+	"enemy_kill": -6.0, "warden_swing": -3.0, "phantom_phase": -4.0, "bell_toll_heavy": -3.0,
 	"bell_slam": -3.5, "anchor_slam": -3.5, "golem_stomp": -3.5, "star_lance": -3.5, "magma_crack": -3.5,
 	"colossus_step": -4.0, "colossus_tilt": -3.5, "furnace_draw": -4.0, "forge_gust": -3.5,
 	"wing_gale": -3.5, "gust_whoosh": -3.5, "slag_pour": -4.5, "slag_cool": -4.5,
@@ -188,9 +193,20 @@ const SFX_BASE_TRIM_DB: Dictionary = {
 	"seal_break": -3.5, "seal_shatter_heavy": -3.5, "stone_break": -3.5, "prism_chain": -5.0, "prism_hit": -4.5, "beam_ready": -4.0,
 	"shield_strain": -4.5, "shield_reform": -4.0, "owl_dive": -4.0, "web_burn": -4.0, "snuffer_gulp": -4.0, "marsh_croak": -4.5,
 	"magpie_grab": -4.0, "magpie_gulp": -4.0, "magpie_drop": -4.5, "feather_flutter": -5.5, "bridge_rise": -3.5, "perfect_dodge": -3.5, "wings_glide": -5.5,
+	"pip_chirp": -8.5, "pip_greet": -7.5, "pip_happy": -8.0, "pip_curious": -8.5, "pip_whisper": -10.0,
 }
 
 const EXACT: Dictionary = {
+	"bolt_land": {"id": "d4l_bolt_hit", "pitch": 1.0, "db": -5.0}, "bolt_land_stream": {"id": "d4l_bolt_hit", "pitch": 1.0, "db": -10.0}, "hit_heavy_land": {"id": "d4h_heavy_hit", "pitch": 1.0, "db": -3.0}, "hit_kill_land": {"id": "d4l_kill_hit", "pitch": 1.0, "db": -4.5}, # D4H HITS layer; D4L BOLTFEEL: bolts and kills lower and punchier (d4l/boltfeel/gen_boltfeel.py: thwack + D3 punch + kick; a kill on A)
+	# D4M (blind round 2, item 10): a zip kill stacked hit_kill_land + enemy_kill + the kill pop + zip_streak to a +0.2 dBFS
+	# peak (offline sum) over a -18..-22 dB music bed, so repeated crunches hit the SFX limiter. Trimmed 2.5 dB each:
+	# hit_kill_land -2 -> -4.5, enemy_kill -3.5 -> -6, zip_streak -5.5 -> -8; the stack now peaks about -2.1 dBFS.
+	# D4B_E3: a blocked blow still dents (LxGuardChip): a small bright tick over the dull clank, climbing G-A-Bb with the
+	# dent count; the dents paying off (slower out of its attack) ring a soft chime. ~9 dB under hit_deflect.
+	"e3_guard_chip_1": {"id": "bolt_chip", "pitch": 1.335, "db": -14.0},
+	"e3_guard_chip_2": {"id": "bolt_chip", "pitch": 1.498, "db": -13.5},
+	"e3_guard_chip_3": {"id": "bolt_chip", "pitch": 1.587, "db": -13.0},
+	"e3_guard_pay": {"id": "prop_chime", "pitch": 1.122, "db": -11.0},
 	# UI & World / Discovery / Doors / Puzzles / Shop
 	"ui_back": {"id": "ui_back", "pitch": 1.00, "db": 0.0},
 	"door_open": {"id": "door_open", "pitch": 1.00, "db": 0.0},
@@ -391,6 +407,8 @@ const EXACT: Dictionary = {
 	"tide_captain_slam_fire": {"id": "anchor_slam", "pitch": 1.00, "db": -0.5},
 	"tide_captain_slam_tell": {"id": "bell_slam", "pitch": 1.18, "db": -1.0},
 	"warden_clank": {"id": "shield_clang", "pitch": 0.95, "db": -2.0},
+	"hit_deflect": {"id": "shield_clang", "pitch": 0.74, "db": -5.0}, # a hit that did no harm: dull, short, pitched down
+	"hit_deflect_heavy": {"id": "shield_clang", "pitch": 0.62, "db": -2.5}, # (Dark Souls / Dead Cells shield clank)
 	"warden_counter": {"id": "warden_swing", "pitch": 1.08, "db": -0.5},
 	"warden_deflect": {"id": "shield_clang", "pitch": 1.06, "db": -2.5},
 	"warden_lunge_tell": {"id": "warden_alert", "pitch": 1.04, "db": 0.0},
@@ -538,15 +556,13 @@ const EPIC_EXACT: Dictionary = {
 	"enemy_alert": {"id": "warden_alert", "pitch": 1.02, "db": -1.0},
 	"switch_on": {"id": "switch_eye", "pitch": 1.06, "db": -2.0},
 	"weather_shift_": {"id": "weather_shift_wind", "pitch": 1.00, "db": -1.5},
-	"pip_chirp": {"id": "folk_chirp_bright", "pitch": 1.38, "db": -3.5},
-	"pip_send": {"id": "feather_flutter", "pitch": 1.32, "db": -2.5},
-	"pip_tag": {"id": "prop_chime", "pitch": 1.28, "db": -2.0},
-	"pip_pop": {"id": "spore_pop", "pitch": 1.24, "db": -1.5},
-	"pip_recall": {"id": "zip_streak", "pitch": 1.34, "db": -3.5},
-	"pip_bloom": {"id": "seed_bloom", "pitch": 1.18, "db": -1.5},
-	"pip_bell": {"id": "bell_dawn_ring", "pitch": 1.32, "db": -2.0},
-	"pip_bond_up": {"id": "shrine_claimed", "pitch": 1.16, "db": -1.5},
-	"pip_tether": {"id": "silk_spark_run", "pitch": 1.15, "db": -4.0},
+	"pip_chirp": {"id": "pip_chirp", "pitch": 1.00, "db": 0.0},
+	"pip_greet": {"id": "pip_greet", "pitch": 1.00, "db": 0.0},
+	"pip_happy": {"id": "pip_happy", "pitch": 1.00, "db": 0.0},
+	"pip_curious": {"id": "pip_curious", "pitch": 1.00, "db": 0.0},
+	"pip_whisper": {"id": "pip_whisper", "pitch": 1.00, "db": 0.0},
+	"pip_giggle": {"id": "pip_happy", "pitch": 1.14, "db": -1.0},
+	"pip_yelp": {"id": "pip_curious", "pitch": 1.26, "db": 0.0},
 }
 
 

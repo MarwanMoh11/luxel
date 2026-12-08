@@ -453,7 +453,7 @@ func draw_patterns(ci: CanvasItem, origin_world: Vector2) -> void:
 		else:
 			var frac: float = 1.0 - clampf((el - wd) / maxf(float(pl["linger_dur"]), 0.05), 0.0, 1.0)
 			var h: float = roundf(lerpf(10.0, 44.0, frac))
-			var col_m: Color = LxPalette.color(col_k, "gold")
+			var col_m: Color = LxPalette.color("rose" if col_k in ["gold", "apricot", "coral", "cream", "wine"] else col_k, "rose") # Round 2: a rose strike
 			var pr_r := Rect2((pp + Vector2(-pr * 0.55, -h)).round(), Vector2(roundf(pr * 1.1), h))
 			ci.draw_circle(pp.round(), pr, Color(col_m, 0.42 * frac))
 			ci.draw_rect(pr_r.grow(1.0), PAL["void"] as Color)

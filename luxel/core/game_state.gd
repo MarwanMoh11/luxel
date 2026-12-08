@@ -92,6 +92,7 @@ func reset_new_game(new_slot: String = "1") -> void:
 	opened_doors.clear(); visited_regions = ["1:overworld"]
 	interactable_states.clear(); story_flags.clear(); world_vars.clear()
 	story_flags["lantern_picked_up"] = false
+	if Lx.save != null and bool(Lx.save.settings.get("hard_mode", false)): story_flags["mode_hard"] = true
 	play_time_s = 0.0; deaths = 0; hits_taken = 0
 	boss_retries.clear(); zone_times.clear()
 	_suppress_revive = false
@@ -139,7 +140,7 @@ func get_highest_island() -> int:
 
 
 func is_hard_mode() -> bool:
-	return bool(story_flags.get("mode_hard", false)) or (Lx.save != null and bool(Lx.save.settings.get("hard_mode", false)))
+	return bool(story_flags.get("mode_hard", false)) # per slot; new games take the Options default (reset_new_game)
 
 func is_spare_wick_allowed() -> bool:
 	return (not is_hard_mode()) or bool(Lx.get_hard_mode_preset().get("spare_wick_enabled", false))
@@ -320,10 +321,9 @@ func _grant_heart_or_overflow() -> bool:
 	return false
 
 
-func add_ember_piece() -> bool:
+func add_ember_piece() -> bool: # `ember_pieces` counts the pieces found (map, results); the piece joins the heart track
 	ember_pieces += 1
-	var per_heart: int = maxi(1, int(Lx.get_decision("ember_pieces_per_heart", 8)))
-	var gained: bool = _grant_heart_or_overflow() if (ember_pieces % per_heart == 0) else false
+	var gained: bool = _add_heart_pieces(1, "")
 	if Lx.events != null: Lx.events.ember_piece_collected.emit(ember_pieces)
 	return gained
 
@@ -331,28 +331,23 @@ func add_ember_piece() -> bool:
 func add_boss_heart() -> void:
 	if max_hearts < int(Lx.get_decision("boss_heart_full_below", 5)):
 		_grant_heart_or_overflow(); return
-	var pieces: int = maxi(1, int(Lx.get_decision("boss_heart_pieces", 3)))
+	_add_heart_pieces(maxi(1, int(Lx.get_decision("boss_heart_pieces", 3))), "CUE_HALF_LANTERN")
+
+
+func add_half_lantern() -> bool: return _add_heart_pieces(1, "CUE_HALF_LANTERN")
+
+
+## D11 UXBUGS item 3 (Marwan: one name and icon, EMBER PIECE): chests, the Keeper and bosses add EMBER PIECES to ONE
+## track toward the next heart (`half_lanterns`, its old save name), 8 to a heart; the HUD count and every card read it.
+func _add_heart_pieces(n: int, cue: String) -> bool:
+	half_lanterns += n
 	var per_heart: int = maxi(1, int(Lx.get_decision("half_lanterns_per_heart", 8)))
-	half_lanterns += pieces
 	var completed: bool = false
 	while half_lanterns >= per_heart:
 		half_lanterns -= per_heart; _grant_heart_or_overflow(); completed = true
-	if not completed and Lx.events != null:
-		var cue: String = "CUE_HALF_LANTERN" if LxStrings.has_id("CUE_HALF_LANTERN") else "CUE_EMBER_FOUND"
-		Lx.events.narration_requested.emit(cue, "title", 2.6)
-		Lx.events.sfx_requested.emit("ember_pickup", Vector2.ZERO, false)
-
-
-func add_half_lantern() -> bool:
-	half_lanterns += 1
-	var per_heart: int = maxi(1, int(Lx.get_decision("half_lanterns_per_heart", 8)))
-	if half_lanterns >= per_heart:
-		half_lanterns -= per_heart; _grant_heart_or_overflow(); return true
-	if Lx.events != null:
-		var cue: String = "CUE_HALF_LANTERN" if LxStrings.has_id("CUE_HALF_LANTERN") else "CUE_EMBER_FOUND"
-		Lx.events.narration_requested.emit(cue, "title", 2.6)
-		Lx.events.sfx_requested.emit("ember_pickup", Vector2.ZERO, false)
-	return false
+	if not completed and not cue.is_empty() and Lx.events != null:
+		Lx.events.narration_requested.emit(cue, "title", 2.6); Lx.events.sfx_requested.emit("ember_pickup", Vector2.ZERO, false)
+	return completed
 
 
 func heal_full() -> void:
@@ -367,7 +362,7 @@ func heal_full() -> void:
 func get_effective_bolt_damage() -> float: return _upgrade_val("bolt_damage", float(Lx.get_move_data("bolt").get("damage", 0.35)))
 func get_effective_bolt_cooldown() -> float: return _upgrade_val("bolt_rate", float(Lx.get_move_data("bolt").get("cooldown", 0.18)))
 func get_effective_throw_damage() -> float: return _upgrade_val("throw_damage", float(Lx.get_move_data("throw").get("throw_damage", 2.0)))
-func get_effective_throw_hang() -> float: return _upgrade_val("throw_hang", float(Lx.get_move_data("throw").get("hang_time", 4.5)))
+func get_effective_throw_hang() -> float: return _upgrade_val("throw_hang", float(Lx.get_move_data("throw").get("hang_time", LxLantern.DEFAULT_HANG_TIME)))
 func get_effective_zip_radius() -> float: return _upgrade_val("zip_bomb", float(Lx.get_move_data("throw").get("zip_burst_radius", 24.0)))
 func get_effective_zip_damage() -> float: return _upgrade_field("zip_bomb", "dmg_values", float(Lx.get_move_data("throw").get("zip_damage", 1.75)))
 func get_effective_dash_cooldown() -> float: return _upgrade_val("dash_cooldown", float(Lx.get_move_data("dash").get("cooldown", 0.55)))
@@ -486,7 +481,7 @@ func append_run_log(line: String) -> void:
 			if sz + entry.length() > RUN_LOG_MAX_BYTES:
 				var keep: int = mini(sz, RUN_LOG_MAX_BYTES / 2)
 				fr.seek(maxi(0, sz - keep))
-				var tail: String = fr.get_as_text()
+				var tail: String = fr.get_buffer(keep).get_string_from_utf8() # get_as_text() ignores the seek
 				fr.close()
 				var nl: int = tail.find("\n")
 				if nl >= 0 and nl + 1 < tail.length():
@@ -512,7 +507,7 @@ func to_dict() -> Dictionary:
 		"room_anchor_region": room_anchor_region, "room_anchor_pos": [room_anchor_pos.x, room_anchor_pos.y],
 		"last_waystone_island": last_waystone_island, "last_waystone_id": last_waystone_id,
 		"max_hearts": max_hearts, "hearts": _hearts, "spare_wick_ready": spare_wick_ready,
-		"ember_pieces": ember_pieces, "half_lanterns": half_lanterns, "shards": shards,
+		"ember_pieces": ember_pieces, "half_lanterns": half_lanterns, "heart_track": 2, "shards": shards,
 		"unlocked_moves": unlocked_moves.duplicate(true), "upgrades": upgrades.duplicate(true),
 		"lit_waystones": lit_waystones.duplicate(), "lit_beacons": lit_beacons.duplicate(),
 		"claimed_shrines": claimed_shrines.duplicate(), "broken_seals": broken_seals.duplicate(),
@@ -541,7 +536,7 @@ func from_dict(d: Dictionary) -> void:
 	var raw_hearts: float = float(d.get("hearts", float(max_hearts)))
 	_hearts = float(max_hearts) if raw_hearts <= 0.0 else minf(raw_hearts, float(max_hearts))
 	ember_pieces = maxi(0, int(d.get("ember_pieces", 0)))
-	half_lanterns = maxi(0, int(d.get("half_lanterns", 0)))
+	half_lanterns = maxi(0, int(d.get("half_lanterns", 0))) + (0 if int(d.get("heart_track", 1)) >= 2 else ember_pieces % maxi(1, int(Lx.get_decision("ember_pieces_per_heart", 8)))) # D11: older saves bring their pieces
 	shards = maxi(0, int(d.get("shards", 0)))
 
 	var um: Variant = d.get("unlocked_moves", {})

@@ -1,0 +1,22 @@
+{
+  "pack_id": "i1_foes_firedog",
+  "owner": "room foes roster: firedog, the LIGHT foe (2026-12-01)",
+  "comment": "The Firedog: a hearth's andiron walked off the firebox. Hot in warm light (a room's fires and lamps, or Wick's own lantern), quenched and wide open when its bound lands in the dark. Rules for rooms: docs/fullgame/level_qa/room_foes/ROSTER_firedog.md. Sheets: firedog (hot), firedog_cold (loaded by the brain).",
+  "enemies": {
+    "firedog": {
+      "script": "res://luxel/enemies/firedog/brain.gd",
+      "data": {
+        "max_hp": 4.5,
+        "body_radius": 7.0,
+        "routine_speed": 62.0,
+        "leash_radius": 100.0,
+        "notice_radius": 112.0,
+        "tell_time": 0.42,
+        "recover_time": 0.7,
+        "shard_drop": 2,
+        "attack_damage": 1.0,
+        "is_boss": false
+      }
+    }
+  }
+}

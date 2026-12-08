@@ -1,25 +1,46 @@
 class_name LxCameraRig
 extends Camera2D
-## 320x180 pixel-snapped camera locked directly to Wick with overworld bounds,
-## 0.4 s dungeon room slides, and subtle combat impact shake/kick.
+## Pixel-snapped camera that always follows Wick on every island. The view is 320x180, or wider on
+## phones (LxView: wide mode); a map narrower than the view is centred, its edge shows the clear colour.
+## Marwan (2026-11-28): "The camera should always stick on the character."
+## No room locks, no screen slides, no pans to points of interest and no boss framing.
+## The only framing rule left is clamping to the outer edge of the current map
+## (`world_bounds` = the whole region), so the view never shows outside it.
+## Screen shake and hit kicks are short offsets that always settle back on Wick.
+## The one scripted exception is Pip's arrival on 2:overworld (LxPipIntro): set_cinematic_focus() blends
+## toward a two-shot that keeps Wick in frame, and clear_cinematic_focus() hands back to Wick-follow.
+## The one gameplay exception (Marwan, 2026-12-06, D7 KEEPER): while a Curfew Keeper winds up (his tell) the view
+## leans toward him, only as far as it takes to bring him into frame and never past 40 px, then eases back onto Wick
+## (luxel/enemies/curfew_keeper/camera_lean.gd). Nothing else leans it.
 
-const VIEW_SIZE := Vector2(320.0, 180.0)
-const DEFAULT_SLIDE_S: float = 0.4
+const VIEW_SIZE := Vector2(320.0, 180.0) # desktop size; the live size is LxView.size()
+const KeeperLean := preload("res://luxel/enemies/curfew_keeper/camera_lean.gd")
 
 var world_bounds: Rect2 = Rect2(0.0, 0.0, 1280.0, 720.0)
+## Kept for old callers and tests; always false (the camera never locks to a room).
 var room_lock: bool = false
 var shake_scale: float = 1.0 # 0.0..1.0 from Options screen_shake 0..100
 
 var _target_pos: Vector2 = Vector2(160.0, 90.0)
-var _slide_from: Vector2 = Vector2.ZERO
-var _slide_to: Vector2 = Vector2.ZERO
-var _slide_t: float = 1.0
-var _slide_dur: float = DEFAULT_SLIDE_S
 var _shake_trauma: float = 0.0
 var _shake_clock: float = 0.0
 var _shake_seed: float = 0.0
 var _kick_offset: Vector2 = Vector2.ZERO
 var _kick_vel: Vector2 = Vector2.ZERO
+var _lean: Vector2 = Vector2.ZERO # the Keeper's wind-up lean (KeeperLean), eased
+var _lean_on: Vector2 = Vector2.ZERO # how far the lean moved the view this frame (after the map clamp)
+# Cinematic focus (Pip's arrival only): weight 0..1 eased by smoothstep; retargets ease the point.
+var _cine_on: bool = false
+var _cine_w: float = 0.0
+var _cine_w_from: float = 0.0
+var _cine_w_to: float = 0.0
+var _cine_w_t: float = 0.0
+var _cine_w_s: float = 0.0
+var _cine_point: Vector2 = Vector2.ZERO
+var _cine_from: Vector2 = Vector2.ZERO
+var _cine_to: Vector2 = Vector2.ZERO
+var _cine_move_t: float = 0.0
+var _cine_move_s: float = 0.0
 
 
 func _ready() -> void:
@@ -31,28 +52,94 @@ func _ready() -> void:
 	listener.make_current()
 
 
-func set_bounds(bounds: Rect2, locked_room: bool = false) -> void:
+## `bounds` must be the whole map (region) rect: it is only an edge clamp.
+## `_locked_room` is ignored; the camera never locks to a room or arena.
+func set_bounds(bounds: Rect2, _locked_room: bool = false) -> void:
 	world_bounds = bounds
-	room_lock = locked_room
+	room_lock = false
 
 
 func snap_to(pos: Vector2) -> void:
-	_slide_t = 1.0
 	_kick_offset = Vector2.ZERO
 	_kick_vel = Vector2.ZERO
+	_lean = Vector2.ZERO
+	_lean_on = Vector2.ZERO
 	_shake_trauma = 0.0
 	_shake_clock = 0.0
+	_reset_cinematic()
 	_target_pos = _clamp_center(pos)
 	global_position = _target_pos.round()
 
 
-func slide_to_room(room_rect: Rect2, duration: float = DEFAULT_SLIDE_S) -> void:
-	room_lock = true
-	world_bounds = room_rect
-	_slide_from = global_position
-	_slide_to = _clamp_center(room_rect.get_center())
-	_slide_dur = maxf(0.05, duration)
-	_slide_t = 0.0
+## Blends the camera centre toward `world_pos` over `blend_s` (smoothstep). A later call while the focus is
+## on eases the focus point to the new spot over `blend_s`. Wick-follow and the map clamp stay underneath.
+func set_cinematic_focus(world_pos: Vector2, blend_s: float = 0.8) -> void:
+	if not world_pos.is_finite():
+		return
+	var bs: float = maxf(0.0, blend_s)
+	if _cine_w <= 0.001 and not _cine_on:
+		_cine_point = world_pos
+		_cine_from = world_pos
+		_cine_to = world_pos
+		_cine_move_t = 0.0
+		_cine_move_s = 0.0
+	else:
+		_cine_from = _cine_point
+		_cine_to = world_pos
+		_cine_move_t = 0.0
+		_cine_move_s = bs
+		if bs <= 0.0:
+			_cine_point = world_pos
+	_cine_on = true
+	_start_weight(1.0, bs)
+
+
+## Hands the camera back to Wick-follow over `blend_s` (smoothstep); 0 snaps back at once.
+func clear_cinematic_focus(blend_s: float = 0.6) -> void:
+	if not _cine_on and _cine_w <= 0.0:
+		return
+	_cine_on = false
+	_start_weight(0.0, maxf(0.0, blend_s))
+
+
+func is_cinematic() -> bool:
+	return _cine_on or _cine_w > 0.0
+
+
+func _start_weight(to_w: float, secs: float) -> void:
+	_cine_w_from = _cine_w
+	_cine_w_to = to_w
+	_cine_w_t = 0.0
+	_cine_w_s = secs
+	if secs <= 0.0:
+		_cine_w = to_w
+
+
+func _reset_cinematic() -> void:
+	_cine_on = false
+	_cine_w = 0.0
+	_cine_w_from = 0.0
+	_cine_w_to = 0.0
+	_cine_w_s = 0.0
+	_cine_move_s = 0.0
+
+
+func _tick_cinematic(dt: float) -> void:
+	if _cine_w_s > 0.0 and _cine_w_t < _cine_w_s:
+		_cine_w_t = minf(_cine_w_s, _cine_w_t + dt)
+		var e: float = _cine_w_t / _cine_w_s
+		_cine_w = lerpf(_cine_w_from, _cine_w_to, e * e * (3.0 - 2.0 * e))
+	if _cine_move_s > 0.0 and _cine_move_t < _cine_move_s:
+		_cine_move_t = minf(_cine_move_s, _cine_move_t + dt)
+		var m: float = _cine_move_t / _cine_move_s
+		_cine_point = _cine_from.lerp(_cine_to, m * m * (3.0 - 2.0 * m))
+	if not _cine_on and _cine_w <= 0.0005:
+		_cine_w = 0.0
+
+
+## Former dungeon screen slide. The camera follows Wick across room lines now; no-op.
+func slide_to_room(_room_rect: Rect2, _duration: float = 0.0) -> void:
+	pass
 
 
 func add_shake(intensity: float) -> void:
@@ -73,19 +160,39 @@ func add_kick(dir: Vector2, px: float = 3.0) -> void:
 		_kick_vel += target_kick * 3.5
 
 
+## Former pan toward a point of interest (beacons, shrines, bosses, skiff look-ahead). No-op.
 func trigger_focus_nudge(_world_pos: Vector2, _duration: float = 0.55) -> void:
-	# Camera sticks strictly to Wick; focus nudges are intentionally disabled.
 	pass
 
 
-func follow(target: Vector2, dt: float) -> void:
-	if _slide_t < 1.0:
-		_slide_t = minf(1.0, _slide_t + dt / _slide_dur)
-		var ease_t: float = 1.0 - pow(1.0 - _slide_t, 3.0)
-		_target_pos = _slide_from.lerp(_slide_to, ease_t)
-	else:
-		_target_pos = _clamp_center(target)
+## Former one-time room-entry camera hint (manor rooms, opened arches). Never pans; always false.
+func trigger_room_hint(_world_pos: Vector2, _hint_key: String = "", _duration: float = 0.0) -> bool:
+	return false
 
+
+func cancel_room_hint(_fast_return: bool = true) -> void:
+	pass
+
+
+func is_room_hint_active() -> bool:
+	return false
+
+
+func follow(target: Vector2, dt: float) -> void:
+	_target_pos = _clamp_center(target)
+	var lean_to: Vector2 = KeeperLean.target(target, _target_pos)
+	var lr: float = KeeperLean.IN_RATE if lean_to.length_squared() > _lean.length_squared() else KeeperLean.OUT_RATE
+	_lean = _lean.lerp(lean_to, 1.0 - exp(-lr * maxf(0.0, dt)))
+	if lean_to == Vector2.ZERO and _lean.length_squared() < 0.09:
+		_lean = Vector2.ZERO
+	_lean_on = Vector2.ZERO
+	if _lean != Vector2.ZERO:
+		var unleaned: Vector2 = _target_pos
+		_target_pos = _clamp_center(_target_pos + _lean)
+		_lean_on = _target_pos - unleaned
+	if _cine_on or _cine_w > 0.0:
+		_tick_cinematic(dt)
+		_target_pos = _target_pos.lerp(_clamp_center(_cine_point), clampf(_cine_w, 0.0, 1.0))
 	var shake_off: Vector2 = Vector2.ZERO
 	if _shake_trauma > 0.02:
 		_shake_clock += dt
@@ -110,14 +217,22 @@ func follow(target: Vector2, dt: float) -> void:
 	global_position = (_target_pos + shake_off + _kick_offset).round()
 
 
+## Where the camera centre should be for `pos` (Wick), i.e. `pos` clamped to the map edge.
+func follow_center_for(pos: Vector2) -> Vector2:
+	return _clamp_center(pos)
+
+
+## Gameplay's "on screen" (foes' attack gates, the Keeper's chains): Wick's own frame. The Keeper's wind-up lean is a
+## look only, so it never changes what counts as on screen (D7: with it, his chains read the leaned view and the
+## curfew_keeper_check fights changed).
 func is_on_screen(world_pos: Vector2, margin: float = 8.0) -> bool:
-	var half: Vector2 = VIEW_SIZE * 0.5 + Vector2(margin, margin)
-	var d: Vector2 = (world_pos - global_position).abs()
+	var half: Vector2 = LxView.half() + Vector2(margin, margin)
+	var d: Vector2 = (world_pos - (global_position - _lean_on)).abs()
 	return d.x <= half.x and d.y <= half.y
 
 
 func _clamp_center(pos: Vector2) -> Vector2:
-	var half: Vector2 = VIEW_SIZE * 0.5
+	var half: Vector2 = LxCinematic.world_half() # a cutscene may show more (LxCinematic); else LxView.half()
 	var min_x: float = world_bounds.position.x + half.x
 	var max_x: float = world_bounds.end.x - half.x
 	var min_y: float = world_bounds.position.y + half.y

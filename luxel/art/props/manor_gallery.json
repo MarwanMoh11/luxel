@@ -1,0 +1,230 @@
+{
+ "id": "manor_gallery",
+ "name": "Hall of Shifting Eyes",
+ "version": 1,
+ "palette": {
+  "void": "#0d0b1e",
+  "night": "#211a3b",
+  "dusk": "#3d2c5c",
+  "plum": "#6a3d6f",
+  "wine": "#a0466a",
+  "coral": "#e2725b",
+  "apricot": "#f5a96a",
+  "gold": "#ffd98c",
+  "cream": "#fff4dc",
+  "pine": "#1d3d4c",
+  "teal": "#2b6b68",
+  "jade": "#4c9e78",
+  "lime": "#a3cf7d",
+  "deep": "#263873",
+  "blue": "#3e6db0",
+  "sky": "#78a9da",
+  "ice": "#c7e5ef",
+  "mauve": "#8a6e91",
+  "stone": "#c2a7ae",
+  "rose": "#ec9fa8"
+ },
+ "sheet": "manor_gallery.png",
+ "sheet_size": [
+  348,
+  250
+ ],
+ "props": {
+  "bookcase_a": {
+   "frame": [
+    34,
+    46
+   ],
+   "anchor": [
+    17,
+    44
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     0,
+     34,
+     46
+    ]
+   ]
+  },
+  "bookcase_b": {
+   "frame": [
+    34,
+    46
+   ],
+   "anchor": [
+    17,
+    44
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     46,
+     34,
+     46
+    ]
+   ]
+  },
+  "bookcase_c": {
+   "frame": [
+    34,
+    46
+   ],
+   "anchor": [
+    17,
+    44
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     92,
+     34,
+     46
+    ]
+   ]
+  },
+  "balustrade_mid": {
+   "frame": [
+    18,
+    18
+   ],
+   "anchor": [
+    9,
+    16
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     138,
+     18,
+     18
+    ]
+   ]
+  },
+  "balustrade_left": {
+   "frame": [
+    18,
+    18
+   ],
+   "anchor": [
+    9,
+    16
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     156,
+     18,
+     18
+    ]
+   ]
+  },
+  "balustrade_right": {
+   "frame": [
+    18,
+    18
+   ],
+   "anchor": [
+    9,
+    16
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     174,
+     18,
+     18
+    ]
+   ]
+  },
+  "great_chandelier": {
+   "frame": [
+    58,
+    58
+   ],
+   "anchor": [
+    29,
+    45
+   ],
+   "frames": 6,
+   "ms": [
+    2800.0,
+    110.0,
+    110.0,
+    110.0,
+    110.0,
+    110.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     192,
+     58,
+     58
+    ],
+    [
+     58,
+     192,
+     58,
+     58
+    ],
+    [
+     116,
+     192,
+     58,
+     58
+    ],
+    [
+     174,
+     192,
+     58,
+     58
+    ],
+    [
+     232,
+     192,
+     58,
+     58
+    ],
+    [
+     290,
+     192,
+     58,
+     58
+    ]
+   ]
+  }
+ }
+}

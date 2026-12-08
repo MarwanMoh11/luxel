@@ -41,9 +41,15 @@ func parse(args: PackedStringArray = PackedStringArray()) -> void:
 			any_debug_flag = true
 		elif tok.begins_with("region="):
 			region = tok.get_slice("=", 1)
+			if region.contains(":"): # SHIP-12b: "1:manor_r1" = island 1, region manor_r1
+				island = maxi(0, int(region.get_slice(":", 0))); has_island = true
+				region = region.get_slice(":", 1)
 			any_debug_flag = true
 		elif tok.begins_with("room="):
 			room = tok.get_slice("=", 1)
+			if room.contains(":"): # SHIP-12b: "1:manor_r1" = island 1, region manor_r1
+				island = maxi(0, int(room.get_slice(":", 0))); has_island = true
+				room = room.get_slice(":", 1)
 			any_debug_flag = true
 		elif tok.begins_with("moves="):
 			moves_override = tok.get_slice("=", 1)

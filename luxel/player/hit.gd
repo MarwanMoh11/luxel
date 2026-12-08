@@ -27,6 +27,8 @@ var origin: Vector2 = Vector2.ZERO
 var attacker: Object = null
 var cracks_armour: bool = false
 var curve_angle_deg: float = 0.0
+## Set by LxWickWorld.apply_hit_to_entity: the target took far less than `damage` (thorns, a hot firedog...).
+var resisted: bool = false
 
 
 static func make(

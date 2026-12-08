@@ -13,6 +13,7 @@ const PAL: Dictionary = LxPalette.PAL
 const VIEW_W: float = 320.0
 const VIEW_H: float = 180.0
 const PANEL_RECT := Rect2(14.0, 10.0, 292.0, 160.0)
+const TOUCH_BACK_RECT := Rect2(252.0, 156.0, 44.0, 11.0) ## touch only: the footer's BACK pill
 const LIST_Y: float = 46.0
 const ROW_H: float = 18.0
 const MAX_ROWS_VISIBLE: int = 4
@@ -262,6 +263,7 @@ func _poll_navigation() -> void:
 
 
 func _input(ev: InputEvent) -> void:
+	ev = LxView.shift_event(ev, offset.x) # wide mode: the layer sits centred
 	if not _open:
 		return
 	if ev is InputEventKey and (ev as InputEventKey).pressed and not (ev as InputEventKey).echo:
@@ -283,7 +285,10 @@ func _input(ev: InputEvent) -> void:
 			close()
 			get_viewport().set_input_as_handled()
 			return
-		if mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.button_index == MOUSE_BUTTON_LEFT and LxTouchUi.on() and LxTouchUi.hits(TOUCH_BACK_RECT, mb.position):
+			close()
+			get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			_handle_click(mb.position)
 			get_viewport().set_input_as_handled()
 
@@ -408,7 +413,7 @@ func _draw_ledger() -> void:
 	var fred: bool = LxHudFx.flash_reduced()
 
 	# Scrim behind building ledger
-	c.draw_rect(Rect2(0.0, 0.0, VIEW_W, VIEW_H), Color(void_c, 0.84))
+	c.draw_rect(LxView.screen_rect(c), Color(void_c, 0.84))
 
 	# Outer brass-trimmed ledger frame
 	var r: Rect2 = PANEL_RECT
@@ -549,4 +554,6 @@ func _draw_ledger() -> void:
 	if show_fb:
 		LxPixelFont.draw_centered(c, _feedback_text, 160.0, by + 3.0, _feedback_col, 1, void_c)
 	else:
-		LxPixelFont.draw_centered(c, LxStrings.text("ISL8_MENU_CONTROLS"), 160.0, by + 3.0, stone, 1, void_c)
+		LxPixelFont.draw_centered(c, LxTouchUi.hint("ISL8_MENU_CONTROLS"), 160.0, by + 3.0, stone, 1, void_c)
+	if LxTouchUi.on():
+		LxTouchUi.draw_pill(c, TOUCH_BACK_RECT, LxStrings.text("OPT_BACK"))

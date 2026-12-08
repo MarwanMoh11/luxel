@@ -4,7 +4,8 @@ extends Node2D
 ## rendered at open exits across all 81 regions (z_index = -1, strictly 20 Last Light colours).
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 196.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 196.0 + LxView.pad()
 const HALF_H: float = 124.0
 
 static var active_instance: LxPortalFx = null
@@ -43,6 +44,11 @@ func configure(rules: LxBiomeRules, region_node: Node) -> void:
 				if not (raw is Dictionary):
 					continue
 				var ex: Dictionary = raw as Dictionary
+				var exit_id: String = str(ex.get("id", ""))
+				# Bell Isle's rope bridge and demo rubble already mark their own thresholds.
+				if _island_id == 1 and str(_region.get("current_region_id")) == "overworld":
+					if exit_id == "exit_to_manor_gardens" or (exit_id == "exit_to_belfry" and LxDemo.active()):
+						continue
 				var r: Rect2 = LxMapFormat.to_rect2(ex.get("rect", []))
 				if not r.has_area():
 					continue

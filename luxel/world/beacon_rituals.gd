@@ -87,15 +87,9 @@ static func on_beacon_ignited(beacon: LxBeacon) -> void:
 	var br: LxBiomeRules = LxBiomeRules.active_instance
 	var bm: LxBiomeMechanics = LxBiomeMechanics.active_instance
 	match isl:
-		1: # Bell Isle: warm bell-harmonic ripple auto-ignites nearby unlit road lamps (domino wave!)
-			if beacon.region != null and beacon.region.has_method("get_interactables"):
-				var items_v: Variant = beacon.region.call("get_interactables")
-				if items_v is Array:
-					for it: Variant in (items_v as Array):
-						if it is LxRoadLamp and is_instance_valid(it):
-							var rl: LxRoadLamp = it as LxRoadLamp
-							if rl.active and not rl.lit and rl.pos.distance_to(pos) <= 220.0:
-								rl.interact(null)
+		1: # Bell Isle: the road lamps near it catch one by one as its light runs out to them (D5: was all at once)
+			if beacon.get("_finale") == null: # the third beacon's lamps catch with the flood (LxBeaconFinale)
+				beacon.queue_front_lamps(220.0)
 		2: # Harbor Fog-Horn calms the coastal tide surge & washes ashore 2 bonus Drift-Shards!
 			if br != null and is_instance_valid(br):
 				br.tide_phase = 0.0
@@ -168,7 +162,8 @@ static func on_beacon_ignited(beacon: LxBeacon) -> void:
 								e8.flash_t = maxf(e8.flash_t, 0.35)
 			if Lx.audio != null:
 				Lx.audio.play_sfx("bell_toll", pos, false)
-	_check_all_beacons_awakened(beacon)
+	if isl != 1: # Bell Isle's third beacon plays LxBeaconFinale instead (beams, then the island flood)
+		_check_all_beacons_awakened(beacon)
 
 
 static func _check_all_beacons_awakened(beacon: LxBeacon) -> void:

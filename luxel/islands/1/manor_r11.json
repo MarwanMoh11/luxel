@@ -35,7 +35,7 @@
     {
       "id": "exit_r11_sw_cellar",
       "rect": [
-        112,
+        336,
         368,
         32,
         16
@@ -55,10 +55,10 @@
         16
       ],
       "to_island": 1,
-      "to_region": "manor_gardens",
+      "to_region": "belfry_forecourt",
       "to_spawn": [
-        384,
-        120
+        528,
+        252
       ],
       "one_way": true,
       "requires_flags": [
@@ -83,72 +83,91 @@
       "id": "bell_r11_war",
       "kind": "bell",
       "pos": [
-        64,
-        152
+        200,
+        72
       ],
       "props": {
         "tone": "war",
-        "wave_radius": 340
+        "wave_radius": 420,
+        "cooldown": 2.5
       }
     },
     {
       "id": "bell_r11_dawn",
       "kind": "bell",
       "pos": [
-        480,
-        216
+        344,
+        72
       ],
       "props": {
         "tone": "dawn",
-        "wave_radius": 340
+        "wave_radius": 420,
+        "cooldown": 2.5
       }
     },
     {
-      "id": "sconce_r11_nw",
-      "kind": "brazier",
+      "id": "bell_r11_dusk",
+      "kind": "bell",
       "pos": [
-        144,
+        32,
+        176
+      ],
+      "props": {
+        "tone": "dusk",
+        "wave_radius": 420,
+        "cooldown": 2.5
+      }
+    },
+    {
+      "id": "pillar_r11_ne",
+      "kind": "mb_pillar",
+      "pos": [
+        416,
         104
       ],
-      "props": {
-        "lit": true,
-        "dawn_relight": true
-      }
+      "props": {}
     },
     {
-      "id": "sconce_r11_ne",
-      "kind": "brazier",
+      "id": "pillar_r11_nw",
+      "kind": "mb_pillar",
       "pos": [
-        400,
+        128,
         104
       ],
+      "props": {}
+    },
+    {
+      "id": "pillar_r11_se",
+      "kind": "mb_pillar",
+      "pos": [
+        416,
+        256
+      ],
       "props": {
-        "lit": true,
-        "dawn_relight": true
+        "verdict_cut": true
       }
     },
     {
-      "id": "sconce_r11_sw",
-      "kind": "brazier",
+      "id": "pillar_r11_sw",
+      "kind": "mb_pillar",
       "pos": [
-        144,
-        280
+        128,
+        256
       ],
-      "props": {
-        "lit": true,
-        "dawn_relight": true
-      }
+      "props": {}
     },
     {
-      "id": "sconce_r11_se",
-      "kind": "brazier",
+      "id": "clapper_r11",
+      "kind": "mb_clapper",
       "pos": [
-        400,
-        280
+        272,
+        176
       ],
       "props": {
-        "lit": true,
-        "dawn_relight": true
+        "land": [
+          272,
+          222
+        ]
       }
     },
     {
@@ -156,7 +175,7 @@
       "kind": "door",
       "pos": [
         272,
-        24
+        8
       ],
       "props": {
         "door_kind": "ward_barrier",
@@ -173,7 +192,7 @@
       "id": "lamp_r11_sw",
       "kind": "road_lamp",
       "pos": [
-        192,
+        232,
         336
       ],
       "props": {
@@ -185,7 +204,7 @@
       "id": "lamp_r11_se",
       "kind": "road_lamp",
       "pos": [
-        352,
+        312,
         336
       ],
       "props": {
@@ -197,24 +216,35 @@
       "id": "lamp_r11_nw",
       "kind": "road_lamp",
       "pos": [
-        176,
-        64
+        232,
+        36
       ],
       "props": {
         "zone": "mn_ballroom",
-        "lit": true
+        "lit_flag": "manor_cleared"
       }
     },
     {
       "id": "lamp_r11_ne",
       "kind": "road_lamp",
       "pos": [
-        368,
-        64
+        312,
+        36
       ],
       "props": {
         "zone": "mn_ballroom",
-        "lit": true
+        "lit_flag": "manor_cleared"
+      }
+    },
+    {
+      "id": "relight_r11",
+      "kind": "mb_relight",
+      "pos": [
+        272,
+        180
+      ],
+      "props": {
+        "purpose": "her death: the ballroom relights in a wave from where she fell (D4J)"
       }
     }
   ],
@@ -224,165 +254,62 @@
       "kind": "chandelier",
       "pos": [
         272,
-        244
-      ],
-      "zone": "mn_ballroom"
-    }
-  ],
-  "decor": [
-    {
-      "kind": "rug",
-      "rect": [
-        232,
-        36,
-        80,
-        312
-      ],
-      "style": "ornate"
-    },
-    {
-      "kind": "circle",
-      "pos": [
-        272,
-        184
-      ],
-      "radius": 68,
-      "style": "ritual"
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        272,
         168
       ],
-      "size": [
-        64,
-        96
+      "zone": "mn_ballroom",
+      "arena": [
+        48,
+        48,
+        448,
+        256
       ],
-      "tint": "warm",
-      "shear": 0.2
+      "props": {
+        "rose": [
+          272,
+          168
+        ]
+      },
+      "purpose": "The demo's last boss hangs over the dance floor's centre (the ceiling rose), its guy chains to the four pillars. Her minions are not placed: each chain she tears shakes loose a wave of candle rings (1 / 2 / 3, luxel/bosses/chandelier/chandelier_brood.gd) that land as chandelets by the pillars, and from the galop on her un-doused wax pools rise as wax waltzers (luxel/enemies/wax_waltzer); at most 3 alive, one attack token for the whole room. War cracks them open, the Dawn song dazzles them, Dusk douses the pools before they rise."
     }
   ],
+  "decor": [],
   "scenery": [
     {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
+      "sheet": "manor_ballroom",
+      "prop": "tall_window",
       "pos": [
         152,
-        44
+        46
       ],
-      "layer": "sort",
+      "layer": "over",
       "flip_x": false,
-      "shadow": true,
+      "shadow": false,
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
+      "sheet": "manor_ballroom",
+      "prop": "tall_window",
       "pos": [
         392,
-        44
+        46
       ],
-      "layer": "sort",
+      "layer": "over",
       "flip_x": true,
-      "shadow": true,
-      "phase": 0.45
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        88,
-        128
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.1
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        456,
-        128
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.35
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        88,
-        256
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.25
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        456,
-        256
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.6
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "tall_grandfather_clock",
-      "pos": [
-        216,
-        44
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
+      "shadow": false,
       "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "tall_grandfather_clock",
-      "pos": [
-        328,
-        44
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.5
     },
     {
       "sheet": "theme_manor",
       "prop": "velvet_settee",
       "pos": [
         72,
-        296
+        348
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "velvet_settee",
-      "pos": [
-        352,
-        304
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true
     }
   ],
   "events": [
@@ -402,14 +329,14 @@
     }
   ],
   "design": {
-    "idea": "Boss The Chandelier swings overhead on 4 (or 3 with Right Verdict!) ceiling chains; vibrate chains brittle with the West War Bell, snap them to drop its molten wax heart, and relight P2 blackout sconces with the East Dawn Bell.",
+    "idea": "D4J (docs/fullgame/compete/work/D4J_CHANDELIER.md): the Chandelier, the Last Dancer, hangs from the ceiling rose by its king chain, steadied by guy chains (4, or 3 after the right verdict) to the four pillars. Three bells in a triangle run the fight: War makes the chains brittle so bolts crack their three shackle links (she re-forges them with beads of wax); a chain cracked through goes slack; Dusk brakes the pillar pulleys and brings the night, and her next big move tears the braked chain herself; Dawn brings the light back. Each lost chain frees her into a wilder dance (waltz, galop with the floor leaning, pirouette); her brood comes in waves (chandelets) and her un-doused wax rises as wax waltzers. On the king chain alone, War, Dawn and Dusk together shatter it.",
     "kind": "boss",
     "beat": "ketsu",
-    "teaches": "Mastery of Bell Isle's War and Dawn tones in a three-phase ballroom duel rewarding Half-Lantern #2 and the Stolen Clapper.",
+    "teaches": "Mastery: the three bells conducted. Ki War cracks (links), Sho Dusk brakes (she tears her own chain), Ten the dark she makes you choose (Dawn to see), Ketsu the three-bell chord.",
     "decisions": 8,
     "expert_s": 130,
-    "reward": "manor_cleared+half_lantern_2",
-    "why": "Grand ballroom climax of The Bellmaker's Manor completing the Twin-Clapper Seal requirement.",
+    "reward": "manor_cleared+half_lantern_2+stolen_clapper",
+    "why": "The Manor's and the demo's climax: the stolen bell-magic hung as a chandelier; the vault's chain cut hangs broken from the SE pillar.",
     "exit": "exit_r11_terrace",
     "start": {
       "flags": [
@@ -419,21 +346,28 @@
     },
     "solution": [
       {
-        "op": "shoot",
-        "from": [
-          136,
-          152
-        ],
-        "target": "bell_r11_war"
-      },
-      {
         "op": "clear",
-        "timeout": 140.0
+        "timeout": 260.0
       },
       {
         "op": "wait_until",
         "flag": "manor_cleared",
         "timeout": 5.0
+      },
+      {
+        "op": "wait",
+        "secs": 2.6
+      },
+      {
+        "op": "goto",
+        "to": "clapper_r11",
+        "tol": 4.0,
+        "timeout": 8.0
+      },
+      {
+        "op": "wait_until",
+        "flag": "manor_clapper",
+        "timeout": 4.0
       },
       {
         "op": "expect_exit",
@@ -445,12 +379,13 @@
   "island_id": 1,
   "tile_size": 16,
   "is_dungeon": true,
-  "theme": "manor",
+  "theme": "manor_ballroom",
   "music": "isl1_manor",
   "ambience": [
     "night_breeze",
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [],
+  "is_2x2_room": true
 }

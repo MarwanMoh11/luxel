@@ -108,6 +108,7 @@ static func get_puzzle_sheet() -> LxSpriteSheet:
 
 
 func _draw_ground_shadow(rx: float, ry: float, offset: Vector2 = Vector2(2.0, 1.0)) -> void:
+	if LxGrounding.is_grounded(self): return # the painted footing is its contact shadow (D5_GROUNDED)
 	var pts := PackedVector2Array()
 	pts.resize(12)
 	for i: int in range(12):
@@ -166,6 +167,8 @@ func _draw_puzzle_tiled(
 	var h: float = roundf(rect_size.y)
 	var x0: float = floorf(-w * 0.5) + roundf(offset.x)
 	var y0: float = floorf(-h * 0.5) + roundf(offset.y)
+	if LxSpriteSheet.record_draws:
+		LxSpriteSheet.note_drawn(self, Rect2(x0, y0, w, h))
 	var ty: float = y0
 	while ty < y0 + h - 0.01:
 		var th: float = minf(src.size.y, y0 + h - ty)
@@ -202,6 +205,12 @@ func _draw_prop_sprite(
 
 func is_solid() -> bool:
 	return false
+
+
+## Where this object's art lands, in local coords, for kinds drawn with primitives (no sprite sheet);
+## tests/luxel/demo_overlap_check uses it when no sheet draw was recorded. Rect2() = draws nothing solid.
+func get_draw_rect() -> Rect2:
+	return Rect2()
 
 
 func blocks_sight() -> bool:
@@ -293,7 +302,9 @@ func _draw_signal_pulses() -> void:
 
 func _emit_sfx(sfx_id: String) -> void:
 	if Lx.events != null:
+		LxWorldJuice.from_world = true   # D4B E4: the world juice layer knows this came from a toy, not a foe
 		Lx.events.sfx_requested.emit(sfx_id, pos, true)
+		LxWorldJuice.from_world = false
 
 
 func _emit_save(reason: String) -> void:

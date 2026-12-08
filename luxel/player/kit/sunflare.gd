@@ -79,7 +79,7 @@ func trigger_sunflare(world_ctx: Node = null) -> bool:
 			continue
 		var epos: Vector2 = wick.get_entity_pos(enemy)
 		var erad: float = wick.get_entity_radius(enemy, 8.0)
-		if epos.distance_to(origin) <= rad + erad and wick.world_has_clear_view(ctx, origin, epos, erad + 2.0):
+		if LxHurtShape.dist(enemy, epos, erad, origin) <= rad and wick.world_has_clear_view(ctx, origin, epos, erad + 2.0): # reaches the drawn body
 			var dir: Vector2 = (epos - origin).normalized() if epos.distance_to(origin) > 0.1 else wick.facing
 			var hit: LxHit = LxHit.make(
 				LxHit.SOURCE_SUNFLARE, dmg, dir, origin,

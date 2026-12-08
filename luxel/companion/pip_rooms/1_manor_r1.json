@@ -1,0 +1,101 @@
+{
+  "pace": 1.5,
+  "steps": [
+    {
+      "id": "eagle",
+      "when": "foe:eagle_r1_register && lantern && wx>64 && wx<352 && wy>84 && wy<228",
+      "act": "throw",
+      "target": [
+        212,
+        128
+      ],
+      "pace": 0.5
+    },
+    {
+      "id": "west",
+      "when": "!flag:manor_key_1",
+      "act": "go",
+      "target": "exit:exit_r1_west",
+      "intro": true,
+      "lead": true
+    },
+    {
+      "id": "east",
+      "when": "!flag:manor_parlor_key && !flag:item_shutter_hood",
+      "act": "go",
+      "target": "exit:exit_r1_east",
+      "intro": true,
+      "lead": true
+    },
+    {
+      "id": "gallery",
+      "when": "flag:manor_gallery_stair && !flag:manor_balcony_key",
+      "act": "go",
+      "target": "exit:exit_r1_nw_gallery",
+      "intro": true,
+      "lead": true
+    },
+    {
+      "id": "choir",
+      "when": "!flag:manor_balcony_key",
+      "act": "go",
+      "target": "exit:exit_r1_north_choir",
+      "intro": true,
+      "lead": true
+    },
+    {
+      "id": "balcony",
+      "when": "flag:manor_parlor_key && flag:manor_balcony_key && !flag:manor_cleared",
+      "act": "go",
+      "target": "exit:exit_r1_balcony",
+      "intro": true,
+      "lead": true
+    },
+    {
+      "id": "home",
+      "when": "flag:manor_cleared",
+      "act": "go",
+      "target": "exit:exit_r1_return_ow",
+      "lead": true
+    }
+  ],
+  "moments": [
+    {
+      "id": "plaque_butler",
+      "do": "notice",
+      "when": "flag:clue_butler",
+      "target": "portrait_r1_butler",
+      "near": 260
+    },
+    {
+      "id": "plaque_choir",
+      "do": "notice",
+      "when": "flag:clue_choir",
+      "target": "portrait_r1_choir",
+      "near": 260
+    },
+    {
+      "id": "candle_choir",
+      "do": "perch",
+      "when": "it:cand_r1_choir.lit",
+      "target": "cand_r1_choir",
+      "near": 140,
+      "hold": 3.0
+    },
+    {
+      "id": "candle_gallery",
+      "do": "dance",
+      "when": "it:cand_r1_gallery.lit",
+      "target": "cand_r1_gallery",
+      "near": 140,
+      "col": "gold"
+    },
+    {
+      "id": "balcony_open",
+      "do": "cheer",
+      "when": "it:cand_r1_balcony.lit",
+      "target": "door_r1_balcony",
+      "near": 120
+    }
+  ]
+}

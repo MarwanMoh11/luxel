@@ -1,7 +1,8 @@
 class_name LxPressurePlate
 extends LxToy
 ## Floor pressure plate depressed by Wick, lantern, blocks/mirrors/mimics, echoes, or enemies.
-## Props: by (Array of "wick"|"lantern"|"block"|"enemy"), hold (bool), latch (bool), size [w,h], persist.
+## Props: by (Array of "wick"|"lantern"|"block"|"enemy"), hold (bool), latch (bool), size [w,h], persist,
+## skin "hidden" (draws nothing).
 
 var allowed_by: PackedStringArray = PackedStringArray(["wick", "lantern", "block", "enemy"])
 var hold_mode: bool = true
@@ -165,6 +166,8 @@ func load_state(d: Dictionary) -> void:
 
 
 func _draw() -> void:
+	if skin == "hidden":
+		return   # a step-trigger whose effect is drawn by what it drives (manor_r7: the exit shelf's wedge)
 	var w: float = roundf(size.x)
 	var h: float = roundf(size.y)
 	var x0: float = floorf(-w * 0.5)

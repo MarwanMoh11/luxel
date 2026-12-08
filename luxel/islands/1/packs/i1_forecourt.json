@@ -1,0 +1,12 @@
+{
+  "pack_id": "i1_forecourt",
+  "owner": "belfry_forecourt rebuild",
+  "comment": "Room-owned toys of the Belfry Forecourt (1:belfry_forecourt): the Grand Belfry's great door drawn over the Twin Clapper Seal (two niches: the Undercroft's Spade, the Manor's Clapper) and its four vow lamps, lit per cleared dungeon. Review: docs/fullgame/level_qa/belfry_forecourt_review.md.",
+  "interactables": {
+    "bf_belfry_door": "res://luxel/islands/1/forecourt/bf_belfry_door.gd",
+    "bf_vow_lamp": "res://luxel/islands/1/forecourt/bf_vow_lamp.gd"
+  },
+  "strings": {
+    "ISL1_BF_LORE_MN": "SOUTH THROUGH THE GARDENS LIES THE MANOR."
+  }
+}

@@ -43,10 +43,10 @@
     {
       "id": "exit_r4_nw",
       "rect": [
-        48,
         0,
         32,
-        16
+        16,
+        32
       ],
       "to_region": "belfry_r9",
       "to_spawn": [

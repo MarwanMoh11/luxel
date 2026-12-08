@@ -1,0 +1,11 @@
+{
+  "pack_id": "i1_gardens",
+  "owner": "manor_gardens rebuild",
+  "comment": "Room-owned toys of the Manor gardens (1:manor_gardens): the garden service bells, the night butlers who answer them, and the clean relay that opens the Manor. Review: docs/fullgame/level_qa/manor_gardens_review.md.",
+  "interactables": {
+    "mg_bell": "res://luxel/islands/1/gardens/mg_bell.gd",
+    "mg_butler": "res://luxel/islands/1/gardens/mg_butler.gd",
+    "mg_relay": "res://luxel/islands/1/gardens/mg_relay.gd",
+    "mg_area_door": "res://luxel/islands/1/gardens/mg_area_door.gd"
+  }
+}

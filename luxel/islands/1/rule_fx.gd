@@ -2,7 +2,7 @@ class_name LxIsland1RuleFx
 extends Node2D
 ## World-space diegetic FX overlay + compact HUD indicator for Island 1 (Bell Isle).
 ## Renders Midnight indigo atmosphere & ghost-stone bridge shimmer, 1.2 s Town Bell shift ring,
-## Dusk-frozen ice rims & countdown bars, Shutter Hood cloak ring, and top-left EVE/MID badge.
+## Dusk-frozen toy frost glints & countdown bars (foes: LxDuskStun), Shutter Hood cloak ring, and top-left EVE/MID badge.
 
 var rule: LxIsland1Rule = null
 var _clock: float = 0.0
@@ -45,7 +45,7 @@ func sync_hud_visible() -> void:
 	if _hud_layer == null or not is_instance_valid(_hud_layer):
 		return
 	var modal_open: bool = Lx.ui != null and Lx.ui.has_method("is_modal_open") and bool(Lx.ui.call("is_modal_open"))
-	var vis: bool = (not modal_open) and rule != null and rule.should_show_hud_badge()
+	var vis: bool = (not modal_open) and rule != null and rule.should_show_hud_badge() and not LxDemoHunt.scene_playing() and not LxCinematic.on()
 	var vis_changed: bool = _hud_layer.visible != vis
 	_hud_layer.visible = vis
 	if vis and _hud_draw != null and is_instance_valid(_hud_draw):
@@ -120,11 +120,14 @@ func _draw() -> void:
 		var col_w: Color = LxPalette.PAL["sky"] as Color if rule.transition_to_midnight else LxPalette.PAL["gold"] as Color
 		draw_arc(org.round(), roundf(r_px), 0.0, TAU, 36, Color(col_w, (1.0 - u) * (0.45 if red else 0.85)), 2.0)
 
-	# 3. Crisp ice-crystal frost rims on Dusk-frozen toys & enemies
+	# 3. Dusk-frozen toys: frost glints at the corners and the thaw countdown (frozen foes wear the night stun look
+	#    on their own silhouette instead: LxDuskStun, set by freeze_motion_toy)
 	for ent_v: Variant in rule._frozen.values():
 		if not (ent_v is Dictionary):
 			continue
 		var ent: Dictionary = ent_v as Dictionary
+		if str(ent.get("kind", "")) == "enemy":
+			continue
 		var obj: Object = ent.get("obj", null) as Object
 		if obj == null or not is_instance_valid(obj):
 			continue
@@ -134,17 +137,19 @@ func _draw() -> void:
 		if not op.is_finite():
 			continue
 		var rv: Variant = obj.get("radius")
-		var r_fr: float = float(rv) if (rv is float or rv is int) else 10.0
-		r_fr = clampf(r_fr, 8.0, 32.0)
-		var fr_rect := Rect2((op - Vector2(r_fr, r_fr)).round(), Vector2(r_fr * 2.0, r_fr * 2.0).round())
-		draw_rect(fr_rect, Color(LxPalette.PAL["ice"] as Color, 0.14 if red else 0.22))
-		draw_rect(fr_rect, LxPalette.PAL["ice"] as Color, false, 1.0)
-		draw_rect(Rect2(fr_rect.position - Vector2.ONE, Vector2(3.0, 3.0)), LxPalette.PAL["void"] as Color)
-		draw_rect(Rect2(fr_rect.position, Vector2(2.0, 2.0)), LxPalette.PAL["cream"] as Color)
-		draw_rect(Rect2(fr_rect.end - Vector2(2.0, 2.0), Vector2(3.0, 3.0)), LxPalette.PAL["void"] as Color)
-		draw_rect(Rect2(fr_rect.end - Vector2(2.0, 2.0), Vector2(2.0, 2.0)), LxPalette.PAL["cream"] as Color)
+		var r_fr: float = clampf(float(rv) if (rv is float or rv is int) else 10.0, 8.0, 32.0)
+		var c_ice: Color = LxPalette.PAL["ice"] as Color
+		var c_void: Color = LxPalette.PAL["void"] as Color
+		var tw: bool = (not red) and fmod(_clock * 2.0, 1.0) < 0.2
+		for cnr: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2(1.0, 1.0)]:
+			var g: Vector2 = (op + cnr * (r_fr - 2.0)).round()
+			draw_rect(Rect2(g + Vector2(-2.0, -1.0), Vector2(5.0, 3.0)), c_void)
+			draw_rect(Rect2(g + Vector2(-1.0, -2.0), Vector2(3.0, 5.0)), c_void)
+			draw_rect(Rect2(g + Vector2(-1.0, 0.0), Vector2(3.0, 1.0)), c_ice)
+			draw_rect(Rect2(g + Vector2(0.0, -1.0), Vector2(1.0, 3.0)), c_ice)
+			draw_rect(Rect2(g, Vector2(1.0, 1.0)), LxPalette.PAL["cream"] as Color if tw else c_ice)
 		var frac: float = clampf(float(ent["left"]) / maxf(0.1, float(ent["max_t"])), 0.0, 1.0)
-		LxToyDraw.draw_bar(self, Vector2(op.x - 7.0, op.y - r_fr - 5.0).round(), 14.0, frac, LxPalette.PAL["ice"] as Color)
+		LxToyDraw.draw_bar(self, Vector2(op.x - 7.0, op.y - r_fr - 5.0).round(), 14.0, frac, c_ice)
 
 	# 4. Subtle Shutter Hood shadow-cloak ring around cloaked Wick
 	if rule.is_wick_cloaked() and Lx.player is LxWick and is_instance_valid(Lx.player):
@@ -156,6 +161,13 @@ func _draw() -> void:
 
 func _draw_hud_badge() -> void:
 	if rule == null or _hud_draw == null or _hud_layer == null or not _hud_layer.visible:
+		return
+	# Cutscenes (letterbox) hide the HUD; the hour badge goes with it.
+	var hud: Variant = Lx.ui.get("hud") if Lx.ui != null else null
+	if hud is CanvasItem and is_instance_valid(hud) and not (hud as CanvasItem).visible:
+		return
+	var nar: Variant = Lx.ui.get("narration") if Lx.ui != null else null
+	if nar is Object and is_instance_valid(nar) and (nar as Object).has_method("is_letterbox_on") and bool((nar as Object).call("is_letterbox_on")):
 		return
 	var st: LxGameState = rule._get_state()
 	var y0: float = 22.0 if (st != null and st.max_hearts > 6) else 15.0

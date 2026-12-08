@@ -3,6 +3,13 @@ extends LxToy
 ## Heavy brass pull-ring mounted on a socket track.
 ## Lantern throw + recall OR zip pulls the ring along `axis` up to `dist`,
 ## emitting power to `target` / `target_id` / `target_ids`.
+## hold_secs (unlatched rings only, default 0): a full pull stays taut this long before the ring starts to retract
+## (manor_r6: the counterweight cord that swaps the two choir drapes for a few seconds).
+## grab_r (opt-in, default 0 = off): the lantern must catch the ring before it can pull it. A throw whose straight
+## flight passes within grab_r px of the ring's centre hooks it; until that lantern is back in Wick's hand, a recall
+## or zip tug pulls the ring. A fly-by further out (still inside the sweep's 14 px reach) only brushes it, and a recall
+## or zip with no hook does nothing (manor_r6: the lantern's automatic return across the stage passes 12 px from the
+## cord and must not pull it). The recall that starts beside the ring (lantern.start_recall) is unchanged.
 
 var axis: Vector2 = Vector2.RIGHT
 var dist: float = 24.0
@@ -12,11 +19,17 @@ var pull_dist: float = 0.0
 var origin_pos: Vector2 = Vector2.ZERO
 var _was_triggered: bool = false
 var _tug_fx_t: float = 0.0
+var _hold_left: float = 0.0
+var _hooked: bool = false
+var _hook_lantern: Object = null
+var _hook_t: float = 0.0
+var prompt_id: String = "PROMPT_PULL_RING" # opt-in `prompt` prop (manor_r6: "" while its room toy draws the real input)
 
 
 func _toy_setup() -> void:
 	kind = "pull_ring"
 	radius = 11.0
+	prompt_id = str(props.get("prompt", "PROMPT_PULL_RING"))
 	origin_pos = pos
 	var raw_axis: Variant = props.get("axis", "e")
 	if raw_axis is String:
@@ -46,9 +59,41 @@ func on_hit(hit: LxHit) -> bool:
 	if hit == null or not active:
 		return false
 	if hit.source in [LxHit.SOURCE_THROW, LxHit.SOURCE_RECALL, LxHit.SOURCE_ZIP]:
+		if not _within_grab(hit):
+			return false
 		on_lantern_pull(hit.dir, hit.source)
 		return true
 	return false
+
+
+## grab_r: a throw within grab_r hooks the ring (and pulls as before); recall / zip tugs need the hook.
+## Without grab_r every lantern hit passes, as before.
+func _within_grab(hit: LxHit) -> bool:
+	var grab_r: float = float(props.get("grab_r", 0.0))
+	if grab_r <= 0.0:
+		return true
+	if hit.source == LxHit.SOURCE_THROW:
+		var d: Vector2 = hit.dir.normalized() if hit.dir.length_squared() > 0.0001 else Vector2.RIGHT
+		if absf((pos - hit.origin).cross(d)) > grab_r:
+			return false
+		_hooked = true
+		_hook_t = HOOK_SECS
+		_hook_lantern = hit.attacker.get("lantern") as Object if hit.attacker != null else null
+		return true
+	return _hooked
+
+
+const HOOK_SECS: float = 8.0 # backstop when the hit names no lantern
+
+
+func _tick_hook(dt: float) -> void:
+	if not _hooked:
+		return
+	_hook_t -= dt
+	var back: bool = _hook_lantern != null and (not is_instance_valid(_hook_lantern) or bool(_hook_lantern.call("is_in_hand")))
+	if back or _hook_t <= 0.0:
+		_hooked = false
+		_hook_lantern = null
 
 
 func on_lantern_pull(pull_dir: Vector2, _source: String = "recall") -> void:
@@ -60,6 +105,8 @@ func on_lantern_pull(pull_dir: Vector2, _source: String = "recall") -> void:
 		return
 	var gain: float = dist * (0.65 if _source == "throw" else 1.0)
 	pull_dist = clampf(pull_dist + gain, 0.0, dist)
+	if pull_dist >= dist * 0.85:
+		_hold_left = maxf(0.0, float(props.get("hold_secs", 0.0)))
 	pos = origin_pos + axis * pull_dist
 	position = pos.round()
 	_tug_fx_t = 0.25
@@ -80,11 +127,14 @@ func _sync_trigger_state() -> void:
 
 func tick(dt: float) -> void:
 	super.tick(dt)
+	_tick_hook(dt)
 	var dirty: bool = false
 	if _tug_fx_t > 0.0:
 		_tug_fx_t = maxf(0.0, _tug_fx_t - dt)
 		dirty = true
-	if not latch and pull_dist > 0.0 and _tug_fx_t <= 0.0:
+	if _hold_left > 0.0:
+		_hold_left = maxf(0.0, _hold_left - dt)
+	elif not latch and pull_dist > 0.0 and _tug_fx_t <= 0.0:
 		pull_dist = maxf(0.0, pull_dist - retract_speed * dt)
 		pos = origin_pos + axis * pull_dist
 		position = pos.round()
@@ -95,7 +145,7 @@ func tick(dt: float) -> void:
 
 
 func get_interact_prompt() -> String:
-	return "PROMPT_PULL_RING" if active and not _was_triggered else ""
+	return prompt_id if active and not _was_triggered else ""
 
 
 func save_state() -> Dictionary:
@@ -115,6 +165,12 @@ func load_state(d: Dictionary) -> void:
 		_was_triggered = bool(d.get("triggered", pull_dist >= dist * 0.85))
 		powered = _was_triggered
 	queue_redraw()
+
+
+## Art box for tests/luxel/demo_overlap_check (the mounting plate and the ring where it hangs now).
+func get_draw_rect() -> Rect2:
+	var anchor_rel: Vector2 = (origin_pos - pos).round()
+	return Rect2(anchor_rel - Vector2(8.0, 8.0), Vector2(16.0, 16.0)).merge(Rect2(-4.0, -4.0, 8.0, 8.0))
 
 
 func _draw() -> void:

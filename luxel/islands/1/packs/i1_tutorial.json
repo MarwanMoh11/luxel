@@ -1,0 +1,11 @@
+{
+  "pack_id": "i1_tutorial",
+  "owner": "D7 ONBOARD3 (docs/fullgame/compete/work/D7_ONBOARD3.md)",
+  "comment": "Bell Isle opening: the plaza's dark lamp, a safe first target that only a shot lights; the plaza frog waits until it is lit (LxIsland1TutorialFlow).",
+  "interactables": {
+    "ow_first_lamp": "res://luxel/islands/1/overworld/ow_first_lamp.gd"
+  },
+  "strings": {
+    "ISL1_OBJ_FIRST_LAMP": "SHOOT THE LAMP"
+  }
+}

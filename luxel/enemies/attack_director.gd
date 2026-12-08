@@ -41,6 +41,7 @@ func unregister(e: LxEnemyBrain) -> void:
 
 
 func clear() -> void:
+	LxFairness.on_arrival() # a room load: its foes start with the arrival grace
 	enemies.clear()
 	token_holder = null
 	light_claimer = null
@@ -56,6 +57,8 @@ func reset_stats() -> void:
 
 func can_claim_token(e: LxEnemyBrain, ignore_gap: bool = false) -> bool:
 	if e == null or not is_instance_valid(e) or not e.is_alive():
+		return false
+	if LxFairness.holds_attack(e): # arrival grace, a card up, or Wick on a rest shrine
 		return false
 	_sanitize_holders()
 	if token_holder == e:
@@ -129,6 +132,7 @@ func active_claims() -> int:
 
 
 func tick(dt: float) -> void:
+	LxFairness.step(dt)
 	attack_gap = maxf(0.0, attack_gap - dt)
 	var expired_ids: Array[int] = []
 	for key_v: Variant in _recent_attackers.keys():

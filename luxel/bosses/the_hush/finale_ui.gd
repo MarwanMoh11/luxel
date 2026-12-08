@@ -124,6 +124,7 @@ func _poll_choice_input() -> void:
 
 
 func _input(ev: InputEvent) -> void:
+	ev = LxView.shift_event(ev, offset.x) # wide mode: the layer sits centred
 	if stage != Stage.CHOICE or _stage_t < 0.16:
 		return
 	if ev is InputEventKey and (ev as InputEventKey).pressed and not (ev as InputEventKey).echo:
@@ -233,7 +234,7 @@ func _draw_overlay() -> void:
 
 	if stage == Stage.BIG_BLAST:
 		var u: float = clampf(_stage_t / BIG_BLAST_DUR, 0.0, 1.0)
-		c.draw_rect(Rect2(0.0, 0.0, VIEW_W, VIEW_H), void_c)
+		c.draw_rect(LxView.screen_rect(c), void_c)
 		var r: float = roundf(lerpf(4.0, 210.0, 1.0 - pow(1.0 - u, 2.0)))
 		var alpha_s: float = (0.55 * (1.0 - u * 0.45)) if fred else 1.0
 		c.draw_arc(Vector2(160.0, 90.0), r, 0.0, TAU, 36, Color(cream, alpha_s), 1.0 if fred else 2.0)

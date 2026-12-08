@@ -50,7 +50,9 @@ func _ready() -> void:
 
 func _build_children() -> void:
 	hud = LxHud.new(); hud.name = "Hud"; add_child(hud)
+	if LxDemo.active(): add_child(LxDemo.new())
 	narration = LxNarration.new(); narration.name = "Narration"; add_child(narration)
+	var touch: LxTouchControls = LxTouchControls.new(); touch.name = "TouchControls"; add_child(touch)
 	_scrim_node = Node2D.new(); _scrim_node.name = "ModalScrim"
 	_scrim_node.process_mode = Node.PROCESS_MODE_ALWAYS; _scrim_node.visible = false
 	_scrim_node.draw.connect(_draw_modal_scrim); add_child(_scrim_node)
@@ -66,6 +68,7 @@ func _build_children() -> void:
 	_cursor_node = Node2D.new(); _cursor_node.name = "Reticle"
 	_cursor_node.process_mode = Node.PROCESS_MODE_ALWAYS
 	_cursor_node.draw.connect(_draw_reticle); add_child(_cursor_node)
+	var tg := LxTouchUi.TapGuard.new(); tg.name = "TapGuard"; tg.overlay = touch; add_child(tg) # last: its _input runs first
 
 
 func _connect_signals() -> void:
@@ -200,6 +203,23 @@ func setup(main_node: Node) -> void:
 	bind_events()
 	if Lx.save != null:
 		apply_display_settings(Lx.save.settings)
+	if harness_window() and ResourceLoader.exists(CAPTURE_GUARD): # keeps a capture's window drawing (D4I_HANG.md)
+		add_child((load(CAPTURE_GUARD) as GDScript).new() as Node)
+
+
+const CAPTURE_GUARD: String = "res://tests/luxel/capture_guard.gd"
+
+
+## A windowed test or capture run (its scene is under res://tests/, or it writes a movie). Such a window never goes
+## fullscreen: it took the player's fullscreen setting and opened in its own macOS Space, where it stops drawing
+## whenever that Space is off screen (Movie Maker then repeats frames: D4I_HANG.md).
+static func harness_window() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	if OS.has_feature("movie"):
+		return true
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	return tree != null and tree.current_scene != null and tree.current_scene.scene_file_path.begins_with("res://tests/")
 
 
 func _notify_main_resume() -> void:
@@ -269,7 +289,7 @@ func _any_overlay_visible() -> bool:
 func _should_show_scrim() -> bool:
 	return (pause != null and pause.visible) or (map_screen != null and map_screen.visible) or (rest_shop != null and rest_shop.visible) \
 		or (journal != null and journal.visible) or (panes_menu != null and panes_menu.visible) or (options != null and options.visible) \
-		or (rebind != null and rebind.visible) or (cards != null and cards.visible and cards.mode == LxCards.Mode.DEATH)
+		or (rebind != null and rebind.visible) or (cards != null and cards.visible and cards.mode == LxCards.Mode.DEATH and not cards.death_holding()) # D11 HITLAND: not over his death beat
 
 func _sync_overlay_state() -> void:
 	var any_ov: bool = _any_overlay_visible()
@@ -283,7 +303,7 @@ func _sync_overlay_state() -> void:
 
 func _draw_modal_scrim() -> void:
 	if _scrim_node != null and _should_show_scrim():
-		_scrim_node.draw_rect(Rect2(0.0, 0.0, 320.0, 180.0), Color(LxPalette.PAL["void"] as Color, 0.65))
+		_scrim_node.draw_rect(LxView.screen_rect(_scrim_node), Color(LxPalette.PAL["void"] as Color, 0.65))
 
 func _hide_all_modals() -> void:
 	title.close(); pause.close(); map_screen.close(); options.close(); rebind.close()
@@ -432,13 +452,17 @@ func show_notice(string_id: String, duration: float = 3.5) -> void:
 
 
 func apply_display_settings(cfg: Dictionary) -> void:
-	if DisplayServer.get_name() == "headless" or OS.has_feature("web"):
+	if DisplayServer.get_name() == "headless" or OS.has_feature("web") or OS.has_feature("mobile"):
+		return
+	if harness_window(): # a capture keeps the window its command line asked for, never fullscreen (setup())
+		if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		return
 	var full: bool = bool(cfg.get("fullscreen", false))
 	var target_mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != target_mode:
 		DisplayServer.window_set_mode(target_mode)
-	if not full:
+	if not full and not LxView.wide:
 		var sc: int = clampi(int(cfg.get("window_scale", 3)), 1, 5)
 		var usable: Rect2i = DisplayServer.screen_get_usable_rect()
 		var target_sz := Vector2i(320 * sc, 180 * sc)
@@ -458,6 +482,7 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
+	if LxView.wide: LxView.refresh(get_window()) # wide mode: LxView centres this layer (offset.x = pad)
 	_sync_overlay_state()
 	if _cursor_node != null:
 		var in_hud: bool = _cursor_node.visible
@@ -470,7 +495,8 @@ func _process(_delta: float) -> void:
 
 
 func _draw_reticle() -> void:
-	var in_hud: bool = (current_screen == Screen.HUD) and not _any_overlay_visible()
+	var in_hud: bool = (current_screen == Screen.HUD) and not _any_overlay_visible() and not (Lx.input != null and Lx.input.is_touch()) \
+		and not LxDemoHunt.scene_playing() # the demo's last scene: no cursor over the dark
 	if _cursor_node == null or not in_hud:
 		if _cursor_node != null:
 			_cursor_node.visible = false
@@ -479,13 +505,13 @@ func _draw_reticle() -> void:
 	var sz: int = clampi(int(cfg.get("cursor_size", 1)), 1, 3)
 	var cname: String = str(cfg.get("cursor_color", "gold"))
 	var col: Color = LxPalette.color(cname, "gold")
-	var pos: Vector2 = get_viewport().get_mouse_position().round()
+	var pos: Vector2 = (get_viewport().get_mouse_position() - offset).round()
 	if Lx.input != null and Lx.input.last_device == "gamepad":
-		var center: Vector2 = Vector2(160.0, 90.0)
+		var center: Vector2 = Vector2(160.0, 90.0) # the layer is centred, so 160 is the screen centre
 		if is_instance_valid(Lx.player) and Lx.player is Node2D and is_instance_valid(Lx.camera):
 			center = (Lx.player as Node2D).global_position - Lx.camera.global_position + Vector2(160.0, 90.0)
 		pos = (center + Lx.input.last_aim_dir.normalized() * 42.0).round()
-		pos = Vector2(clampf(pos.x, 8.0, 312.0), clampf(pos.y, 8.0, 172.0))
+		pos = Vector2(clampf(pos.x, 8.0 - offset.x, LxView.width() - 8.0 - offset.x), clampf(pos.y, 8.0, 172.0))
 	if Lx.state != null and not Lx.state.has_lantern():
 		_cursor_node.draw_rect(Rect2(pos.x - 1.0, pos.y - 1.0, 3.0, 3.0), LxPalette.PAL["mauve"] as Color)
 		_cursor_node.draw_rect(Rect2(pos.x, pos.y, 1.0, 1.0), LxPalette.PAL["stone"] as Color)
@@ -494,6 +520,7 @@ func _draw_reticle() -> void:
 		_cursor_node.draw_rect(Rect2(pos.x - 1.0, pos.y - 1.0, 3.0, 3.0), LxPalette.PAL["night"] as Color)
 		_cursor_node.draw_rect(Rect2(pos.x, pos.y, 1.0, 1.0), LxPalette.PAL["cream"] as Color)
 		return
+	LxReticleRange.draw(_cursor_node, pos, Lx.input != null and Lx.input.last_device == "gamepad")
 	var arm: float = float(sz + 2)
 	var gap: float = float(sz + 1)
 	var zip_ready: bool = false
@@ -563,7 +590,7 @@ func _draw_reticle() -> void:
 			_cursor_node.draw_rect(Rect2(pos + cp, Vector2(1.0, 1.0)), LxPalette.PAL["ice"])
 	if sunflare_ready and not lan_stolen:
 		var no_flash: bool = bool(cfg.get("flash_reduction", false))
-		var sf_col: Color = LxPalette.PAL["gold"] if (no_flash or int(Time.get_ticks_msec() / 320) % 2 == 0) else cream
+		var sf_col: Color = LxPalette.PAL["gold"] if (no_flash or true) else cream # steady (D3_UI.md)
 		var sd: float = gap + arm + 2.0
 		for sp: Vector2 in [Vector2(-sd, 0.0), Vector2(sd, 0.0), Vector2(0.0, -sd), Vector2(0.0, sd)]:
 			_cursor_node.draw_rect(Rect2(pos + sp - Vector2.ONE, Vector2(3.0, 3.0)), outline)
@@ -571,7 +598,7 @@ func _draw_reticle() -> void:
 	var biome_col: Color = _active_biome_reticle_color()
 	if biome_col.a > 0.5 and not lan_stolen:
 		var no_flash_b: bool = bool(cfg.get("flash_reduction", false))
-		var tick_b: int = 0 if no_flash_b else (int(Time.get_ticks_msec() / 420) % 2)
+		var tick_b: int = 0 if no_flash_b else 0 # steady pips (was a 1.2 Hz swap)
 		var bd: float = gap + 4.0
 		var b_pts: Array[Vector2] = [Vector2(-bd, -bd), Vector2(bd, -bd), Vector2(-bd, bd), Vector2(bd, bd)]
 		for bi: int in range(b_pts.size()):

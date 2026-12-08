@@ -23,6 +23,7 @@ const TutorialCuesScript := preload("res://luxel/islands/1/tutorial_cues.gd")
 const RuleScript := preload("res://luxel/islands/1/rule.gd")
 const RelitFxScript := preload("res://luxel/islands/1/overworld/ow_relit_fx.gd")
 const LaunchPadScript := preload("res://luxel/islands/1/overworld/ow_launch_pad.gd")
+const FlowScript := preload("res://luxel/islands/1/tutorial_flow.gd")
 
 var _events: LxEventBus = null
 var _state: LxGameState = null
@@ -32,6 +33,7 @@ var _tutorial_cues: Node2D = null
 var _rule: LxIsland1Rule = null
 var _relit_fx: Node2D = null
 var _launch_pad: Node2D = null
+var _flow: LxIsland1TutorialFlow = null
 
 
 func attach(events: LxEventBus = null, state: LxGameState = null) -> void:
@@ -53,12 +55,17 @@ func attach(events: LxEventBus = null, state: LxGameState = null) -> void:
 	_rule = RuleScript.new() as LxIsland1Rule
 	if _rule != null:
 		_rule.attach(_events, _state)
+	_flow = FlowScript.new() as LxIsland1TutorialFlow
+	_flow.attach(_events)
 
 
 func detach() -> void:
 	if _rule != null:
 		_rule.detach()
 		_rule = null
+	if _flow != null:
+		_flow.detach()
+		_flow = null
 	_unmount_tutorial_cues()
 	_unmount_relit_fx()
 	_unmount_launch_pad()
@@ -103,6 +110,8 @@ func on_region_loaded(region_id: String) -> void:
 			_unmount_relit_fx()
 	if _rule != null:
 		_rule.on_region_loaded(region_id)
+	if _flow != null:
+		_flow.on_region_loaded(region_id)
 
 
 func _mount_launch_pad() -> void:
@@ -206,32 +215,22 @@ func get_main_path_waypoints() -> Array[Dictionary]:
 			"requires_flags": [],
 		},
 		{
-			"id": "wp_shrine_dash",
-			"region": "overworld",
-			"zone": "orchard",
-			"pos": [164.0, 176.0],
-			"action": "claim_shrine",
-			"target": "shrine_dash",
-			"grants_move": "dash",
-			"requires_moves": ["bolt"],
-			"requires_flags": [],
-		},
-		{
 			"id": "wp_beacon_orchard",
 			"region": "overworld",
 			"zone": "orchard",
-			"pos": [224.0, 176.0],
+			"pos": [312.0, 236.0],
 			"action": "light_beacon",
 			"target": "beacon_orchard",
 			"grants_flag": "beacon_orchard",
-			"requires_moves": ["bolt", "dash"],
+			"grants_move": "dash",
+			"requires_moves": ["bolt"],
 			"requires_flags": [],
 		},
 		{
 			"id": "wp_beacon_observatory",
 			"region": "overworld",
 			"zone": "observatory",
-			"pos": [184.0, 376.0],
+			"pos": [128.0, 480.0],
 			"action": "light_beacon",
 			"target": "beacon_observatory",
 			"grants_flag": "beacon_observatory",
@@ -242,7 +241,7 @@ func get_main_path_waypoints() -> Array[Dictionary]:
 			"id": "wp_glasshouse_magpies",
 			"region": "overworld",
 			"zone": "glasshouse",
-			"pos": [576.0, 512.0],
+			"pos": [600.0, 560.0],
 			"action": "clear_encounter",
 			"target": "snatcher_glasshouse_0",
 			"requires_moves": ["bolt", "dash", "throw"],
@@ -260,15 +259,15 @@ func get_main_path_waypoints() -> Array[Dictionary]:
 			"requires_flags": ["beacon_observatory"],
 		},
 		{
-			"id": "wp_enter_forecourt",
-			"region": "overworld",
-			"zone": "bell_arch",
-			"pos": [640.0, 108.0],
-			"action": "enter_exit",
-			"target": "exit_to_belfry",
-			"to_region": "belfry_forecourt",
-			"requires_moves": ["dash", "throw"],
-			"requires_flags": ["beacon_orchard", "beacon_observatory", "beacon_bridge"],
+			## The beacon gate opens into Chime Town; the forecourt lies east of the town (2026-11-29).
+			"id": "wp_enter_town", "region": "overworld", "zone": "bell_arch", "pos": [640.0, 108.0],
+			"action": "enter_exit", "target": "exit_to_belfry", "to_region": "bell_yard",
+			"requires_moves": ["dash", "throw"], "requires_flags": ["beacon_orchard", "beacon_observatory", "beacon_bridge"],
+		},
+		{
+			"id": "wp_enter_forecourt", "region": "bell_yard", "zone": "bell_yard", "pos": [744.0, 256.0],
+			"action": "enter_exit", "target": "exit_town_east", "to_region": "belfry_forecourt",
+			"requires_moves": ["dash", "throw"], "requires_flags": ["beacon_orchard", "beacon_observatory", "beacon_bridge"],
 		},
 		{
 			"id": "wp_enter_belfry",
@@ -447,7 +446,7 @@ func _on_region_entered(island_id: int, region_id: String) -> void:
 			if uc_live:
 				_emit_narration("ISL1_BOSS_HOUND" if uc_b == "toll_hound" else "ISL1_BOSS_SEXTON", "title", 3.2)
 			_events.music_mode_requested.emit("isl1_boss_minor_p1" if uc_live else "isl1_undercroft")
-	elif region_id.begins_with("manor_"):
+	elif region_id.begins_with("manor_") and region_id != "manor_gardens":
 		_unmount_tutorial_cues()
 		if _events != null:
 			var mn_b: String = "clockwork_valet" if region_id == "manor_r5" else ("chandelier" if region_id == "manor_r11" else "")
@@ -477,16 +476,16 @@ func _on_region_entered(island_id: int, region_id: String) -> void:
 			_events.music_mode_requested.emit(cue)
 
 
+## No words here: the tutorial cues already show the fire button beside Wick (and, for the dash, the keycap and a
+## ghost Wick over the chasm). The old bottom-line text repeated them and ran into the objective line.
 func _on_lantern_picked_up(_pickup_id: String, _pos: Vector2) -> void:
-	if _events != null:
-		_events.prompt_requested.emit("PROMPT_AIM_SHOOT", "lx_fire", 2.8)
+	pass
 
 
 func _on_shrine_claimed(shrine_id: String, move_id: String) -> void:
 	if _events == null:
 		return
 	if shrine_id == "shrine_dash" or move_id == "dash":
-		_events.prompt_requested.emit("PROMPT_DASH", "lx_dash", 3.0)
 		_events.sfx_requested.emit("shrine_unlock", Vector2.ZERO, false)
 
 
@@ -513,8 +512,10 @@ func _trigger_seal_shatter() -> void:
 		_events.seal_broken.emit(ISLAND_ID, SEAL_ID)
 		_events.sfx_requested.emit("seal_break", Vector2.ZERO, false)
 		_emit_shake(0.28)
-		_emit_narration("CUE_SEAL_SHATTER", "title", 3.5)
-		_emit_narration("CUE_BELL_ARCH_OPEN", "narration", 3.5)
+		# D6 (blind round 4, item 7): one line naming what the beacons opened. D10 BEACON (blind rounds 4-6, A #2): never
+		# in the demo, where the arch caves in and the world itself shows the way on (the runner to the Manor latch).
+		if not LxDemo.active():
+			_emit_narration("CUE_BELL_ARCH_OPEN", "title", 3.5)
 		_events.save_requested.emit("seal_broken_1")
 
 

@@ -36,6 +36,7 @@ const GLYPH_BITS: Dictionary = {
 	"!": ".#..#..#.....#.", "-": "......###......", ":": "....#.....#....",
 	"x": "......#.#.#.#.#", "/": "..#..#.#.#..#..", ".": ".............#.",
 	"+": "....#.###.#....", "=": "...###...###...", "%": "#.#..#.#.#..#.#",
+	"'": ".#..#..........",
 }
 
 static var _lut: PackedInt32Array = _make_lut()
@@ -85,8 +86,8 @@ static func draw(
 			var ch: String = text[i]
 			if ch == " ":
 				continue
-			if ch == "%":
-				_draw_procedural_char(ci, "%", draw_pos + Vector2(float(i) * step, 0.0), color, outline, sc)
+			if ch == "%" or ch == "'":  # not in font.png: drawn from GLYPH_BITS
+				_draw_procedural_char(ci, ch, draw_pos + Vector2(float(i) * step, 0.0), color, outline, sc)
 				continue
 			var code: int = text.unicode_at(i)
 			var idx: int = _lut[code] if code < 128 else -1
@@ -100,7 +101,7 @@ static func draw(
 			)
 		for i: int in range(text.length()):
 			var ch: String = text[i]
-			if ch == " " or ch == "%":
+			if ch == " " or ch == "%" or ch == "'":
 				continue
 			var code: int = text.unicode_at(i)
 			var idx: int = _lut[code] if code < 128 else -1

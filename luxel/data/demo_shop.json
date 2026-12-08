@@ -1,0 +1,10 @@
+{
+  "comment": "Bell Isle demo shop (U1, docs/fullgame/compete/work/D3_U1.md). One screen, one press per buy. Upgrade items set the full game's upgrade rank, so the effect and the save use the existing getters; heart items raise max hearts. Prices: docs/fullgame/compete/work/D3_ECONOMY.md.",
+  "items": [
+    {"id": "power", "kind": "upgrade", "upgrade": "bolt_damage", "icon": "bolt_damage", "name_key": "DSHOP_POWER", "card_key": "DSHOP_POWER_CARD", "stat_key": "DSHOP_POWER_STAT", "prices": [60]},
+    {"id": "rapid", "kind": "upgrade", "upgrade": "bolt_rate", "icon": "bolt_rate", "name_key": "DSHOP_RAPID", "card_key": "DSHOP_RAPID_CARD", "stat_key": "DSHOP_RAPID_STAT", "prices": [100]},
+    {"id": "heart", "kind": "heart", "icon": "heart", "name_key": "DSHOP_HEART", "card_key": "DSHOP_HEART_CARD", "stat_key": "DSHOP_HEART_STAT", "prices": [120, 180]},
+    {"id": "dash", "kind": "upgrade", "upgrade": "dash_cooldown", "requires_move": "dash", "icon": "dash_cooldown", "name_key": "DSHOP_DASH", "card_key": "DSHOP_DASH_CARD", "stat_key": "DSHOP_DASH_STAT", "prices": [80]},
+    {"id": "throw", "kind": "upgrade", "upgrade": "throw_damage", "requires_move": "throw", "icon": "throw_damage", "name_key": "DSHOP_THROW", "card_key": "DSHOP_THROW_CARD", "stat_key": "DSHOP_THROW_STAT", "prices": [100]}
+  ]
+}

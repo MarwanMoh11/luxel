@@ -16,7 +16,6 @@ const ACTION_ROWS: Array[Array] = [
 	["lx_beam", "ACT_BEAM"],
 	["lx_lens", "ACT_LENS"],
 	["lx_sunflare", "ACT_SUNFLARE"],
-	["lx_firefly", "ACT_FIREFLY"],
 	["lx_interact", "ACT_INTERACT"],
 	["lx_pause", "ACT_PAUSE"],
 	["lx_map", "ACT_MAP"],
@@ -72,6 +71,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
 	if not visible:
 		return
 	if _listening:

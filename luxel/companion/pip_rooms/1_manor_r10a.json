@@ -1,0 +1,109 @@
+{
+  "steps": [
+    {
+      "id": "bolts",
+      "when": "!it:door_r10a_vault.opened",
+      "act": "line",
+      "target": [
+        176,
+        224
+      ],
+      "via": [
+        "bolt_r10a_low",
+        "bolt_r10a_top",
+        [
+          176,
+          224
+        ]
+      ],
+      "intro": true
+    },
+    {
+      "id": "pins",
+      "when": "!flag:chandelier_chain_cut",
+      "act": "line",
+      "target": [
+        214,
+        42
+      ],
+      "via": [
+        "pin_r10a_w",
+        "pin_r10a_e",
+        [
+          318,
+          42
+        ],
+        [
+          214,
+          42
+        ]
+      ],
+      "pace": 2.5
+    },
+    {
+      "id": "moth",
+      "when": "!flag:moth_1_07",
+      "act": "go",
+      "target": "moth_1_07",
+      "pace": 0.6
+    },
+    {
+      "id": "grate",
+      "when": "flag:manor_cleared && !flag:ember_1_cellar",
+      "act": "go",
+      "target": "exit:exit_r10a_east_grate",
+      "lead": true,
+      "pace": 1.5
+    },
+    {
+      "id": "out",
+      "act": "go",
+      "target": "exit:exit_r10a_north",
+      "lead": true,
+      "pace": 1.5
+    }
+  ],
+  "moments": [
+    {
+      "id": "cage",
+      "do": "notice",
+      "when": "!flag:chandelier_chain_cut && it:door_r10a_vault.opened && wy<168",
+      "target": [
+        272,
+        62
+      ],
+      "near": 150
+    },
+    {
+      "id": "cradle",
+      "do": "look",
+      "when": "it:door_r10a_vault.opened && wy<168 && wy>104",
+      "target": [
+        176,
+        94
+      ],
+      "near": 64
+    },
+    {
+      "id": "slam",
+      "do": "hide",
+      "when": "it:pin_r10a_w._slam_t>0 || it:pin_r10a_e._slam_t>0",
+      "target": "door_r10a_north",
+      "edge": true,
+      "once": false,
+      "cooldown": 14,
+      "hold": 1.4
+    },
+    {
+      "id": "stair",
+      "do": "perch",
+      "when": "flag:chandelier_chain_cut && flag:moth_1_07",
+      "target": [
+        272,
+        22
+      ],
+      "near": 110,
+      "hold": 2.4
+    }
+  ]
+}

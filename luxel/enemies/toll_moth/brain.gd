@@ -78,7 +78,9 @@ func on_ring(tone: String, _dir: Vector2) -> void:
 	if state == State.DEAD:
 		return
 	var t: String = tone.strip_edges().to_lower()
-	if t == "dusk":
+	if t == "dawn":
+		# D4C: the light bell stuns, the Darkness bell doesn't (Marwan, 2026-12-04)
+		_trigger_pulse_fx(36.0, "gold")
 		_release_token()
 		muted_t = DUSK_MUTE_TIME
 		state = State.STAGGER
@@ -90,10 +92,9 @@ func on_ring(tone: String, _dir: Vector2) -> void:
 		if state == State.ROUTINE or state == State.RETURN:
 			_enter_notice()
 		_trigger_pulse_fx(42.0, "coral")
-	elif t == "dawn":
+	elif t == "dusk":
 		if state == State.ROUTINE:
 			_enter_notice()
-		_trigger_pulse_fx(36.0, "gold")
 
 
 func take_hit(hit: LxHit) -> int:

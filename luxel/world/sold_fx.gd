@@ -289,6 +289,9 @@ func _sync_shader() -> void:
 		_overlay.visible = not suppressed
 	if _mat == null or not _post_rect.visible:
 		return
+	if _post_rect.size != LxView.size(): # wide mode: the post pass covers the real view
+		_post_rect.size = LxView.size()
+		_mat.set_shader_parameter("view_size", LxView.size())
 	var reduced: bool = LxHudFx.flash_reduced()
 	_mat.set_shader_parameter("palette_4_mix", _palette_mix)
 	_mat.set_shader_parameter("palette_wipe_y", _palette_wipe_y)
@@ -361,7 +364,7 @@ func _on_fx_pulse(kind: String, payload: Dictionary) -> void:
 		return
 	var count: int = clampi(int(payload.get("count", 18)), 6, 24)
 	var src_world: Vector2 = payload.get("source_pos", Vector2.ZERO) as Vector2
-	var src_screen: Vector2 = _world_to_screen(src_world) if src_world != Vector2.ZERO else Vector2(160.0, 56.0)
+	var src_screen: Vector2 = _world_to_screen(src_world) if src_world != Vector2.ZERO else Vector2(LxView.half().x, 56.0)
 	for i: int in range(count):
 		var ang: float = TAU * float(i) / float(count) + 0.17
 		var spread: Vector2 = Vector2(cos(ang), sin(ang)) * (10.0 + float(i % 4) * 5.0)
@@ -442,7 +445,7 @@ func _draw_overlay() -> void:
 
 	# 3. 18-mote gold stream flowing into Wick's lantern upon setting sale.
 	if not _motes.is_empty():
-		var dest: Vector2 = Vector2(160.0, 90.0)
+		var dest: Vector2 = LxView.half()
 		if Lx.player is Node2D and is_instance_valid(Lx.player):
 			dest = _world_to_screen((Lx.player as Node2D).global_position + Vector2(0.0, -5.0))
 		for m: Dictionary in _motes:
@@ -460,5 +463,5 @@ func _draw_overlay() -> void:
 
 func _world_to_screen(world_pos: Vector2) -> Vector2:
 	if Lx.camera != null and is_instance_valid(Lx.camera):
-		return world_pos - Lx.camera.global_position + VIEW_SIZE * 0.5
+		return world_pos - Lx.camera.global_position + LxView.half()
 	return world_pos

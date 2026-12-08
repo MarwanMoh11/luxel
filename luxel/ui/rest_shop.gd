@@ -1,5 +1,6 @@
 class_name LxRestShop
 extends Node2D
+const LxUiJuiceRef := preload("res://luxel/ui/ui_juice.gd")
 ## Lamplighter's Rest paginated upgrade & wares shrine reading luxel/data/upgrades.json (ECON-1).
 
 signal closed()
@@ -25,6 +26,8 @@ var _spark_pip: int = -1
 var _spark_t: float = 0.0
 var _deny_row: int = -1
 var _deny_t: float = 0.0
+var _drag := LxTouchUi.DragScroll.new()
+var _demo: LxRestShopDemo = null # the demo's one-screen shop (rest_shop_demo.gd) while LxDemo.active()
 
 
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; visible = false
@@ -32,6 +35,10 @@ func close() -> void: visible = false
 
 
 func open() -> void:
+	if LxDemo.active():
+		_demo = LxRestShopDemo.new(self); _demo.open()
+		visible = true; _play_ui_sfx("menu_open"); queue_redraw(); return
+	_demo = null
 	_load_pages()
 	_page_idx = 0
 	_rebuild_page_items()
@@ -87,6 +94,7 @@ func _switch_page(next_p: int) -> void:
 
 func _process(delta: float) -> void:
 	if not visible: return
+	if _demo != null: _demo.process(delta); queue_redraw(); return
 	_elapsed += delta
 	if _feedback_t > 0.0:
 		_feedback_t = maxf(0.0, _feedback_t - delta)
@@ -101,8 +109,15 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
 	if not visible: return
+	if _demo != null: _demo.handle_input(event); queue_redraw(); return
+	var dn: int = _drag.feed(event, 12.0) # touch: a vertical drag scrolls the list
+	if dn != 0:
+		_scroll = clampi(_scroll + dn, 0, maxi(0, _items.size() - VISIBLE_ROWS)); _idx = clampi(_idx, _scroll, mini(_items.size() - 1, _scroll + VISIBLE_ROWS - 1))
+		queue_redraw(); get_viewport().set_input_as_handled(); return
 	if event is InputEventMouseMotion:
+		if LxTouchUi.on(): return # no hover on touch
 		_handle_mouse_motion((event as InputEventMouseMotion).position)
 		return
 	if event is InputEventMouseButton:
@@ -147,16 +162,18 @@ func _handle_mouse_button(mb: InputEventMouseButton) -> void:
 	if not mb.pressed: return
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		for ti: int in range(_pages.size()):
-			if _tab_rect(ti).has_point(mb.position):
+			if LxTouchUi.hits(_tab_rect(ti), mb.position):
 				_switch_page(ti); get_viewport().set_input_as_handled(); return
-		if _panes_btn_rect().has_point(mb.position):
+		if LxTouchUi.hits(_panes_btn_rect(), mb.position):
 			_open_panes(); get_viewport().set_input_as_handled(); return
-		if _close_btn_rect().has_point(mb.position):
+		if LxTouchUi.hits(_close_btn_rect(), mb.position):
 			_play_ui_sfx("menu_close"); closed.emit(); get_viewport().set_input_as_handled(); return
 		for vis_i: int in range(VISIBLE_ROWS):
 			var row_i: int = _scroll + vis_i
 			if row_i >= _items.size(): break
 			if _row_rect(vis_i).has_point(mb.position):
+				if LxTouchUi.on() and _idx != row_i: # touch: the first tap picks, a second buys
+					_idx = row_i; _play_ui_sfx("ui_move"); queue_redraw(); get_viewport().set_input_as_handled(); return
 				_idx = row_i; _try_buy(_idx); get_viewport().set_input_as_handled(); return
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
 		_play_ui_sfx("menu_close"); closed.emit(); get_viewport().set_input_as_handled()
@@ -240,6 +257,7 @@ func _page_has_affordable(p_idx: int) -> bool:
 
 
 func _draw() -> void:
+	if _demo != null: _demo.draw(); return
 	var isl: int = Lx.state.island_id if Lx.state != null else 1
 	var prog: Vector2i = Lx.state.get_upgrade_totals() if Lx.state != null else Vector2i(0, 45)
 	var all_done: bool = prog.y > 0 and prog.x >= prog.y
@@ -281,7 +299,7 @@ func _draw() -> void:
 
 	_draw_desc_panel(shards)
 	var hint_k: String = "SHOP_PAGE_HINT" if _pages.size() > 1 else "SHOP_BUY_HINT"
-	LxPixelFont.draw_left(self, tr_shop(hint_k), Vector2(28.0, 157.0), LxPalette.PAL["stone"], 1)
+	LxPixelFont.draw_left(self, LxTouchUi.hint(hint_k) if LxTouchUi.on() else tr_shop(hint_k), Vector2(28.0, 157.0), LxPalette.PAL["stone"], 1)
 	var pr_btn: Rect2 = _panes_btn_rect()
 	LxPixelFont.draw_panel(self, pr_btn, "plum" if _panes_hover else "night", "gold" if _panes_hover else "sky", "void")
 	LxPixelFont.draw_centered(self, LxStrings.text("SHOP_TAB_PANES"), pr_btn.get_center().x, pr_btn.position.y + 3.0, LxPalette.PAL["gold"] if _panes_hover else LxPalette.PAL["sky"], 1)
@@ -502,7 +520,7 @@ func _row_rect(vis_i: int) -> Rect2:
 func _panes_btn_rect() -> Rect2: return Rect2(174.0, 154.0, 52.0, 11.0)
 func _close_btn_rect() -> Rect2: return Rect2(230.0, 154.0, 62.0, 11.0)
 func _play_ui_sfx(sfx_id: String) -> void:
-	if Lx.audio != null: Lx.audio.play_sfx(sfx_id, Vector2.ZERO, false, true)
+	LxUiJuiceRef.ui_sfx(sfx_id, self) # scale-walked cursor, quiet layers, a settle on open (D4B_E1)
 static func _key_just(event: InputEvent, kc: Key) -> bool:
 	return event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == kc
 static func _joy_btn(event: InputEvent, btn: JoyButton) -> bool:

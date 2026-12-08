@@ -7,6 +7,7 @@ extends LxEnemyBrain
 signal bolt_swallowed(source: LxEnemyBrain, at_pos: Vector2)
 
 enum SubState { PERCH, SHIFT, SHY, TELL, RUN, GRAB, CARRY, BAFFLED, STAGGER }
+enum PipBeat { NONE, SWOOP, CARRY, PERCHED, RELEASED }
 
 const WALK_SPEED: float = 44.0
 const SHY_R_DEFAULT: float = 50.0
@@ -28,6 +29,13 @@ const PERCH_MIN: float = 2.5
 const PERCH_MAX: float = 4.2
 const MOVE_MAX: float = 4.0
 const GULP_TIME: float = 0.28
+const PIP_SWOOP_SPEED: float = 152.0
+const PIP_CARRY_SPEED: float = 96.0
+const PIP_BAIT_RANGE: float = 108.0
+const PIP_BAIT_HANG: float = 3.0
+const PIP_FLEE_R: float = 92.0     # mid-chase: Wick this close and the thief flies on to its next perch
+const PIP_ROOST_LEASH: float = 110.0
+const PIP_HANG_Y: float = 8.0 # D7 ONBOARD3: Pip hangs clear under the thief's body (was 5: it merged into the bird at 1x)
 
 var sub_state: int = SubState.PERCH
 var perches: Array[Vector2] = []
@@ -38,6 +46,16 @@ var run_to: Vector2 = Vector2.ZERO
 var carrying_lantern: bool = false
 var gulp_t: float = 0.0
 var gulp_count: int = 0
+var pip_beat: PipBeat = PipBeat.NONE
+var pip_route: Array[PackedVector2Array] = [] # flight legs; leg i ends on perch i, the last perch is the roost
+var pip_leg: int = 0
+var pip_hold: Dictionary = {} # leg -> enemy id: it keeps that perch while the guard lives (LxPipDemo, the bench frog)
+var _pip_wp: int = 0
+var _pip_grab_at: Vector2 = Vector2.ZERO
+var _mo_prev: Vector2 = Vector2.ZERO # motion pass (LxSnatcherDraw.motion)
+var _mo_hop: float = 0.0
+var _mo_off: Vector2 = Vector2.ZERO
+var _mo_seed: float = 0.0
 
 var shy_r: float = SHY_R_DEFAULT
 var shy_speed: float = SHY_SPEED_DEFAULT
@@ -61,6 +79,7 @@ func _init() -> void:
 
 func setup(spec: Dictionary, p_director: LxAttackDirector = null, p_world: Node = null) -> void:
 	super.setup(spec, p_director, p_world)
+	_mo_seed = float(absi(hash(enemy_id)) % 300) / 100.0 # its perch hops fall out of step with other birds' (no RNG draw)
 	shy_r = float(spec.get("shy_r", SHY_R_DEFAULT))
 	shy_speed = float(spec.get("shy_speed", SHY_SPEED_DEFAULT))
 	run_speed = float(spec.get("run_speed", RUN_SPEED_DEFAULT))
@@ -107,8 +126,38 @@ func wants_token() -> bool:
 	return false
 
 
+## The Light Thief (LxPipDemo) is spawned by the demo mission. All map-authored birds keep PipBeat.NONE.
+## SWOOP to Pip, then fly each leg of `route` (scripted flight, no collision); mid-chase it waits on a perch until
+## Wick comes near and flies on; only on the last perch (its roost, perches[0]) does a bait make it let Pip go.
+func start_pip_rescue(swoop_from: Vector2, grab_at: Vector2, resume_at_perch: bool,
+		route: Array[PackedVector2Array] = [], leg: int = 0) -> void:
+	_pip_grab_at = grab_at
+	pip_route = route.duplicate()
+	if pip_route.is_empty():
+		pip_route.append(PackedVector2Array([perches[0]]))
+	pip_leg = clampi(leg, 0, pip_route.size() - 1)
+	_pip_wp = 0
+	leash_radius = 4000.0 # the chase crosses the island; the roost restores the leash
+	pip_beat = PipBeat.PERCHED if resume_at_perch else PipBeat.SWOOP
+	pos = pip_perch() if resume_at_perch else swoop_from
+	if resume_at_perch and pip_roosting(): _settle_roost()
+	global_position = pos.round()
+	if not resume_at_perch: _emit_sfx("snatcher_dive")
+
+
+func is_pip_rescue() -> bool: return pip_beat != PipBeat.NONE
+func pip_perch() -> Vector2: return pip_route[pip_leg][pip_route[pip_leg].size() - 1]
+## On its roost with Pip (a bait can work now), or Pip already let go.
+func pip_roosting() -> bool: return pip_beat == PipBeat.RELEASED or (pip_beat == PipBeat.PERCHED and pip_leg >= pip_route.size() - 1)
+func _settle_roost() -> void: home = perches[0]; leash_radius = PIP_ROOST_LEASH
+
+
+func pip_talon_pos() -> Vector2:
+	return pos + _visual_offset() + Vector2(roundf(cos(facing) * 2.0), PIP_HANG_Y)
+
+
 func catch_lantern() -> bool:
-	if state == State.DEAD or state == State.STAGGER or carrying_lantern:
+	if is_pip_rescue() or state == State.DEAD or state == State.STAGGER or carrying_lantern:
 		return false
 	if director != null and not director.claim_light(self):
 		return false
@@ -117,7 +166,7 @@ func catch_lantern() -> bool:
 
 
 func try_catch_lantern(lantern_obj: Object = null) -> bool:
-	if state == State.DEAD or state == State.STAGGER or carrying_lantern:
+	if is_pip_rescue() or state == State.DEAD or state == State.STAGGER or carrying_lantern:
 		return false
 	if director != null and not director.claim_light(self):
 		return false
@@ -152,6 +201,11 @@ func take_hit(hit: LxHit) -> int:
 		_emit_sfx("snatcher_gulp")
 		_emit_enemy_hit(hit, HitResult.BLOCKED)
 		return HitResult.BLOCKED
+
+	# Even a throw aimed straight at the plaza bird lands as bait. Pip must be clear before a hit can hurt it.
+	if is_pip_rescue() and (pip_beat != PipBeat.RELEASED or src == "throw"):
+		_emit_enemy_hit(hit, HitResult.GLANCED)
+		return HitResult.GLANCED
 
 	# Caught if lantern thrown straight at it
 	if src == "throw":
@@ -188,6 +242,9 @@ func take_hit(hit: LxHit) -> int:
 
 func _step_brain(dt: float) -> void:
 	gulp_t = maxf(0.0, gulp_t - dt)
+	if pip_beat in [PipBeat.SWOOP, PipBeat.CARRY, PipBeat.PERCHED]:
+		_step_pip_rescue(dt)
+		return
 	match sub_state:
 		SubState.PERCH:
 			state = State.ROUTINE
@@ -221,7 +278,7 @@ func _step_brain(dt: float) -> void:
 			if to_l.length() > 0.01:
 				facing = to_l.angle()
 			state_timer -= dt
-			if not _is_lantern_hung():
+			if not _is_lantern_hung() or LxBeacon.cradle_holds(lan_p):
 				_enter_baffled()
 			elif state_timer <= 0.0:
 				sub_state = SubState.RUN
@@ -246,8 +303,10 @@ func _step_brain(dt: float) -> void:
 			state = State.RECOVER
 			state_timer -= dt
 			var lan_p: Vector2 = _get_lantern_pos()
-			if not _is_lantern_hung() or pos.distance_to(lan_p) > GRAB_R + 2.5:
+			if not _is_lantern_hung() or pos.distance_to(lan_p) > GRAB_R + 2.5 or LxBeacon.cradle_holds(lan_p):
 				_enter_baffled()
+			elif pip_beat == PipBeat.RELEASED:
+				_hold_bait() # D4I 5.3: the Light Thief clutches the bait at its nest until Wick zips in (never steals it)
 			elif state_timer <= 0.0:
 				_take_lantern()
 		SubState.CARRY:
@@ -287,24 +346,61 @@ func _step_brain(dt: float) -> void:
 				_go_to(_far_perch(), SubState.SHY, State.POSITION)
 
 
+func _step_pip_rescue(dt: float) -> void:
+	match pip_beat:
+		PipBeat.SWOOP:
+			if _fly_to(_pip_grab_at, PIP_SWOOP_SPEED, dt):
+				pip_beat = PipBeat.CARRY
+				_pip_wp = 0
+				_emit_sfx("snatcher_grab")
+		PipBeat.CARRY:
+			var leg_pts: PackedVector2Array = pip_route[pip_leg]
+			if _fly_to(leg_pts[_pip_wp], PIP_CARRY_SPEED, dt):
+				if _pip_wp < leg_pts.size() - 1: _pip_wp += 1
+				else:
+					pip_beat = PipBeat.PERCHED
+					if pip_roosting(): _settle_roost()
+		PipBeat.PERCHED:
+			if pip_leg < pip_route.size() - 1:
+				if _has_player() and pos.distance_to(_get_wick_pos()) <= PIP_FLEE_R and not _pip_guarded():
+					pip_leg += 1; _pip_wp = 0; pip_beat = PipBeat.CARRY
+					_emit_sfx("snatcher_dive")
+				return
+			var bait: LxLantern = _wick_lantern()
+			if bait != null and bait.is_hanging() and pos.distance_to(bait.pos) <= PIP_BAIT_RANGE \
+					and (director == null or director.light_claimer == null or director.light_claimer == self):
+				pip_beat = PipBeat.RELEASED
+				# Let the first bait stay lit while the plaza Warden finishes using the shared attack token.
+				bait.hang_timer = maxf(bait.hang_timer, PIP_BAIT_HANG)
+				bait.hang_max = maxf(bait.hang_max, bait.hang_timer)
+				_try_spot_lantern()
+
+
+func _pip_guarded() -> bool:
+	var gid: String = str(pip_hold.get(pip_leg, ""))
+	return not gid.is_empty() and world_ctx != null and world_ctx.has_method("get_enemies") \
+			and (world_ctx.call("get_enemies") as Array).any(func(e: Variant) -> bool: return e is LxEnemyBrain and (e as LxEnemyBrain).enemy_id == gid and (e as LxEnemyBrain).is_alive())
+
+
 func _try_spot_lantern() -> bool:
-	if cooldown > 0.0 or not _is_lantern_hung() or not _is_on_screen():
+	if cooldown > 0.0 or not _is_lantern_hung() or not _is_on_screen() or LxBeacon.cradle_holds(_get_lantern_pos()): # D11: a beacon's cradle shelters it
 		return false
 	var lan_p: Vector2 = _get_lantern_pos()
 	if pos.distance_to(lan_p) > notice_radius or lan_p.distance_to(home) > leash_radius:
 		return false
 	if director != null:
-		if not director.can_claim_token(self):
+		var free: bool = is_pip_rescue() # the Light Thief answers its bait whatever else attacks (an owl's dive held the token and wasted the throw)
+		if not free and not director.can_claim_token(self):
 			return false
 		if not director.claim_light(self):
 			return false
-		if not director.claim_token(self):
+		if not free and not director.claim_token(self):
 			director.release_light(self)
 			return false
 	sub_state = SubState.TELL
 	state = State.TELL
 	is_counter_attack = false
-	last_tell_duration = _scaled_tell(tell_time, false, 1.0)
+	last_tell_duration = tell_time if is_pip_rescue() else _scaled_tell(tell_time, false, 1.0)
 	state_timer = last_tell_duration
 	_emit_attack_started()
 	_emit_sfx("snatcher_tell")
@@ -319,6 +415,20 @@ func _try_shy() -> bool:
 	_go_to(_far_perch(), SubState.SHY, State.POSITION)
 	_emit_sfx("snatcher_shy")
 	return true
+
+
+## D4I LEGIBLE 5.3, the bug the blind player hit: after letting Pip go for the bait, the Light Thief used to finish
+## its grab like any snatcher (2.2 s), carry the lantern off and cost Wick a heart (perched loss); the lantern snapped
+## back, Pip was left free beside him, the thief was alive again (bolts swallowed) and the thank-you never came. Now it
+## clutches the light at its nest and keeps it lit there, an opening, until Wick zips (or dashes) in, or recalls it
+## (baffled, as before). Only the Light Thief after the release (PipBeat.RELEASED); every other bird is unchanged.
+func _hold_bait() -> void:
+	state_timer = maxf(state_timer, MIN_RECOVER_TIME)
+	last_recover_duration = state_timer
+	var lan: LxLantern = _wick_lantern()
+	if lan != null and lan.is_hanging():
+		lan.hang_timer = maxf(lan.hang_timer, 0.5)
+		lan.hang_max = maxf(lan.hang_max, lan.hang_timer)
 
 
 func _take_lantern() -> void:
@@ -436,6 +546,13 @@ func _nearest_perch(min_away: float) -> Vector2:
 	return best if best_d < INF else far
 
 
+## Scripted flight (the Light Thief): straight at the point, over walls and water.
+func _fly_to(dest: Vector2, spd: float, dt: float) -> bool:
+	if pos.distance_to(dest) > 0.01: facing = (dest - pos).angle()
+	pos = pos.move_toward(dest, spd * dt)
+	return pos.distance_to(dest) <= 0.5
+
+
 func _walk_to(dest: Vector2, spd: float, dt: float) -> bool:
 	var d: Vector2 = dest - pos
 	if d.length() <= 1.5:
@@ -458,36 +575,17 @@ func _body_color() -> Color:
 	return PAL["blue"] as Color
 
 
-func _draw_extra(off: Vector2) -> void:
-	var c := Vector2(roundf(off.x), roundf(off.y))
-	if carrying_lantern:
-		var sway: float = roundf(sin(anim_t * 10.0) * 1.5)
-		var lx: float = c.x + sway
-		var ly: float = c.y + 5.0
-		draw_rect(Rect2(lx, ly - 5.0, 1.0, 1.0), PAL["night"] as Color, true)
-		draw_rect(Rect2(lx - 1.0, ly - 4.0, 3.0, 1.0), PAL["apricot"] as Color, true)
-		draw_rect(Rect2(lx - 3.0, ly - 3.0, 7.0, 7.0), PAL["void"] as Color, true)
-		draw_rect(Rect2(lx - 2.0, ly - 2.0, 5.0, 5.0), PAL["night"] as Color, true)
-		draw_rect(Rect2(lx - 2.0, ly - 3.0, 5.0, 1.0), PAL["apricot"] as Color, true)
-		draw_rect(Rect2(lx - 2.0, ly + 3.0, 5.0, 1.0), PAL["apricot"] as Color, true)
-		draw_rect(Rect2(lx - 1.0, ly - 1.0, 3.0, 3.0), PAL["gold"] as Color, true)
-		var flick: float = 0.0 if (LxHudFx.flash_reduced() or int(anim_t * 14.0) % 2 == 0) else -1.0
-		draw_rect(Rect2(lx, ly + flick, 1.0, 2.0), PAL["cream"] as Color, true)
-		var back: Vector2 = -Vector2.from_angle(facing)
-		for ti: int in range(2):
-			var tp: float = fmod(anim_t * 2.4 + float(ti) * 0.5, 1.0)
-			var mx: float = roundf(lx + back.x * (4.0 + tp * 6.0) + sin(anim_t * 9.0 + float(ti) * 2.5) * 1.5)
-			var my: float = roundf(ly + back.y * (4.0 + tp * 6.0) - tp * 2.0)
-			draw_rect(Rect2(mx, my, 1.0, 1.0), (PAL["cream"] as Color) if ti == 0 else (PAL["gold"] as Color), true)
-	if gulp_t > 0.0:
-		var gp: float = 1.0 - clampf(gulp_t / GULP_TIME, 0.0, 1.0)
-		var gr: float = roundf(body_radius + 2.5 + gp * 5.0)
-		draw_arc(c, gr + 1.0, 0.0, TAU, 16, PAL["apricot"] as Color, 1.0)
-		draw_arc(c, gr, 0.0, TAU, 14, PAL["gold"] as Color, 1.0)
-		for si: int in range(4):
-			var sa: float = float(si) * (PI * 0.5) + PI * 0.25 + gp * 0.45
-			var sd: Vector2 = Vector2.from_angle(sa)
-			var p0 := Vector2(roundf(c.x + sd.x * (gr + 1.0)), roundf(c.y + sd.y * (gr + 1.0)))
-			var p1 := Vector2(roundf(c.x + sd.x * (gr + 4.0)), roundf(c.y + sd.y * (gr + 4.0)))
-			draw_line(p0, p1, PAL["gold"] as Color, 1.0)
-			draw_rect(Rect2(p1, Vector2(1.0, 1.0)), PAL["cream"] as Color, true)
+func _visual_offset() -> Vector2: return LxSnatcherDraw.flight_offset(self) + _mo_off
+
+
+func _draw() -> void:
+	LxSnatcherDraw.sync_anim(self)
+	var m: Array = LxSnatcherDraw.motion(self)
+	_mo_off = m[0] as Vector2
+	var base_sc: Vector2 = _sprite_scale
+	_sprite_scale = base_sc * (m[1] as Vector2)
+	super._draw()
+	_sprite_scale = base_sc
+
+
+func _draw_extra(off: Vector2) -> void: LxSnatcherDraw.draw_extra(self, off)

@@ -10,9 +10,10 @@
     "sanctum_bells"
   ],
   "spawn": [
-    288,
-    368
+    56,
+    240
   ],
+  "map_parent": "manor_gardens",
   "zones": [
     {
       "id": "belfry_forecourt",
@@ -21,26 +22,12 @@
         0,
         0,
         576,
-        416
+        304
       ],
       "dark": true
     }
   ],
   "exits": [
-    {
-      "id": "exit_forecourt_south",
-      "rect": [
-        272,
-        400,
-        32,
-        16
-      ],
-      "to_region": "overworld",
-      "to_spawn": [
-        640,
-        152
-      ]
-    },
     {
       "id": "exit_forecourt_west",
       "rect": [
@@ -53,20 +40,26 @@
       "to_spawn": [
         712,
         256
-      ]
+      ],
+      "requires_flags": [
+        "beacon_orchard",
+        "beacon_observatory",
+        "beacon_bridge"
+      ],
+      "locked_door_id": "door_forecourt_ward"
     },
     {
       "id": "exit_forecourt_east",
       "rect": [
-        560,
-        224,
-        16,
-        32
+        512,
+        288,
+        32,
+        16
       ],
       "to_region": "manor_gardens",
       "to_spawn": [
-        384,
-        456
+        704,
+        64
       ]
     },
     {
@@ -98,7 +91,26 @@
       ]
     }
   ],
-  "enemies": [],
+  "enemies": [
+    {
+      "id": "thornhog_bf_road",
+      "kind": "thornhog",
+      "pos": [
+        200,
+        216
+      ],
+      "facing": 0.0,
+      "zone": "belfry_forecourt",
+      "ground": [
+        128,
+        120,
+        160,
+        152
+      ],
+      "noise": false,
+      "purpose": "The Undercroft's road while its vow is unkept: the hog owns the town half of the crossroads, from the yew lawn down across the road to the south wall (x 128-288), so the road from the Manor to Chime Town runs through its ground and the road still to take is the guarded one. The room changes the gardens' lesson: rolls crash into the three yews, the Undercroft's vow lamp, the kerb and the south wall, and the forecourt bell's herald (its ghost flame and the jade spark that runs down this road to the town gate) dazzles it (bf_vow_lamp.lights_point). Its ground ends at the processional's centre line, 232 px from the gardens arrival, so on the Clapper's coming-home visit it can't notice Wick before the ceremony is over. Stood down once the Undercroft is cleared (its vow lamps burn). 146 px from the town arrival, 145 px from the north stair."
+    }
+  ],
   "interactables": [
     {
       "id": "door_twin_clapper",
@@ -115,13 +127,93 @@
       }
     },
     {
+      "id": "door_belfry_great",
+      "kind": "bf_belfry_door",
+      "pos": [
+        288,
+        41
+      ],
+      "props": {
+        "seal": "door_twin_clapper",
+        "west": {
+          "lamps": [
+            "vow_uc_porch",
+            "vow_uc_cross"
+          ],
+          "shown_flag": "bf_vow_uc_shown"
+        },
+        "east": {
+          "lamps": [
+            "vow_mn_porch",
+            "vow_mn_cross"
+          ],
+          "shown_flag": "bf_vow_mn_shown"
+        },
+        "shown_flag": "bf_door_open_shown",
+        "gap_snap": false
+      }
+    },
+    {
+      "id": "vow_uc_porch",
+      "kind": "bf_vow_lamp",
+      "pos": [
+        248,
+        88
+      ],
+      "props": {
+        "side": "west"
+      }
+    },
+    {
+      "id": "vow_uc_cross",
+      "kind": "bf_vow_lamp",
+      "pos": [
+        248,
+        200
+      ],
+      "props": {
+        "side": "west",
+        "toward": [
+          16,
+          240
+        ]
+      }
+    },
+    {
+      "id": "vow_mn_porch",
+      "kind": "bf_vow_lamp",
+      "pos": [
+        328,
+        88
+      ],
+      "props": {
+        "side": "east"
+      }
+    },
+    {
+      "id": "vow_mn_cross",
+      "kind": "bf_vow_lamp",
+      "pos": [
+        328,
+        200
+      ],
+      "props": {
+        "side": "east",
+        "toward": [
+          560,
+          240
+        ]
+      }
+    },
+    {
       "id": "bell_forecourt_dawn",
       "kind": "bell",
       "pos": [
         288,
-        288
+        168
       ],
       "props": {
+        "look": "tower",
         "tone": "dawn",
         "wave_radius": 176
       }
@@ -130,8 +222,8 @@
       "id": "lore_forecourt_uc",
       "kind": "lore_stone",
       "pos": [
-        184,
-        192
+        72,
+        266
       ],
       "props": {
         "string_id": "ISL1_LORE_UC_HINT",
@@ -142,20 +234,20 @@
       "id": "lore_forecourt_mn",
       "kind": "lore_stone",
       "pos": [
-        392,
-        168
+        488,
+        266
       ],
       "props": {
-        "string_id": "ISL1_LORE_MN_HINT",
-        "icon": "arrow_e"
+        "string_id": "ISL1_BF_LORE_MN",
+        "icon": "arrow_s"
       }
     },
     {
       "id": "npc_scribe_worm",
       "kind": "npc",
       "pos": [
-        224,
-        272
+        216,
+        264
       ],
       "props": {
         "folk": "scribe_worm",
@@ -176,34 +268,10 @@
       }
     },
     {
-      "id": "lamp_fc_sw",
-      "kind": "road_lamp",
-      "pos": [
-        240,
-        352
-      ],
-      "props": {
-        "zone": "belfry_forecourt",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_fc_se",
-      "kind": "road_lamp",
-      "pos": [
-        336,
-        352
-      ],
-      "props": {
-        "zone": "belfry_forecourt",
-        "lit": true
-      }
-    },
-    {
       "id": "lamp_fc_w",
       "kind": "road_lamp",
       "pos": [
-        96,
+        84,
         216
       ],
       "props": {
@@ -215,7 +283,7 @@
       "id": "lamp_fc_e",
       "kind": "road_lamp",
       "pos": [
-        480,
+        492,
         216
       ],
       "props": {
@@ -224,27 +292,29 @@
       }
     },
     {
-      "id": "lamp_fc_nw",
-      "kind": "road_lamp",
+      "id": "door_forecourt_ward",
+      "kind": "door",
       "pos": [
-        240,
-        112
+        8,
+        240
       ],
       "props": {
+        "door_kind": "ward_barrier",
+        "size": [
+          16,
+          32
+        ],
         "zone": "belfry_forecourt",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_fc_ne",
-      "kind": "road_lamp",
-      "pos": [
-        336,
-        112
-      ],
-      "props": {
-        "zone": "belfry_forecourt",
-        "lit": true
+        "requires_beacons": [
+          "beacon_orchard",
+          "beacon_observatory",
+          "beacon_bridge"
+        ],
+        "requires_flags": [
+          "beacon_orchard",
+          "beacon_observatory",
+          "beacon_bridge"
+        ]
       }
     }
   ],
@@ -273,52 +343,24 @@
       "disable": [
         "exit_forecourt_toll"
       ]
+    },
+    {
+      "id": "vow_uc_kept",
+      "when": "flag:undercroft_cleared || flag:great_lamp_1 || (demo && flag:manor_cleared)",
+      "disable": [
+        "thornhog_bf_road"
+      ]
     }
   ],
   "events": [],
-  "decor": [
-    {
-      "kind": "circle",
-      "pos": [
-        288,
-        288
-      ],
-      "radius": 44,
-      "style": "clock"
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        288,
-        112
-      ],
-      "size": [
-        48,
-        72
-      ],
-      "tint": "warm",
-      "shear": 0.2
-    }
-  ],
+  "decor": [],
   "scenery": [
     {
-      "sheet": "island1_scenery",
-      "prop": "bell_tower_arch",
+      "sheet": "belfry_forecourt",
+      "prop": "town_pier",
       "pos": [
-        288,
-        84
-      ],
-      "layer": "over",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "candelabra_tall",
-      "pos": [
-        232,
-        92
+        24,
+        222
       ],
       "layer": "sort",
       "flip_x": false,
@@ -326,11 +368,23 @@
       "phase": 0.0
     },
     {
-      "sheet": "island1_scenery",
-      "prop": "candelabra_tall",
+      "sheet": "belfry_forecourt",
+      "prop": "town_pier",
       "pos": [
-        348,
-        84
+        24,
+        270
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "belfry_forecourt",
+      "prop": "estate_pier",
+      "pos": [
+        504,
+        286
       ],
       "layer": "sort",
       "flip_x": true,
@@ -338,23 +392,11 @@
       "phase": 0.0
     },
     {
-      "sheet": "island1_scenery",
-      "prop": "belfry_bell_hanging",
+      "sheet": "belfry_forecourt",
+      "prop": "estate_pier",
       "pos": [
-        136,
-        152
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "belfry_bell_hanging",
-      "pos": [
-        444,
-        168
+        552,
+        286
       ],
       "layer": "sort",
       "flip_x": true,
@@ -362,143 +404,151 @@
       "phase": 0.0
     },
     {
-      "sheet": "theme_great_toll_shaft",
-      "prop": "cracked_bell_shard",
+      "sheet": "belfry_forecourt",
+      "prop": "yew",
       "pos": [
-        152,
-        288
+        164,
+        146
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true,
+      "wind": 12
     },
     {
-      "sheet": "theme_great_toll_shaft",
-      "prop": "iron_chain_winch",
+      "sheet": "belfry_forecourt",
+      "prop": "yew",
       "pos": [
-        420,
-        296
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "mossy_column",
-      "pos": [
-        112,
-        192
+        192,
+        146
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true,
+      "wind": 12
     },
     {
-      "sheet": "island1_scenery",
-      "prop": "mossy_column",
+      "sheet": "belfry_forecourt",
+      "prop": "yew",
       "pos": [
-        460,
-        184
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "stone_bench",
-      "pos": [
-        204,
-        324
+        220,
+        146
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
+      "phase": 0.0,
+      "solid": true,
+      "wind": 12
     },
     {
-      "sheet": "island1_scenery",
-      "prop": "stone_bench",
+      "sheet": "belfry_forecourt",
+      "prop": "rose_standard",
       "pos": [
-        376,
-        312
+        356,
+        146
       ],
       "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_cool",
-      "pos": [
-        176,
-        256
-      ],
-      "layer": "ground",
       "flip_x": false,
-      "shadow": false,
-      "phase": 0.2
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true,
+      "wind": 10
     },
     {
-      "sheet": "island1_scenery",
-      "prop": "flower_bed_warm",
+      "sheet": "belfry_forecourt",
+      "prop": "rose_standard",
       "pos": [
-        400,
-        256
+        384,
+        146
       ],
-      "layer": "ground",
-      "flip_x": true,
-      "shadow": false,
-      "phase": 0.6
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true,
+      "wind": 10
+    },
+    {
+      "sheet": "belfry_forecourt",
+      "prop": "rose_standard",
+      "pos": [
+        412,
+        146
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true,
+      "wind": 10
     }
   ],
-  "triggers": [],
+  "triggers": [
+    {
+      "id": "trig_forecourt_ward",
+      "rect": [
+        16,
+        208,
+        56,
+        64
+      ],
+      "string_id": "ISL1_PROMPT_TOWN_WARD",
+      "once": true,
+      "unless_flag": "seal_broken_1"
+    }
+  ],
   "design": {
-    "idea": "Grand Belfry Forecourt displaying the Twin Clapper Seal (Undercroft Spade + Manor Clapper), branching West to Chime Town and East to Manor Gardens, and hosting Scribe Worm's post-relight Silent Bell rumor.",
+    "idea": "The Grand Belfry's foot: its great door is the Twin Clapper Seal, one niche for the Undercroft's Spade (west) and one for the Manor's Clapper (east). Each niche has two vow lamps on its side of the processional that light when its dungeon is cleared, so the square shows what is done and which road is left. West to Chime Town, east to the Manor gardens; the Scribe Worm's Silent Bell rumour after the relight.",
     "kind": "story",
     "beat": "ki",
-    "teaches": "Shows both dungeon goals visually on the Twin Clapper Seal before climbing the Grand Belfry.",
+    "teaches": "Reads both dungeon goals at a glance: a filled niche and a lit pair of lamps = done; an empty niche and dark lamps = the road still to take. Ringing the forecourt bell sends a light down the unlit side toward its road. Fight: a thornhog owns the town half of the crossroads; dash across its roll (it flips, open), back it into a yew, the vow lamp or the wall (it crashes), or ring the bell so the herald's light runs down the road and dazzles it.",
     "decisions": 4,
-    "expert_s": 45,
+    "expert_s": 60,
     "reward": "twin_clapper_seal+silent_bell_rumor",
-    "why": "Macro crossroads linking Overworld, Town, Manor Gardens, and the Grand Belfry.",
+    "why": "The crossroads between the Manor, Chime Town and the Grand Belfry: a breathing room that says what's next. Since 2026-12-01 it is fought first: the Undercroft's unkept road is held by a thornhog (the gardens' DASH foe met again in the open), stood down when that vow's lamps light. One fight, off the Manor's side, so the Clapper's coming-home ceremony is never fought over.",
     "optional": true,
     "start": {
       "flags": [
         "seal_broken_1",
-        "undercroft_cleared",
         "manor_cleared"
       ]
     },
-    "exit": "exit_forecourt_toll",
+    "exit": "exit_forecourt_east",
     "solution": [
       {
-        "op": "interact",
-        "target": "lore_forecourt_uc"
+        "op": "goto",
+        "to": [
+          208,
+          240
+        ]
       },
       {
-        "op": "interact",
-        "target": "lore_forecourt_mn"
+        "op": "clear",
+        "zone": "belfry_forecourt",
+        "timeout": 60.0
       },
       {
         "op": "shoot",
         "from": [
           288,
-          328
+          232
         ],
         "target": "bell_forecourt_dawn"
       },
       {
+        "op": "wait",
+        "secs": 2.0
+      },
+      {
         "op": "expect_exit",
-        "exit": "exit_forecourt_toll"
+        "exit": "exit_forecourt_east"
       }
     ]
   },
-  "theme": "bell_outer"
+  "theme": "belfry_forecourt"
 }

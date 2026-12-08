@@ -35,6 +35,7 @@ const TRACK_CATALOG: Array[Dictionary] = [
 	{"cue": "ending_dawn", "name_key": "HUB_TRK_DAWN", "unlock": "ending"},
 ]
 
+var _drag := LxTouchUi.DragScroll.new()
 var _rows: Array[Dictionary] = []
 var _idx: int = 0
 var _scroll: int = 0
@@ -156,7 +157,11 @@ func _process(delta: float) -> void:
 func handle_menu_input(event: InputEvent) -> bool:
 	if not visible:
 		return false
+	var dn: int = _drag.feed(event, 12.0) # touch: a vertical drag steps the list
+	if dn != 0:
+		select_index(_idx + dn); return true
 	if event is InputEventMouseMotion:
+		if LxTouchUi.on(): return false # no hover on touch: the first tap picks
 		var mp: Vector2 = (event as InputEventMouseMotion).position
 		var hc: bool = _close_rect().has_point(mp)
 		if hc != _hover_close:
@@ -183,7 +188,7 @@ func handle_menu_input(event: InputEvent) -> bool:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			select_index(_idx + 1); _play_ui("ui_move"); return true
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			if _close_rect().has_point(mb.position):
+			if LxTouchUi.hits(_close_rect(), mb.position):
 				_play_ui("menu_close"); closed.emit(); return true
 			for ri: int in range(VISIBLE_ROWS):
 				var ei: int = _scroll + ri
@@ -314,4 +319,4 @@ func _draw() -> void:
 
 	var fy: float = PANEL.end.y - 16.0
 	draw_rect(Rect2(PANEL.position.x + 4.0, fy - 2.0, PANEL.size.x - 8.0, 1.0), LxPalette.PAL["dusk"])
-	LxPixelFont.draw(self, LxStrings.text("HUB_MUSIC_HINT"), Vector2(PANEL.position.x + 10.0, fy + 3.0), LxPalette.PAL["stone"], 1)
+	LxPixelFont.draw(self, LxTouchUi.hint("HUB_MUSIC_HINT"), Vector2(PANEL.position.x + 10.0, fy + 3.0), LxPalette.PAL["stone"], 1)

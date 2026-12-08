@@ -61,6 +61,7 @@ var lunge_reach: float = DEFAULT_LUNGE_REACH
 var lunge_tell_time: float = DEFAULT_LUNGE_WINDUP
 var swing_r: float = DEFAULT_SWING_R
 var swing_arc: float = DEFAULT_SWING_ARC
+var lunge_speed: float = GAP_LUNGE_SPEED # spec `lunge_travel` (px over the lunge's 0.24 s commit): the plaza frog's lesson
 
 var wary: bool = false
 var lunge_attack: bool = false
@@ -71,6 +72,12 @@ var swings_count: int = 0
 var tutorial_wait_lantern: bool = false
 var _full_sheet: LxSpriteSheet = null
 var _bare_sheet: LxSpriteSheet = null
+var _views: Dictionary = {} # drawing only: the Doorman's sheet views by umbrella state and attack (LxWardenDraw)
+var _was_gone: bool = false
+var _reform_until: float = -1.0
+var _mo_prev: Vector2 = Vector2.ZERO # motion pass: last drawn position and hop phase (LxWardenDraw.motion)
+var _mo_hop: float = 0.0
+var _mo_off: Vector2 = Vector2.ZERO
 
 func _init() -> void:
 	kind = "warden"; max_hp = 4.0; hp = 4.0; body_radius = 5.0; routine_speed = 36.0
@@ -84,6 +91,7 @@ func setup(spec: Dictionary, p_director: LxAttackDirector = null, p_world: Node 
 	if spec.has("shield_hp"): shield_max = maxf(0.0, float(spec["shield_hp"]))
 	if spec.has("shield_gone_time"): shield_gone_duration = maxf(0.5, float(spec["shield_gone_time"]))
 	tutorial_wait_lantern = bool(spec.get("tutorial_wait_lantern", false))
+	lunge_speed = maxf(60.0, float(spec["lunge_travel"])) / LUNGE_SWING_TIME if spec.has("lunge_travel") else GAP_LUNGE_SPEED
 	shield_hp = shield_max; shield_gone_t = 0.0
 	wary = false; lunge_attack = false; deflect_charge = 0; swing_hit = false; swings_count = 0
 	pause_t = 0.0; look_t = 0.0; step_clock = 0.0
@@ -220,7 +228,7 @@ func _wear_shield(amount: float) -> bool:
 
 
 func _step_brain(dt: float) -> void:
-	if tutorial_wait_lantern and Lx.state != null and not Lx.state.has_lantern():
+	if tutorial_wait_lantern and LxIsland1TutorialFlow.plaza_frog_waits(self): # D7: lantern first, then the safe lamp
 		state = State.ROUTINE; state_timer = 0.0; alert_t = 0.0; rally_t = -1.0; facing = home_facing
 		return
 	if shield_max > 0.001 and shield_gone_t > 0.0:
@@ -385,7 +393,7 @@ func _enter_commit() -> void:
 
 
 func _step_commit(dt: float) -> void:
-	var spd: float = GAP_LUNGE_SPEED if lunge_attack else SWING_LUNGE_SPEED
+	var spd: float = lunge_speed if lunge_attack else SWING_LUNGE_SPEED
 	_move_step(swing_dir * spd * dt, false)
 	var wick_p: Vector2 = _get_wick_pos()
 	var to_w: Vector2 = wick_p - pos
@@ -460,7 +468,7 @@ func _walk_toward(dest: Vector2, dt: float) -> void:
 
 
 func _sees_target() -> bool:
-	if tutorial_wait_lantern and Lx.state != null and not Lx.state.has_lantern(): return false
+	if tutorial_wait_lantern and LxIsland1TutorialFlow.plaza_frog_waits(self): return false
 	var target_pos: Vector2 = _attention_target()
 	var to_t: Vector2 = target_pos - pos
 	var dist: float = to_t.length()
@@ -504,97 +512,29 @@ func _swing_tell_base() -> float: return tell_time
 func _lunge_tell_base() -> float: return lunge_tell_time
 func _swing_recover_duration() -> float: return recover_time
 func _post_recover_cooldown() -> float: return 0.95
-func _body_color() -> Color: return PAL["jade"] as Color
+func _body_color() -> Color: return PAL["night"] as Color
 func _shield_color() -> Color: return PAL["teal"] as Color
 
 func _has_active_shield() -> bool:
 	var guarding: bool = state == State.NOTICE or state == State.POSITION or state == State.WAIT_TOKEN or state == State.TELL
 	return guarding and shield_max > 0.001 and shield_hp > 0.001 and shield_gone_t <= 0.0
 
-func _build_bare_sheet() -> void:
-	_full_sheet = _sprite_sheet
-	_bare_sheet = null
-	if _full_sheet == null or not _full_sheet.animations.has("stagger"): return
-	if kind != "warden": return
-	var stag: Dictionary = _full_sheet.animations["stagger"] as Dictionary
-	var src_dirs: Dictionary = stag.get("dirs", {}) as Dictionary
-	if src_dirs.is_empty(): return
-	var bare_dirs: Dictionary = {}
-	for dk: Variant in src_dirs.keys():
-		var di: Dictionary = src_dirs[dk] as Dictionary
-		var rects_out: Array = []
-		for rv: Variant in (di.get("rects", []) as Array):
-			var r: Array = rv as Array
-			rects_out.append([r[0], float(r[1]) + 27.0, r[2], maxf(1.0, float(r[3]) - 27.0)])
-		bare_dirs[dk] = {"rects": rects_out, "ms": di.get("ms", [])}
-	var anc: Vector2 = _to_vec2(stag.get("anchor", null), _full_sheet.default_anchor)
-	_bare_sheet = LxSpriteSheet.new()
-	_bare_sheet.tex = _full_sheet.tex
-	_bare_sheet.default_anchor = Vector2(anc.x, anc.y - 27.0)
-	_bare_sheet.animations = {"routine": {"loop": true, "anchor": [anc.x, anc.y - 27.0], "dirs": bare_dirs}}
+func _build_bare_sheet() -> void: LxWardenDraw.build_views(self)
 
-func _sync_warden_sheet() -> void:
-	if _full_sheet == null or _bare_sheet == null: return
-	var bare: bool = (shield_max <= 0.001 or shield_hp <= 0.001 or shield_gone_t > 0.0) and state != State.STAGGER
-	_sprite_sheet = _bare_sheet if bare else _full_sheet
+func _sync_warden_sheet() -> void: LxWardenDraw.sync_sheet(self)
 
 func _draw() -> void:
 	_sync_warden_sheet()
+	if kind != "warden":
+		super._draw()
+		return
+	var m: Array = LxWardenDraw.motion(self, 1.0)
+	_mo_off = m[0] as Vector2
+	var base_sc: Vector2 = _sprite_scale
+	_sprite_scale = base_sc * (m[1] as Vector2)
 	super._draw()
+	_sprite_scale = base_sc
 
-func _draw_extra(off: Vector2) -> void:
-	var c := Vector2(roundf(off.x), roundf(off.y))
-	var fwd: Vector2 = Vector2.from_angle(facing)
-	var side := Vector2(-fwd.y, fwd.x)
-	if (tutorial_wait_lantern or shield_max <= 0.001) and state == State.ROUTINE:
-		var ec: Color = (PAL["gold"] if (LxHudFx.flash_reduced() or int(anim_t * 3.0) % 2 == 0) else PAL["coral"]) as Color
-		if absf(fwd.x) >= absf(fwd.y):
-			var ex: float = c.x + (4.0 if fwd.x >= 0.0 else -6.0)
-			draw_rect(Rect2(ex, c.y - 9.0, 2.0, 2.0), PAL["coral"] as Color)
-			draw_rect(Rect2(ex + (1.0 if fwd.x >= 0.0 else 0.0), c.y - 9.0, 1.0, 1.0), ec)
-		elif fwd.y > 0.0:
-			for sx: float in [-4.0, 2.0]:
-				draw_rect(Rect2(c.x + sx, c.y - 8.0, 2.0, 1.0), PAL["coral"] as Color)
-				draw_rect(Rect2(c.x + sx, c.y - 8.0, 1.0, 1.0), ec)
-	if clank_t > 0.0:
-		var cp: float = clampf(clank_t / 0.14, 0.0, 1.0)
-		var sc := Vector2(roundf(c.x + fwd.x * (body_radius + 3.5)), roundf(c.y + fwd.y * (body_radius + 3.5)))
-		for i: int in range(-2, 3):
-			var sa: float = facing + float(i) * 0.42
-			var sd: Vector2 = Vector2.from_angle(sa)
-			var slen: float = (5.5 if (i % 2 == 0) else 3.5) + (1.0 - cp) * 3.5
-			var tip := Vector2(roundf(sc.x + sd.x * slen), roundf(sc.y + sd.y * slen))
-			draw_line(sc, tip, (PAL["gold"] as Color) if (i % 2 == 0) else (PAL["apricot"] as Color), 1.0)
-			draw_rect(Rect2(tip, Vector2(1.0, 1.0)), PAL["cream"] as Color, true)
-	if _has_active_shield() and deflect_charge > 0:
-		var hot_d: bool = deflect_charge >= RICOCHET_NEED - 1
-		var pc: Color = (PAL["coral"] if LxHudFx.flash_reduced() else (PAL["cream"] if int(anim_t * 16.0) % 2 == 0 else PAL["coral"])) if hot_d else (PAL["gold"] as Color)
-		for di: int in range(mini(deflect_charge, 2)):
-			var s_off: float = (float(di) - 0.5) * 4.0 if deflect_charge >= 2 else 0.0
-			var dp := Vector2(roundf(c.x + fwd.x * (body_radius + 4.0) + side.x * s_off), roundf(c.y + fwd.y * (body_radius + 4.0) + side.y * s_off))
-			draw_rect(Rect2(dp - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), PAL["void"] as Color, true)
-			draw_rect(Rect2(dp, Vector2(1.0, 1.0)), pc, true)
-	if state == State.TELL:
-		var prog: float = 1.0 - clampf(state_timer / maxf(last_tell_duration, 0.05), 0.0, 1.0)
-		var locked_t: bool = state_timer <= 0.14 * _assist_tell_scale()
-		var glint_p := Vector2(roundf(c.x + fwd.x * (body_radius + 5.0 + prog * 4.0)), roundf(c.y + fwd.y * (body_radius + 5.0 + prog * 4.0)))
-		var arm: float = roundf((3.0 if (is_counter_attack or lunge_attack) else 2.0) + prog * 2.0 + (1.0 if locked_t else 0.0))
-		draw_line(glint_p + Vector2(-arm, 0.0), glint_p + Vector2(arm, 0.0), (PAL["cream"] if locked_t else PAL["apricot"]) as Color, 1.0)
-		draw_line(glint_p + Vector2(0.0, -arm), glint_p + Vector2(0.0, arm), (PAL["cream"] if locked_t else PAL["gold"]) as Color, 1.0)
-		draw_rect(Rect2(glint_p, Vector2(1.0, 1.0)), PAL["cream"] as Color, true)
-		if _has_active_shield():
-			var rim := Vector2(roundf(c.x + fwd.x * (body_radius + 3.0) + side.x * 2.0), roundf(c.y + fwd.y * (body_radius + 3.0) + side.y * 2.0))
-			draw_rect(Rect2(rim, Vector2(2.0, 1.0)), PAL["gold"] as Color, true)
-	elif state == State.COMMIT:
-		var dur: float = LUNGE_SWING_TIME if lunge_attack else SWING_TIME
-		var prog: float = 1.0 - clampf(state_timer / maxf(dur, 0.05), 0.0, 1.0)
-		var a0: float = facing - swing_arc * 0.95
-		var a1: float = lerpf(a0 + 0.35, facing + swing_arc * 0.95, prog)
-		draw_arc(c, body_radius + 14.5, a0, a1, 14, PAL["wine"] as Color, 3.0)
-		draw_arc(c, body_radius + 13.0, a0, a1, 14, PAL["apricot"] as Color, 2.0)
-		draw_arc(c, body_radius + 11.5, a0 + 0.15, a1, 12, PAL["gold"] as Color, 1.0)
-		var lead_d: Vector2 = Vector2.from_angle(a1)
-		var tip_a := Vector2(roundf(c.x + lead_d.x * (body_radius + 10.0)), roundf(c.y + lead_d.y * (body_radius + 10.0)))
-		var tip_b := Vector2(roundf(c.x + lead_d.x * (body_radius + 15.5)), roundf(c.y + lead_d.y * (body_radius + 15.5)))
-		draw_line(tip_a, tip_b, PAL["cream"] as Color, 2.0)
-		draw_rect(Rect2(tip_b, Vector2(1.0, 1.0)), PAL["cream"] as Color, true)
+func _visual_offset() -> Vector2: return _mo_off
+
+func _draw_extra(off: Vector2) -> void: LxWardenDraw.draw_extra(self, off)

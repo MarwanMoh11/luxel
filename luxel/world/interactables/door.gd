@@ -75,6 +75,7 @@ func _load_door_sheet() -> LxSpriteSheet:
 	elif th.begins_with("archive_"): th = "archive"
 	elif th == "inverted_palace": th = "inverted_palace_silver"
 	elif th == "wick_house_hub": th = "wick_house"
+	elif th.begins_with("manor_") and not FileAccess.file_exists("res://luxel/art/props/theme_%s_doors.json" % th): th = "manor"
 	var iid: int = clampi(island_id, 1, 8)
 	var skey: String = "%s|%d" % [th, iid]
 	if _door_sheet != null and _door_sheet_key == skey: return _door_sheet
@@ -156,7 +157,7 @@ func _count_island_beacons() -> int:
 	return got_isl
 
 func _ward_requirements_met() -> bool:
-	if Lx.state == null: return false
+	if Lx.state == null or not _script_lock_saved.is_empty(): return false
 	if not required_beacon_ids.is_empty():
 		for bid: String in required_beacon_ids:
 			if not Lx.state.lit_beacons.has(bid): return false

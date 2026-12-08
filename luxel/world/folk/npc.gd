@@ -31,6 +31,9 @@ var _narrated_once: bool = false
 func setup(spec: Dictionary) -> void:
 	super.setup(spec)
 	kind = "npc"
+	if LxDemo.active() and props.get("demo") is Dictionary: # demo-only overrides (e.g. a quest the demo can't finish)
+		props = props.duplicate(true)
+		props.merge(props["demo"] as Dictionary, true)
 	radius = maxf(14.0, radius)
 	folk_id = str(props.get("folk", props.get("folk_id", "moth_kid")))
 	quest_id = str(props.get("quest", ""))
@@ -76,7 +79,9 @@ func _sync_presence() -> void:
 		vis = false
 	if rescuable and not rescue_flag.is_empty() and island_id != 0 and LxQuests.current().has_flag(rescue_flag):
 		vis = false
-	active = vis
+	if has_meta(&"lx_fled"): # the demo's hunt: the Curfew Keeper walked in and they ran (LxDemoHunt, this visit only)
+		vis = false
+	active = vis and not has_meta(&"lx_fleeing")
 	visible = vis
 
 
@@ -135,7 +140,22 @@ func interact(_actor: Node = null) -> bool:
 	return true
 
 
+## `pages_if`: [{"if": condition, "pages": [...]}], the first whose condition holds speaks before the quest
+## (e.g. Grandma's "not yet" while the Curfew Keeper mans the Foundry). [] when none holds.
+func _pages_if() -> Array:
+	var pif: Variant = props.get("pages_if", [])
+	if pif is Array and Lx.vars != null:
+		for e_v: Variant in (pif as Array):
+			if e_v is Dictionary and (e_v as Dictionary).get("pages") is Array \
+					and Lx.vars.eval(str((e_v as Dictionary).get("if", "false")), island_id, region_id):
+				return (e_v as Dictionary)["pages"] as Array
+	return []
+
+
 func _resolved_pages() -> Array:
+	var pif: Array = _pages_if()
+	if not pif.is_empty():
+		return pif
 	if not quest_id.is_empty():
 		var q: LxQuests = LxQuests.current()
 		if q.is_quest_done(quest_id):
@@ -184,7 +204,13 @@ func _finish_conversation() -> void:
 			_happy_t = 1.8
 		elif status == "advanced":
 			_emit_sfx("switch_on")
-			_bubble.show_strip(LxQuests.current().get_active_bubble_icons(quest_id), 0, 1, "gold")
+			var nxt: Array[String] = LxQuests.current().get_active_bubble_icons(quest_id)
+			var pif: Array = _pages_if()
+			if not pif.is_empty() and pif[0] is Array:
+				nxt.clear()
+				for ic: Variant in (pif[0] as Array):
+					nxt.append(str(ic))
+			_bubble.show_strip(nxt, 0, 1, "gold")
 	if rescuable and not rescue_flag.is_empty() and not LxQuests.current().has_flag(rescue_flag):
 		LxQuests.current().set_flag(rescue_flag, true)
 		_emit_sfx("quest_done")

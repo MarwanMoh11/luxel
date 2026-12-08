@@ -21,6 +21,7 @@ var damage: float = 1.0
 var age: float = 0.0
 var max_age: float = 4.0
 var color_key: String = "coral"
+const WARM_KEYS: Array[String] = ["coral", "apricot", "gold", "wine", "rose", "cream"] ## drawn rose (Round 2)
 var core_key: String = "cream"
 var source_kind: String = "boss_bolt"
 var telegraphed: bool = true
@@ -195,7 +196,11 @@ func draw_bolt(ci: CanvasItem, local_off: Vector2, clock: float, flash_red: bool
 		return
 	var p: Vector2 = (pos + local_off).round()
 	var r: float = radius
-	var rim_col: Color = LxPalette.color("ice" if frozen_t > 0.0 else color_key, "coral")
+	# Round 2 (D4L WARNSTYLE, wine danger): a warm enemy shot is rose round a cream core with a wine tail; gold is Wick's
+	# alone. Cool keys (ice, sky, blue, lime...) are mechanics and keep their colour.
+	var rk: String = "ice" if frozen_t > 0.0 else ("rose" if WARM_KEYS.has(color_key) else color_key)
+	var rim_col: Color = LxPalette.color(rk, "rose")
+	var tail_col: Color = (PAL["wine"] as Color) if rk == "rose" else rim_col
 	var core_col: Color = LxPalette.color(core_key, "cream")
 	var void_col: Color = PAL["void"] as Color
 
@@ -204,7 +209,7 @@ func draw_bolt(ci: CanvasItem, local_off: Vector2, clock: float, flash_red: bool
 		var tail: Vector2 = (p - dir * minf(10.0, r * 2.2)).round()
 		var tail_w: float = maxf(1.0, roundf(r * 0.7))
 		ci.draw_line(tail, p, void_col, roundf(r) + 2.0)
-		ci.draw_line(tail, p, rim_col, tail_w)
+		ci.draw_line(tail, p, tail_col, tail_w)
 
 	ci.draw_circle(p, r + (1.8 if not reflectable else 1.2), void_col)
 	ci.draw_circle(p, r, rim_col)
@@ -226,4 +231,4 @@ func draw_bolt(ci: CanvasItem, local_off: Vector2, clock: float, flash_red: bool
 		ci.draw_line(p + Vector2(-fr, 0.0), p + Vector2(fr, 0.0), PAL["ice"] as Color, 1.0)
 		ci.draw_line(p + Vector2(0.0, -fr), p + Vector2(0.0, fr), PAL["ice"] as Color, 1.0)
 	elif mode == "boomerang" and returning:
-		ci.draw_arc(p, r + 2.0, 0.0, TAU, 10, PAL["gold"] as Color, 1.0)
+		ci.draw_arc(p, r + 2.0, 0.0, TAU, 10, PAL["rose"] as Color, 1.0)

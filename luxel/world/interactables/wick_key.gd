@@ -132,35 +132,13 @@ func _draw() -> void:
 		return
 	var bob: float = roundf(sin(float(_anim_frame) * TAU / 24.0) * 1.5)
 	var is_boss: bool = key_kind == "keepers_flame"
-	var body_c: Color = (PAL["coral"] if is_boss else PAL["apricot"]) as Color
-	var hi_c: Color = (PAL["apricot"] if is_boss else PAL["gold"]) as Color
 	var core_c: Color = PAL["cream"] as Color
 	var sw: float = 6.0 if bob < 0.0 else 8.0
 	draw_rect(Rect2(-floorf(sw * 0.5), 6.0, sw, 2.0), PAL["void"])
 	draw_rect(Rect2(-floorf(sw * 0.5) + 1.0, 5.0, sw - 2.0, 1.0), PAL["night"])
 	var y: float = bob - 1.0
-	draw_rect(Rect2(-2.0, y - 8.0, 4.0, 2.0), PAL["void"])
-	draw_rect(Rect2(-4.0, y - 6.0, 8.0, 5.0), PAL["void"])
-	draw_rect(Rect2(-5.0, y - 5.0, 10.0, 3.0), PAL["void"])
-	draw_rect(Rect2(-3.0, y - 1.0, 6.0, 2.0), PAL["void"])
-	draw_rect(Rect2(-2.0, y + 1.0, 4.0, 6.0), PAL["void"])
-	draw_rect(Rect2(1.0, y + 2.0, 4.0, 5.0), PAL["void"])
-	draw_rect(Rect2(-1.0, y - 7.0, 2.0, 1.0), hi_c)
-	draw_rect(Rect2(-3.0, y - 5.0, 6.0, 4.0), body_c)
-	draw_rect(Rect2(-4.0, y - 4.0, 8.0, 2.0), body_c)
-	draw_rect(Rect2(-3.0, y - 5.0, 4.0, 1.0), hi_c)
-	draw_rect(Rect2(-4.0, y - 4.0, 1.0, 2.0), core_c)
-	draw_rect(Rect2(-2.0, y - 4.0, 4.0, 2.0), PAL["night"])
 	var gem_c: Color = (PAL["gold"] if is_boss else LxBiomePalette.col(island_id, "glow")) as Color
-	draw_rect(Rect2(-1.0, y - 4.0, 2.0, 2.0), gem_c)
-	draw_rect(Rect2(-1.0, y - 4.0, 1.0, 1.0), core_c)
-	draw_rect(Rect2(-2.0, y - 1.0, 4.0, 1.0), hi_c)
-	draw_rect(Rect2(-1.0, y, 2.0, 6.0), body_c)
-	draw_rect(Rect2(-1.0, y, 1.0, 5.0), hi_c)
-	draw_rect(Rect2(1.0, y + 2.0, 3.0, 1.0), hi_c)
-	draw_rect(Rect2(1.0, y + 3.0, 2.0, 1.0), body_c)
-	draw_rect(Rect2(1.0, y + 5.0, 3.0, 1.0), hi_c)
-	draw_rect(Rect2(2.0, y + 2.0, 1.0, 1.0), core_c)
+	LxKeyArt.draw(self, Vector2(0.0, y), is_boss, gem_c) # the one key look (D4C_N5): same pixels as before
 	if _anim_frame >= 18 and _anim_frame <= 21:
 		var sx: float = -4.0
 		var sy: float = y - 6.0

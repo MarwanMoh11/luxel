@@ -4,9 +4,11 @@ extends Node2D
 ## using strictly the 20 opaque Last Light palette colours (LxPalette.PAL).
 
 const PAL: Dictionary = LxPalette.PAL
-const VIEW_W: float = 340.0
+static var VIEW_W: float:
+	get: return 340.0 + LxView.pad() * 2.0
 const VIEW_H: float = 200.0
-const HALF_W: float = 170.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 170.0 + LxView.pad()
 const HALF_H: float = 100.0
 const MAX_PARTICLES: int = 32
 const MAX_SPARKS: int = 80
@@ -113,10 +115,11 @@ func configure(island_id: int, world_bounds: Rect2, is_dungeon: bool) -> void:
 	# Subtle close-up fireflies & drifting motes only (macro rain/comets/embers/ash live in LxBiomeWeather)
 	match _island_id:
 		1: # Bell Isle: warm fireflies, distant sparkles & eastward arrival petals toward Moonlit Bridge
-			_add_group(rng, 7 if d else 8, Kind.GLOW, "gold", "", "cream", -4.0, 4.0, -3.0, 2.0, 7.0, 1.5, 2.6)
-			_add_group(rng, 4 if d else 4, Kind.TWINKLE, "ice", "", "cream", -1.2, 1.2, -1.0, 1.0, 1.5, 1.4, 2.4)
+			# Quiet night (Marwan, 2026-12-04: "way more ambient"): few outdoors, none indoors (LxAmbientAir places dust by the lamps)
 			if not d:
-				_add_group(rng, 4, Kind.FLAKE, "gold", "apricot", "cream", 10.0, 16.0, -1.4, 1.4, 2.2, 1.3, 2.1)
+				_add_group(rng, 3, Kind.GLOW, "gold", "", "cream", -4.0, 4.0, -3.0, 2.0, 7.0, 1.5, 2.6)
+				_add_group(rng, 2, Kind.TWINKLE, "ice", "", "cream", -1.2, 1.2, -1.0, 1.0, 1.5, 1.4, 2.4)
+				_add_group(rng, 2, Kind.FLAKE, "gold", "apricot", "cream", 10.0, 16.0, -1.4, 1.4, 2.2, 1.3, 2.1)
 		2: # Tidewater Harbor: gentle lantern sparkles & coastal dust motes
 			_add_group(rng, 6 if d else 8, Kind.TWINKLE, "gold", "", "cream", -2.0, 3.0, -4.0, -1.0, 4.0, 1.8, 3.0)
 			_add_group(rng, 5 if d else 6, Kind.MOTE, "ice", "sky", "ice", 3.0, 8.0, -2.0, 2.0, 3.0, 1.2, 2.2)
@@ -471,25 +474,19 @@ func _on_enemy_hit(enemy: Object, hit: Object, result: int) -> void:
 		return
 	var pos: Vector2 = ((enemy as Node2D).global_position if enemy is Node2D else _player_pos()) + Vector2(0.0, -5.0)
 	var hdir: Vector2 = (hit.get("dir") as Vector2) if (hit != null and hit.get("dir") is Vector2) else (pos - _player_pos()).normalized()
-	if result <= 0:
-		_spawn_sparks(pos, 4, Ramp.STEEL, 34.0, 68.0, 0.16, 0.26, 6.0, 0.0, 2)
-		_spawn_ring(pos, 2.0, 10.0, 0.18, "ice", "stone", true)
-	elif result == 1:
-		_spawn_sparks(pos, 5, Ramp.GOLD, 32.0, 64.0, 0.18, 0.30, 5.2, 8.0, 2, hdir)
-		_spawn_slash(pos, hdir, 10.0, 0.10, "cream", "gold")
-	elif result == 2:
-		_spawn_sparks(pos, 10, Ramp.GOLD, 48.0, 96.0, 0.24, 0.42, 4.2, 16.0, 3, hdir)
-		_spawn_ring(pos, 3.0, 22.0, 0.28, "cream", "gold", false)
-		_spawn_slash(pos, hdir, 18.0, 0.15, "cream", "apricot")
+	# The foe's own LxHitReact draws the contact (glint, one ring on heavy hits, sparks): no second ring or slash here
+	# (D3_CLEAN). A landed opener keeps its extra sparks and the camera's kick.
+	if result == 2:
+		_spawn_sparks(pos, 4, Ramp.GOLD, 48.0, 96.0, 0.20, 0.34, 4.2, 16.0, 2, hdir)
 		if Lx.camera != null and is_instance_valid(Lx.camera) and Lx.camera.has_method("add_kick"):
 			Lx.camera.call("add_kick", hdir, 2.8)
 		_emit_juice(0.24, 0.032)
 
 func _on_enemy_killed(e: Object, _k: String, pos: Vector2, opened: bool) -> void:
+	if LxBossDeathBeat.holds(e): return # D11 DEATHWAIT r3: a boss with a death beat has its own burst (no sparks, orbs, gust)
 	var p: Vector2 = pos + Vector2(0.0, -4.0)
 	_spawn_sparks(p, 6, Ramp.SHADOW, 20.0, 52.0, 0.28, 0.48, 3.6, 12.0, 2)
-	_spawn_sparks(p, 10 if opened else 6, Ramp.GOLD, 34.0, 82.0, 0.26, 0.50, 3.8, 28.0, 3 if opened else 2)
-	_spawn_ring(p, 4.0, 26.0, 0.34, "cream" if opened else "gold", "gold" if opened else "apricot", false)
+	_spawn_sparks(p, 6 if opened else 4, Ramp.GOLD, 34.0, 82.0, 0.26, 0.50, 3.8, 28.0, 2)
 	var drop_v: Variant = e.get("shard_drop") if (e != null and is_instance_valid(e)) else 2
 	var drop_n: int = int(drop_v) if (drop_v is int or drop_v is float) else 2
 	if drop_n > 0:
@@ -548,12 +545,20 @@ func _discovery_burst(pos: Vector2, warm: bool) -> void:
 	_gust_particles(pos, 72.0, 68.0)
 	_emit_juice(0.25)
 
-func _on_boss_defeated(bid: String, _i: int) -> void: _grand_burst(_boss_pos(bid), true)
+func _on_boss_defeated(bid: String, _i: int) -> void: LxBossDeathBeat.unless_beat(_grand_burst.bind(_boss_pos(bid), true)) # D11 DEATHWAIT r3: no pillar for a boss with a death beat
 func _on_great_lamp_relit(_i: int) -> void: _grand_burst(_interactable_pos("great_lamp", "great_lamp"), true)
-func _on_shrine_claimed(sid: String, _m: String) -> void: _discovery_burst(_interactable_pos(sid, "shrine"), true)
-func _on_beacon_lit(_i: int, bid: String) -> void: _discovery_burst(_interactable_pos(bid, "beacon"), true)
+# D5 (2026-12-05): the beam "out of Wick" Marwan saw. Bell Isle's Orchard beacon grants the dash as "shrine_dash", a
+# shrine removed at load, so the lookup fell back to the player and raised an 88 px pillar on Wick; and every beacon
+# raised one over itself. No shrine found = no burst; Bell Isle's beacons show their own catch (LxBeaconCeremony).
+func _on_shrine_claimed(sid: String, _m: String) -> void:
+	var it: Variant = Lx.world.call("find_interactable", sid) if (Lx.world != null and is_instance_valid(Lx.world) and Lx.world.has_method("find_interactable")) else null
+	if it is Node2D and is_instance_valid(it): _discovery_burst((it as Node2D).global_position, true)
+func _on_beacon_lit(i: int, bid: String) -> void:
+	if i != 1: _discovery_burst(_interactable_pos(bid, "beacon"), true)
 func _on_waystone_lit(_i: int, wid: String) -> void: _discovery_burst(_interactable_pos(wid, "waystone"), false)
-func _on_seal_broken(_i: int, sid: String) -> void: _discovery_burst(_interactable_pos(sid, "obsidian_seal"), false)
+func _on_seal_broken(_i: int, sid: String) -> void: # D5: only where a seal stands (Bell Isle's arch seal has no node: it hit Wick)
+	var it: Variant = Lx.world.call("find_interactable", sid) if (Lx.world != null and is_instance_valid(Lx.world) and Lx.world.has_method("find_interactable")) else null
+	if it is Node2D and is_instance_valid(it): _discovery_burst((it as Node2D).global_position, false)
 
 func _on_lantern_hung(pos: Vector2) -> void:
 	_spawn_ring(pos, 3.0, 18.0, 0.26, "cream", "gold", false)

@@ -1,571 +1,526 @@
 class_name LxMapScreen
 extends Node2D
-## Archipelago map and Waystone fast travel (SWARM_SPEC 3.8).
-## Shows explored regions (unexplored stay dark), lit Waystones, Beacons, Dungeon icon,
-## and ember/secret counts (counts only, never secret locations).
+const LxUiJuiceRef := preload("res://luxel/ui/ui_juice.gd")
+## The map (docs/fullgame/epic/MAP_OVERHAUL.md): one screen and one zoom ladder, floor -> island -> world.
+## It opens where Wick is. Q/E, the wheel or LB/RB zoom; arrows, the stick or the mouse look around; Enter travels
+## from a lit waystone or opens a dungeon floor. It also keeps the explored-cells record ticking (LxMapFog).
 
 signal closed()
 signal fast_travel_requested(island_id: int, waystone_id: String)
 
-const HUB_POS := Vector2(32.0, 42.0)
-const ISLAND_POS: Array[Vector2] = [
-	Vector2(44.0, 74.0), Vector2(76.0, 56.0), Vector2(108.0, 80.0), Vector2(140.0, 58.0),
-	Vector2(172.0, 78.0), Vector2(204.0, 54.0), Vector2(236.0, 76.0), Vector2(268.0, 58.0),
-]
-
-const PANEL_RECT := Rect2(12.0, 10.0, 296.0, 160.0)
-const PLINTH_TOP: Array[String] = ["jade", "teal", "jade", "teal", "blue", "plum", "sky", "dusk"]
-const PLINTH_RIM: Array[String] = ["pine", "pine", "pine", "jade", "deep", "wine", "blue", "plum"]
-
-const ISLAND_ZONE_KEYS: Dictionary = {
-	1: ["ZONE_PLAZA", "ZONE_ORCHARD", "ZONE_OBSERVATORY", "ZONE_GLASSHOUSE", "ZONE_BRIDGE", "ZONE_BELL_TOWER"],
-	2: ["ZONE_ISL2_1", "ZONE_ISL2_2", "ZONE_ISL2_3", "ZONE_ISL2_4", "ZONE_ISL2_5", "ZONE_ISL2_6"],
-	3: ["ZONE_ISL3_1", "ZONE_ISL3_2", "ZONE_ISL3_3", "ZONE_ISL3_4", "ZONE_ISL3_5", "ZONE_ISL3_6"],
-	4: ["ZONE_ISL4_1", "ZONE_ISL4_2", "ZONE_ISL4_3", "ZONE_ISL4_4", "ZONE_ISL4_5", "ZONE_ISL4_6"],
-	5: ["ZONE_ISL5_1", "ZONE_ISL5_2", "ZONE_ISL5_3", "ZONE_ISL5_4", "ZONE_ISL5_5", "ZONE_ISL5_6"],
-	6: ["ZONE_ISL6_1", "ZONE_ISL6_2", "ZONE_ISL6_3", "ZONE_ISL6_4", "ZONE_ISL6_5", "ZONE_ISL6_6"],
-	7: ["ZONE_ISL7_1", "ZONE_ISL7_2", "ZONE_ISL7_3", "ZONE_ISL7_4", "ZONE_ISL7_5", "ZONE_ISL7_6"],
-	8: ["ZONE_ISL8_1", "ZONE_ISL8_2", "ZONE_ISL8_3", "ZONE_ISL8_4"],
-}
-
-const WAYSTONE_LABEL_KEYS: Dictionary = {
-	"ws_lighthouse_upper": "WS_LIGHTHOUSE_UPPER",
-	"ws_oak_upper": "WS_OAK_UPPER",
-}
-
 enum View { ARCHIPELAGO, ISLAND, DUNGEON }
 
-var _view: int = View.ARCHIPELAGO
-var _selected_island: int = 1
-var _selected_dungeon_idx: int = 0
-var _island_dungeons: Array[Dictionary] = []
-var _island_nodes: Array[Dictionary] = []
-var _island_node_idx: int = 0
-var _hover_island: int = -1
-var _hover_tab: int = -1
-var _waystone_idx: int = 0
-var _ws_scroll: int = 0
-var _ws_filter_island: int = -1 # -1 = ALL, 0 = HUB, 1..8 = island
-var _waystone_list: Array[Dictionary] = [] # {island_id, waystone_id, label}
-var _elapsed: float = 0.0
+const PANEL_RECT := Rect2(12.0, 10.0, 296.0, 160.0)
+const LEGEND_RECT := Rect2(252.0, 24.0, 52.0, 124.0)
+const INFO_Y: float = 151.0
+const FOOT_Y: float = 161.0
+const LOOK_SPEED: float = 60.0 ## map px (tiles) per second
+const FOG_TICK_S: float = 0.2
+## World level: the journey snakes 1-2-3 / 6-5-4 / 7-8, the hub sits last.
+const HUB_POS := Vector2(209.0, 126.0)
+const ISLAND_POS: Array[Vector2] = [ # nudged off a strict grid so it reads as a sea chart (D4M)
+	Vector2(56.0, 45.0), Vector2(133.0, 49.0), Vector2(208.0, 43.0), Vector2(211.0, 86.0),
+	Vector2(130.0, 83.0), Vector2(53.0, 88.0), Vector2(58.0, 124.0), Vector2(134.0, 122.0),
+]
+const ISLES_PNG: String = "res://luxel/art/ui/map_isles.png"
+const ISLES_JSON: String = "res://luxel/art/ui/map_isles.json"
+const ISLES_CELL := Vector2i(48, 32)
 
-func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; visible = false
-func close() -> void: visible = false
+var _view: int = View.ISLAND
+var _selected_island: int = 1
+var _floor_did: String = ""
+var _island_data: Dictionary = {}
+var _island_nodes: Array[Dictionary] = []
+var _island_node_idx: int = -1 ## marker under the cursor
+var _cursor: Vector2 = Vector2.ZERO
+var _pan: Vector2 = Vector2.ZERO
+var _goal: Dictionary = {}
+var _hover_island: int = -1
+var _elapsed: float = 0.0
+var _fog_t: float = 0.0
+var _from_pause: bool = false
+var _look_active: bool = false
+var _warm_bound: bool = false
+## Lit waystones per island filter (-1 all, 0 hub, n island); travel itself happens on the island map.
+var _ws_filter_island: int = -1
+var _waystone_list: Array[Dictionary] = []
+var _isles_tex: Texture2D = null
+var _isles_rects: Dictionary = {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+
+
+func close() -> void:
+	visible = false
+
+
+func current_level() -> int:
+	return _view
+
 
 func open() -> void:
 	if Lx.data_islands.is_empty(): Lx.load_all_data()
-	_selected_island = Lx.state.island_id if Lx.state != null else 1
-	_ws_filter_island = _selected_island
-	_hover_tab = -1
-	_rebuild_dungeons()
-	_rebuild_island_nodes()
-	_view = View.ISLAND
-	if Lx.state != null and Lx.packs != null:
-		var cur_did: String = Lx.packs.dungeon_of(Lx.state.island_id, Lx.state.region_id)
-		if not cur_did.is_empty():
-			for di: int in range(_island_dungeons.size()):
-				if str(_island_dungeons[di].get("id", "")) == cur_did:
-					_selected_dungeon_idx = di
-					_view = View.DUNGEON
-					break
-	_waystone_idx = 0; _ws_scroll = 0; _rebuild_waystones()
+	LxMapFog.tick()
+	var ret: Variant = Lx.ui.get("_return_screen") if Lx.ui != null else null
+	_from_pause = ret is int and int(ret) == LxUiRoot.Screen.PAUSE
+	var isl: int = Lx.state.island_id if Lx.state != null else 1
+	var did: String = Lx.packs.dungeon_of(isl, Lx.state.region_id) if (Lx.state != null and Lx.packs != null) else ""
+	_enter_island(isl)
+	_floor_did = did
+	_view = View.DUNGEON if not did.is_empty() else View.ISLAND
+	_ws_filter_island = isl; _rebuild_waystones()
 	_elapsed = 0.0; visible = true
 	_play_ui_sfx("map_open")
 	queue_redraw()
 
+
 func set_view(v: int) -> void:
 	_view = clampi(v, View.ARCHIPELAGO, View.DUNGEON)
-	_rebuild_dungeons()
-	_rebuild_island_nodes()
+	if _view == View.ISLAND:
+		_enter_island(_selected_island)
+	elif _view == View.DUNGEON and (_floor_did.is_empty() or Lx.packs == null or int(Lx.packs.dungeon(_floor_did).get("island", -1)) != _selected_island):
+		var dl: Array[Dictionary] = LxMapInfo.get_island_dungeons(_selected_island)
+		_floor_did = str(dl[0].get("id", "")) if not dl.is_empty() else ""
 	queue_redraw()
 
+
 func select_island(isl: int) -> void:
-	_select_island(clampi(isl, 0, 8))
+	_enter_island(clampi(isl, 0, 8))
+	queue_redraw()
 
-func _rebuild_dungeons() -> void:
-	_island_dungeons = LxMapInfo.get_island_dungeons(_selected_island)
-	_selected_dungeon_idx = clampi(_selected_dungeon_idx, 0, maxi(0, _island_dungeons.size() - 1))
 
-func _rebuild_island_nodes() -> void:
-	_island_nodes = LxMapIsland.build_island_nodes(_selected_island)
-	_island_node_idx = clampi(_island_node_idx, 0, maxi(0, _island_nodes.size() - 1))
+## Zoom one step: dir < 0 out (floor -> island -> world), dir > 0 in.
+func zoom(dir: int) -> void:
+	if dir < 0:
+		if _view == View.ARCHIPELAGO: _play_ui_sfx("denied"); return
+		if _view == View.DUNGEON:
+			_view = View.ISLAND
+			for m: Dictionary in _island_nodes:
+				if str(m.get("dungeon_id", "")) == _floor_did: _cursor = m["pos"] as Vector2; _center_on(_cursor); break
+		else:
+			_view = View.ARCHIPELAGO
+	else:
+		if _view == View.DUNGEON: _play_ui_sfx("denied"); return
+		if _view == View.ARCHIPELAGO:
+			if not _is_island_explored(_selected_island): _play_ui_sfx("denied"); return
+			_enter_island(_selected_island); _view = View.ISLAND
+		else:
+			var did: String = _dungeon_to_open()
+			if did.is_empty(): _play_ui_sfx("denied"); return
+			_floor_did = did; _view = View.DUNGEON
+	_play_ui_sfx("ui_move"); queue_redraw()
+
+
+func _dungeon_to_open() -> String:
+	if _island_node_idx >= 0 and _island_node_idx < _island_nodes.size():
+		var hd: String = str(_island_nodes[_island_node_idx].get("dungeon_id", ""))
+		if not hd.is_empty(): return hd
+	if Lx.state != null and Lx.packs != null and Lx.state.island_id == _selected_island:
+		return Lx.packs.dungeon_of(_selected_island, Lx.state.region_id)
+	return ""
+
+
+func _enter_island(isl: int) -> void:
+	_selected_island = isl
+	_island_data = LxMapTerrain.get_island(isl)
+	_island_nodes = LxMapIsland.build_island_nodes(isl)
+	var wk: Dictionary = LxMapIsland.wick_on_map(isl, _island_data)
+	var sz := Vector2(_island_data.get("size", Vector2i(2, 2)) as Vector2i)
+	_cursor = wk["pos"] as Vector2 if not wk.is_empty() else (sz * 0.5).round()
+	_goal = LxMapIsland.goal(isl, _island_data, _cursor)
+	_center_on(_cursor)
+	_island_node_idx = LxMapIsland.marker_at(_island_nodes, _cursor)
+	_look_active = false
+
+
+func _center_on(p: Vector2) -> void:
+	var sz := Vector2(_island_data.get("size", Vector2i(2, 2)) as Vector2i)
+	var v: Vector2 = LxMapIsland.view_map_size(_island_data)
+	_pan = Vector2(clampf(roundf(p.x - v.x * 0.5), 0.0, maxf(0.0, sz.x - v.x)), clampf(roundf(p.y - v.y * 0.5), 0.0, maxf(0.0, sz.y - v.y)))
+
+
+## Builds the island map during the region-load frame, so the first open of an island costs nothing.
+func _on_region_entered(isl: int, _rid: String) -> void:
+	LxMapTerrain.get_island(isl)
+
 
 func _process(delta: float) -> void:
+	if not _warm_bound and Lx.events != null:
+		_warm_bound = true
+		Lx.events.region_entered.connect(_on_region_entered)
+	_fog_t += delta
+	if _fog_t >= FOG_TICK_S:
+		_fog_t = 0.0
+		LxMapFog.tick()
+	if not visible:
+		return
+	_elapsed += delta
+	if _view == View.ISLAND and not _island_data.is_empty():
+		var v: Vector2 = Input.get_vector("lx_move_left", "lx_move_right", "lx_move_up", "lx_move_down")
+		if v.length_squared() > 0.01:
+			_look_at(_cursor + v * LOOK_SPEED * delta)
+	queue_redraw()
+
+
+func _look_at(p: Vector2) -> void:
+	var sz := Vector2(_island_data.get("size", Vector2i(2, 2)) as Vector2i)
+	_cursor = p.clamp(Vector2.ZERO, sz - Vector2.ONE)
+	_pan = LxMapIsland.pan_to_show(_island_data, _pan, _cursor)
+	_look_active = true
+	var hi: int = LxMapIsland.marker_at(_island_nodes, _cursor)
+	if hi != _island_node_idx:
+		_island_node_idx = hi
+		if hi >= 0: _play_ui_sfx("ui_move")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
 	if not visible: return
-	_elapsed += delta; queue_redraw()
+	if _from_pause and LxUiNav.handle_tab_bar_key(event, 4):
+		get_viewport().set_input_as_handled(); return
+	if event is InputEventMouseMotion:
+		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		if mm.relative.length_squared() > 0.0 and not LxTouchUi.on(): _on_mouse_move(mm.position) # no hover on touch
+		return
+	if event is InputEventScreenDrag and _view == View.ISLAND and not _island_data.is_empty():
+		_drag_pan((event as InputEventScreenDrag).relative); get_viewport().set_input_as_handled(); return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if not mb.pressed: return
+		match mb.button_index:
+			MOUSE_BUTTON_LEFT:
+				if _from_pause and LxUiNav.handle_tab_bar_click(mb.position, 4): pass
+				elif LxTouchUi.on() and _touch_pill(mb.position): pass
+				else: _on_click(mb.position)
+			MOUSE_BUTTON_RIGHT: _close()
+			MOUSE_BUTTON_WHEEL_UP: zoom(1)
+			MOUSE_BUTTON_WHEEL_DOWN: zoom(-1)
+		get_viewport().set_input_as_handled(); return
+	# Q/E / LB/RB zoom when the map is open on its own; from pause they walk the tabs (LxUiNav), so there Z/X, the wheel
+	# and the triggers zoom (D4M, blind round 2 item 7).
+	var zs: int = LxUiNav.page_step(event)
+	if zs != 0:
+		zoom(zs); get_viewport().set_input_as_handled(); return
+	if _key_just(event, KEY_Q) or _joy_btn(event, JOY_BUTTON_LEFT_SHOULDER):
+		zoom(-1); get_viewport().set_input_as_handled(); return
+	if _key_just(event, KEY_E) or _joy_btn(event, JOY_BUTTON_RIGHT_SHOULDER):
+		zoom(1); get_viewport().set_input_as_handled(); return
+	if event.is_action_pressed("lx_ui_cancel") or event.is_action_pressed("lx_map") or _key_just(event, KEY_ESCAPE) or (not _from_pause and _key_just(event, KEY_TAB)):
+		_close(); get_viewport().set_input_as_handled(); return
+	var accept: bool = event.is_action_pressed("lx_ui_accept") or _key_just(event, KEY_ENTER) or _key_just(event, KEY_SPACE)
+	if _view == View.ARCHIPELAGO:
+		var step: int = 0
+		if event.is_action_pressed("lx_move_left") or _key_just(event, KEY_LEFT): step = -1
+		elif event.is_action_pressed("lx_move_right") or _key_just(event, KEY_RIGHT): step = 1
+		if step != 0:
+			_enter_island(posmod(_selected_island + step, 9)); _play_ui_sfx("ui_move"); queue_redraw()
+			get_viewport().set_input_as_handled()
+		elif accept:
+			zoom(1); get_viewport().set_input_as_handled()
+	elif _view == View.ISLAND and accept:
+		_activate_marker(); get_viewport().set_input_as_handled()
+
+
+func _close() -> void:
+	_play_ui_sfx("menu_close"); closed.emit()
+
+
+func _on_mouse_move(mpos: Vector2) -> void:
+	if _view == View.ISLAND and LxMapIsland.VIEW.has_point(mpos) and not _island_data.is_empty():
+		_look_at((mpos - LxMapIsland.image_origin(_island_data, _pan)) / LxMapIsland.px(_island_data))
+	elif _view == View.ARCHIPELAGO:
+		var hv: int = _world_hit(mpos)
+		if hv != _hover_island:
+			_hover_island = hv
+			if hv >= 0: _play_ui_sfx("ui_move")
+
+
+func _on_click(mpos: Vector2) -> void:
+	if _view == View.ISLAND and LxMapIsland.VIEW.has_point(mpos):
+		var prev: int = _island_node_idx
+		_on_mouse_move(mpos)
+		# Touch has no hover: the first tap picks a marker, a second tap on it travels/opens.
+		if not LxTouchUi.on() or (prev >= 0 and prev == _island_node_idx): _activate_marker()
+	elif _view == View.ARCHIPELAGO:
+		var hit: int = _world_hit(mpos)
+		if hit < 0: return
+		if hit == _selected_island: zoom(1)
+		else: _enter_island(hit); _play_ui_sfx("ui_move")
+
+
+## Touch: a finger drag on the island view slides the map (half-tile steps keep whole screen pixels).
+func _drag_pan(rel: Vector2) -> void:
+	var sz := Vector2(_island_data.get("size", Vector2i(2, 2)) as Vector2i)
+	var room: Vector2 = (sz - LxMapIsland.view_map_size(_island_data)).max(Vector2.ZERO)
+	_pan = (_pan - rel / LxMapIsland.px(_island_data)).clamp(Vector2.ZERO, room).snapped(Vector2(0.5, 0.5))
+	_look_active = false
+	queue_redraw()
+
+
+## Touch: the footer's tappable pills as [label, action]; action is out, in, act (travel/open) or back.
+func _touch_pills() -> Array:
+	var out: Array = [[LxStrings.text("TOUCH_ZOOM_OUT"), "out"], [LxStrings.text("TOUCH_ZOOM_IN"), "in"], [LxStrings.text("OPT_BACK"), "back"]]
+	if _view == View.ISLAND and _island_node_idx >= 0 and _island_node_idx < _island_nodes.size():
+		var nd: Dictionary = _island_nodes[_island_node_idx]
+		if str(nd["kind"]) == "waystone" and bool(nd.get("on", false)) and not _is_here(nd): out.push_front([LxStrings.text("TOUCH_MAP_TRAVEL"), "act"])
+		elif str(nd["kind"]) == "dungeon": out.push_front([LxStrings.text("TOUCH_MAP_OPEN"), "act"])
+	return out
+
+
+## Pill rects, right-aligned in the footer row.
+func touch_pill_rects() -> Array[Rect2]:
+	var pills: Array = _touch_pills()
+	var rs: Array[Rect2] = LxTouchUi.pill_rects(pills.map(func(pl: Array) -> String: return str(pl[0])), 0.0, FOOT_Y - 3.0)
+	var dx: float = PANEL_RECT.end.x - 5.0 - rs[rs.size() - 1].end.x
+	for i: int in range(rs.size()): rs[i].position.x += dx
+	return rs
+
+
+func _touch_pill(p: Vector2) -> bool:
+	var pills: Array = _touch_pills()
+	var hit: int = LxTouchUi.pill_at(touch_pill_rects(), p)
+	if hit < 0: return false
+	match str(pills[hit][1]):
+		"out": zoom(-1)
+		"in": zoom(1)
+		"act": _activate_marker()
+		_: _close()
+	return true
+
+
+func _draw_touch_footer() -> void:
+	var h: String = "" if _view == View.DUNGEON else LxTouchUi.hint("MAP_FOOT_PICK" if _view == View.ARCHIPELAGO else "MAP_FOOT_LOOK")
+	LxPixelFont.draw_left(self, h, Vector2(17.0, FOOT_Y), LxPalette.PAL["stone"], 1)
+	var pills: Array = _touch_pills()
+	var rs: Array[Rect2] = touch_pill_rects()
+	for i: int in range(rs.size()): LxTouchUi.draw_pill(self, rs[i], str(pills[i][0]), str(pills[i][1]) == "act")
+
+
+func _world_hit(mpos: Vector2) -> int:
+	if mpos.distance_to(HUB_POS) <= 14.0: return 0
+	for i: int in range(ISLAND_POS.size()):
+		if mpos.distance_to(ISLAND_POS[i]) <= 16.0: return i + 1
+	return -1
+
+
+func _activate_marker() -> void:
+	if _island_node_idx < 0 or _island_node_idx >= _island_nodes.size():
+		_play_ui_sfx("denied"); return
+	var nd: Dictionary = _island_nodes[_island_node_idx]
+	match str(nd.get("kind", "")):
+		"waystone":
+			if LxDemo.active() and _selected_island != LxDemo.ISLAND: _play_ui_sfx("denied"); return
+			if bool(nd.get("on", false)) and not _is_here(nd):
+				_play_ui_sfx("ui_confirm"); fast_travel_requested.emit(_selected_island, str(nd["id"])); return
+		"dungeon":
+			zoom(1); return
+	_play_ui_sfx("denied")
+
+
+## True for a marker within a few tiles of Wick (travelling there would go nowhere).
+func _is_here(nd: Dictionary) -> bool:
+	var wk: Dictionary = LxMapIsland.wick_on_map(_selected_island, _island_data)
+	return not wk.is_empty() and not bool(wk["inside"]) and (wk["pos"] as Vector2).distance_to(nd["pos"] as Vector2) <= 8.0
 
 
 func _rebuild_waystones() -> void:
 	_waystone_list.clear()
 	if Lx.state == null: return
-	if _ws_filter_island == 0:
-		_waystone_list.append({"island_id": 0, "waystone_id": "ws_hub", "label": LxStrings.text("MAP_HUB_LABEL").substr(0, 18), "_canon": true})
-	elif _ws_filter_island == -1:
-		_waystone_list.append({"island_id": 0, "waystone_id": "ws_hub", "label": LxStrings.text("MAP_HUB_LABEL").substr(0, 18), "_canon": true})
-		_collect_waystones(-1, true)
-	else:
-		_collect_waystones(_ws_filter_island, false)
-	_waystone_idx = clampi(_waystone_idx, 0, maxi(0, _waystone_list.size() - 1))
-	_sync_ws_scroll()
-
-func _sync_ws_scroll() -> void:
-	var max_s: int = maxi(0, _waystone_list.size() - LxMapInfo.WS_VISIBLE)
-	if _waystone_idx < _ws_scroll: _ws_scroll = _waystone_idx
-	elif _waystone_idx >= _ws_scroll + LxMapInfo.WS_VISIBLE: _ws_scroll = _waystone_idx - LxMapInfo.WS_VISIBLE + 1
-	_ws_scroll = clampi(_ws_scroll, 0, max_s)
-
-func _collect_waystones(filter_isl: int, use_prefix: bool) -> void:
-	var seen: Dictionary = {}; var seen_ids: Dictionary = {}
+	if _ws_filter_island <= 0:
+		_waystone_list.append({"island_id": 0, "waystone_id": "ws_hub"})
 	for ws: String in Lx.state.lit_waystones:
-		if seen_ids.has(ws): continue
-		seen_ids[ws] = true
 		var isl: int = _waystone_island(ws)
-		if filter_isl >= 0 and isl != filter_isl: continue
-		if use_prefix and isl == 0 and ws == "ws_hub": continue
-		var base_lbl: String = _waystone_label(isl, ws)
-		var lbl: String = (LxStrings.text("MAP_HUB_LABEL").substr(0, 18) if isl == 0 else LxStrings.fmt("MAP_WS_ISL_FMT", [isl, base_lbl]).substr(0, 18)) if use_prefix else base_lbl
-		var key: String = "%d:%s" % [isl, base_lbl]
-		var canon: bool = not LxMapFormat.find_waystone(isl, ws).is_empty()
-		var entry: Dictionary = {"island_id": isl, "waystone_id": ws, "label": lbl, "_canon": canon}
-		if seen.has(key) and not (canon and bool(_waystone_list[int(seen[key])].get("_canon", false))):
-			var prev_i: int = int(seen[key])
-			if canon and not bool(_waystone_list[prev_i].get("_canon", false)): _waystone_list[prev_i] = entry
-		else:
-			seen[key] = _waystone_list.size(); _waystone_list.append(entry)
+		if (_ws_filter_island < 0 or isl == _ws_filter_island) and not (isl == 0 and ws == "ws_hub"):
+			_waystone_list.append({"island_id": isl, "waystone_id": ws})
 
-func _select_island(isl: int) -> void:
-	_selected_island = isl; _ws_filter_island = isl
-	_selected_dungeon_idx = 0; _island_node_idx = 0
-	_rebuild_dungeons(); _rebuild_island_nodes()
-	_waystone_idx = 0; _ws_scroll = 0; _rebuild_waystones()
-	_play_ui_sfx("ui_move"); queue_redraw()
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible: return
-	if LxUiNav.handle_tab_bar_key(event, 4):
-		get_viewport().set_input_as_handled(); return
-	if event is InputEventMouseMotion:
-		var mpos: Vector2 = (event as InputEventMouseMotion).position
-		var next_tab: int = -1
-		for vi: int in range(3):
-			if _tab_rect(vi).has_point(mpos): next_tab = vi; break
-		if next_tab != _hover_tab:
-			_hover_tab = next_tab
-			if next_tab >= 0: _play_ui_sfx("ui_move")
-			queue_redraw()
-		if _view == View.ISLAND:
-			var hi: int = LxMapIsland.hit_test_node(_island_nodes, mpos)
-			if hi >= 0 and hi != _island_node_idx:
-				_island_node_idx = hi; _play_ui_sfx("ui_move"); queue_redraw()
-			return
-		if _view == View.ARCHIPELAGO:
-			var next_hover: int = 0 if mpos.distance_to(HUB_POS) <= 10.0 else -1
-			if next_hover < 0:
-				for i: int in range(ISLAND_POS.size()):
-					if mpos.distance_to(ISLAND_POS[i]) <= 12.0: next_hover = i + 1; break
-			if next_hover != _hover_island:
-				_hover_island = next_hover
-				if next_hover >= 0: _play_ui_sfx("ui_move")
-				queue_redraw()
-			for row: int in range(mini(_waystone_list.size() - _ws_scroll, LxMapInfo.WS_VISIBLE)):
-				if LxMapInfo.ws_row_rect(row).has_point(mpos):
-					if _waystone_idx != _ws_scroll + row: _waystone_idx = _ws_scroll + row; _play_ui_sfx("ui_move"); queue_redraw()
-					return
-		return
-	if event is InputEventMouseButton:
-		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			if _handle_click(mb.position): get_viewport().set_input_as_handled()
-		elif mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
-			_play_ui_sfx("menu_close"); closed.emit(); get_viewport().set_input_as_handled()
-		elif mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-			if _view == View.ARCHIPELAGO and not _waystone_list.is_empty():
-				var step: int = -1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1
-				var max_s: int = maxi(0, _waystone_list.size() - LxMapInfo.WS_VISIBLE)
-				if max_s > 0:
-					var next_s: int = clampi(_ws_scroll + step, 0, max_s)
-					if next_s != _ws_scroll:
-						_ws_scroll = next_s; _waystone_idx = clampi(_waystone_idx, _ws_scroll, mini(_waystone_list.size() - 1, _ws_scroll + LxMapInfo.WS_VISIBLE - 1))
-						_play_ui_sfx("ui_move"); queue_redraw()
-				else:
-					var next_i: int = clampi(_waystone_idx + step, 0, _waystone_list.size() - 1)
-					if next_i != _waystone_idx: _waystone_idx = next_i; _play_ui_sfx("ui_move"); queue_redraw()
-			get_viewport().set_input_as_handled()
-		return
-	if _key_just(event, KEY_Q) or _joy_btn(event, JOY_BUTTON_LEFT_SHOULDER):
-		_step_view(-1); get_viewport().set_input_as_handled(); return
-	if _key_just(event, KEY_E) or _joy_btn(event, JOY_BUTTON_RIGHT_SHOULDER):
-		_step_view(1); get_viewport().set_input_as_handled(); return
-	if event.is_action_pressed("lx_ui_cancel") or event.is_action_pressed("lx_map") or _key_just(event, KEY_ESCAPE) or _key_just(event, KEY_TAB):
-		_play_ui_sfx("menu_close"); closed.emit(); get_viewport().set_input_as_handled(); return
-	if _view == View.ISLAND:
-		_input_island_view(event); return
-	if _view == View.DUNGEON:
-		if event.is_action_pressed("lx_move_left") or _key_just(event, KEY_LEFT):
-			if _island_dungeons.size() > 1: _selected_dungeon_idx = (_selected_dungeon_idx - 1 + _island_dungeons.size()) % _island_dungeons.size(); _play_ui_sfx("ui_move"); queue_redraw()
-			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("lx_move_right") or _key_just(event, KEY_RIGHT):
-			if _island_dungeons.size() > 1: _selected_dungeon_idx = (_selected_dungeon_idx + 1) % _island_dungeons.size(); _play_ui_sfx("ui_move"); queue_redraw()
-			get_viewport().set_input_as_handled()
-		elif _key_just(event, KEY_BRACKETLEFT) or _key_just(event, KEY_PAGEUP):
-			_select_island(8 if _selected_island <= 0 else _selected_island - 1); get_viewport().set_input_as_handled()
-		elif _key_just(event, KEY_BRACKETRIGHT) or _key_just(event, KEY_PAGEDOWN):
-			_select_island(0 if _selected_island >= 8 else _selected_island + 1); get_viewport().set_input_as_handled()
-		return
-	if _key_just(event, KEY_F):
-		_ws_filter_island = _selected_island if _ws_filter_island == -1 else -1
-		_waystone_idx = 0; _ws_scroll = 0; _rebuild_waystones(); _play_ui_sfx("ui_move"); queue_redraw()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("lx_move_left") or _key_just(event, KEY_LEFT):
-		_select_island(8 if _selected_island <= 0 else _selected_island - 1); get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("lx_move_right") or _key_just(event, KEY_RIGHT):
-		_select_island(0 if _selected_island >= 8 else _selected_island + 1); get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("lx_move_up") or _key_just(event, KEY_UP):
-		if not _waystone_list.is_empty(): _waystone_idx = (_waystone_idx - 1 + _waystone_list.size()) % _waystone_list.size(); _sync_ws_scroll(); _play_ui_sfx("ui_move"); queue_redraw()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("lx_move_down") or _key_just(event, KEY_DOWN):
-		if not _waystone_list.is_empty(): _waystone_idx = (_waystone_idx + 1) % _waystone_list.size(); _sync_ws_scroll(); _play_ui_sfx("ui_move"); queue_redraw()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("lx_ui_accept") or _key_just(event, KEY_ENTER) or _key_just(event, KEY_SPACE):
-		if not _waystone_list.is_empty():
-			var item: Dictionary = _waystone_list[_waystone_idx]
-			_play_ui_sfx("ui_confirm"); fast_travel_requested.emit(int(item["island_id"]), str(item["waystone_id"]))
-		else: _play_ui_sfx("denied")
-		get_viewport().set_input_as_handled()
+func _waystone_island(ws_id: String) -> int:
+	if ws_id == "ws_hub": return 0
+	var found: Dictionary = LxMapFormat.find_waystone_any(ws_id)
+	if not found.is_empty(): return int(found.get("island", 1))
+	var low: String = ws_id.to_lower()
+	for n: int in range(1, 9):
+		for pfx: String in ["isl%d_" % n, "ws_isl%d" % n, "ws_%d_" % n, "%d:" % n]:
+			if low.begins_with(pfx): return n
+	return 1
 
-func _input_island_view(event: InputEvent) -> void:
-	if _key_just(event, KEY_P) or _joy_btn(event, JOY_BUTTON_Y):
-		if _island_node_idx >= 0 and _island_node_idx < _island_nodes.size():
-			LxUiNav.toggle_pin(_island_nodes[_island_node_idx])
-			_play_ui_sfx("ui_confirm"); queue_redraw()
-		get_viewport().set_input_as_handled()
-	elif _key_just(event, KEY_BRACKETLEFT) or _key_just(event, KEY_PAGEUP):
-		_select_island(8 if _selected_island <= 0 else _selected_island - 1); get_viewport().set_input_as_handled()
-	elif _key_just(event, KEY_BRACKETRIGHT) or _key_just(event, KEY_PAGEDOWN):
-		_select_island(0 if _selected_island >= 8 else _selected_island + 1); get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("lx_move_left") or _key_just(event, KEY_LEFT) or event.is_action_pressed("lx_move_up") or _key_just(event, KEY_UP):
-		if not _island_nodes.is_empty():
-			_island_node_idx = (_island_node_idx - 1 + _island_nodes.size()) % _island_nodes.size()
-			_play_ui_sfx("ui_move"); queue_redraw()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("lx_move_right") or _key_just(event, KEY_RIGHT) or event.is_action_pressed("lx_move_down") or _key_just(event, KEY_DOWN):
-		if not _island_nodes.is_empty():
-			_island_node_idx = (_island_node_idx + 1) % _island_nodes.size()
-			_play_ui_sfx("ui_move"); queue_redraw()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("lx_ui_accept") or _key_just(event, KEY_ENTER) or _key_just(event, KEY_SPACE):
-		_activate_island_node(); get_viewport().set_input_as_handled()
 
-func _activate_island_node() -> void:
-	if _island_node_idx < 0 or _island_node_idx >= _island_nodes.size():
-		return
-	var nd: Dictionary = _island_nodes[_island_node_idx]
-	var k: String = str(nd.get("kind", ""))
-	if k == "waystone" and str(nd.get("state", "")) == "open":
-		var wid: String = str(nd.get("waystone_id", ""))
-		if not wid.is_empty():
-			_play_ui_sfx("ui_confirm"); fast_travel_requested.emit(_selected_island, wid)
-			return
-	if k in ["minor_dungeon", "set_piece", "grand_dungeon"]:
-		var did: String = str(nd.get("dungeon_id", ""))
-		for di: int in range(_island_dungeons.size()):
-			if str(_island_dungeons[di].get("id", "")) == did:
-				_selected_dungeon_idx = di; break
-		_view = View.DUNGEON; _play_ui_sfx("ui_confirm"); queue_redraw()
-		return
-	LxUiNav.toggle_pin(nd); _play_ui_sfx("ui_confirm"); queue_redraw()
-
-func _step_view(dir: int) -> void:
-	_view = (_view + dir + 3) % 3
-	_rebuild_dungeons(); _rebuild_island_nodes(); _play_ui_sfx("ui_move"); queue_redraw()
-
-func _tab_rect(v_idx: int) -> Rect2:
-	return Rect2(122.0 + float(v_idx) * 39.0, 13.0, 37.0, 11.0)
-
-func _handle_click(pos: Vector2) -> bool:
-	if LxUiNav.handle_tab_bar_click(pos, 4):
-		return true
-	for vi: int in range(3):
-		if _tab_rect(vi).has_point(pos):
-			if _view != vi: _view = vi; _rebuild_dungeons(); _rebuild_island_nodes(); _play_ui_sfx("ui_move"); queue_redraw()
-			return true
-	if _view == View.DUNGEON:
-		var drect := Rect2(20.0, 26.0, 280.0, 128.0)
-		if _island_dungeons.size() > 1:
-			for di: int in range(_island_dungeons.size()):
-				if LxMapDungeon.dungeon_pill_rect(drect, di, _island_dungeons.size()).has_point(pos):
-					_selected_dungeon_idx = di; _play_ui_sfx("ui_move"); queue_redraw(); return true
-		return false
-	if _view == View.ISLAND:
-		var hi: int = LxMapIsland.hit_test_node(_island_nodes, pos)
-		if hi >= 0:
-			if hi == _island_node_idx: _activate_island_node()
-			else: _island_node_idx = hi; _play_ui_sfx("ui_move"); queue_redraw()
-			return true
-		if Rect2(168.0, 28.0, 28.0, 12.0).has_point(pos):
-			_select_island(0 if _selected_island >= 8 else _selected_island + 1); return true
-		return false
-	# Archipelago view clicks: waystone island search filter pills
-	for fv: int in range(-1, 9):
-		if LxMapInfo.ws_filter_rect(fv).has_point(pos):
-			_ws_filter_island = fv; _waystone_idx = 0; _ws_scroll = 0
-			_rebuild_waystones(); _play_ui_sfx("ui_move"); queue_redraw()
-			return true
-	if pos.distance_to(HUB_POS) <= 10.0:
-		if _selected_island == 0: set_view(View.ISLAND)
-		else: _select_island(0)
-		return true
-	for i: int in range(ISLAND_POS.size()):
-		if pos.distance_to(ISLAND_POS[i]) <= 12.0:
-			if _selected_island == i + 1: set_view(View.ISLAND)
-			else: _select_island(i + 1)
-			return true
-	for row: int in range(mini(_waystone_list.size() - _ws_scroll, LxMapInfo.WS_VISIBLE)):
-		if LxMapInfo.ws_row_rect(row).has_point(pos):
-			_waystone_idx = _ws_scroll + row
-			var item: Dictionary = _waystone_list[_waystone_idx]
-			_play_ui_sfx("ui_confirm"); fast_travel_requested.emit(int(item["island_id"]), str(item["waystone_id"]))
-			return true
-	return false
-
+# ---- Drawing ----
 
 func _draw() -> void:
 	draw_rect(Rect2(PANEL_RECT.position + Vector2(3.0, 3.0), PANEL_RECT.size), LxPalette.PAL["void"])
-	draw_rect(PANEL_RECT.grow(1.0), LxPalette.PAL["void"])
-	LxPixelFont.draw_panel(self, PANEL_RECT, "void", "mauve", "night")
-	_draw_panel_brackets()
-	_draw_header_legend()
-	_draw_view_tabs()
-	LxMapInfo.draw_header_progress(self, _elapsed)
-	LxUiNav.draw_pause_tab_bar(self, 4)
+	LxPixelFont.draw_panel(self, PANEL_RECT, "night", "mauve", "void")
+	if _from_pause: LxUiNav.draw_pause_tab_bar(self, 4)
+	LxPixelFont.draw_panel(self, LEGEND_RECT, "void", "dusk", "night")
+	match _view:
+		View.ISLAND: _draw_island_level()
+		View.DUNGEON: _draw_floor_level()
+		_: _draw_world_level()
+	draw_rect(Rect2(LxMapIsland.VIEW.position - Vector2.ONE, Vector2(LxMapIsland.VIEW.size.x + 2.0, 1.0)), LxPalette.PAL["dusk"])
+	draw_rect(Rect2(LxMapIsland.VIEW.position.x - 1.0, LxMapIsland.VIEW.end.y, LxMapIsland.VIEW.size.x + 2.0, 1.0), LxPalette.PAL["dusk"])
 
-	if _view == View.ISLAND:
-		LxMapIsland.draw_island_page(self, _selected_island, _island_nodes, _island_node_idx, _elapsed)
-		LxPixelFont.draw_centered(self, LxStrings.text("MAP_DUNGEON_HINT"), 160.0, 160.0, LxPalette.PAL["stone"], 1)
-		return
 
-	if _view == View.DUNGEON:
-		var graph: Dictionary = {}
-		if not _island_dungeons.is_empty():
-			var d: Dictionary = _island_dungeons[clampi(_selected_dungeon_idx, 0, _island_dungeons.size() - 1)]
-			graph = LxMapDungeon.build_graph(_selected_island, str(d.get("id", "")))
-		LxMapDungeon.draw_dungeon_graph(self, Rect2(20.0, 26.0, 280.0, 128.0), graph, _elapsed, _island_dungeons, _selected_dungeon_idx)
-		LxPixelFont.draw_centered(self, LxStrings.text("MAP_DUNGEON_HINT"), 160.0, 160.0, LxPalette.PAL["stone"], 1)
-		return
+func _draw_header(title: String, place: String) -> void:
+	var line: String = title if place.is_empty() or place == title else LxStrings.fmt("MAP_PLACE_FMT", [title, place])
+	LxPixelFont.draw_left(self, line.substr(0, 60), Vector2(17.0, 15.0), LxPalette.PAL["gold"], 1)
 
-	# Illustrated nautical / astronomical Archipelago Sky-Chart.
-	var chart := Rect2(20.0, 26.0, 280.0, 66.0)
-	_draw_chart_backdrop(chart)
+
+func _draw_footer(hints: Array[String], info_left: String, info_right: String) -> void:
+	var left_end: float = 17.0
+	if not info_left.is_empty():
+		_draw_mini_goal(Vector2(19.0, INFO_Y + 2.0))
+		var gl: String = info_left.substr(0, 34)
+		LxPixelFont.draw_left(self, gl, Vector2(25.0, INFO_Y), LxPalette.PAL["cream"], 1)
+		left_end = 25.0 + float(LxPixelFont.width(gl, 1))
+	var room: int = int((LxMapIsland.VIEW.end.x - left_end - 8.0) / 4.0)
+	if not info_right.is_empty() and room >= 4:
+		LxPixelFont.draw_right(self, info_right.substr(0, mini(26, room)), LxMapIsland.VIEW.end.x, INFO_Y, LxPalette.PAL["sky"], 1)
+	if LxTouchUi.on(): _draw_touch_footer(); return
+	LxPixelFont.draw_centered(self, "  ".join(hints), PANEL_RECT.get_center().x, FOOT_Y, LxPalette.PAL["stone"], 1)
+
+
+func _draw_mini_goal(c: Vector2) -> void:
+	var col: Color = LxPalette.PAL["coral"] as Color
+	draw_rect(Rect2(c - Vector2(3.0, 3.0), Vector2(7.0, 7.0)), LxPalette.PAL["void"])
+	draw_rect(Rect2(c - Vector2(2.0, 2.0), Vector2(5.0, 5.0)), col)
+	draw_rect(Rect2(c - Vector2.ONE, Vector2(3.0, 3.0)), LxPalette.PAL["void"])
+	draw_rect(Rect2(c, Vector2.ONE), col)
+
+
+func _island_title(isl: int) -> String:
+	if isl == 0: return LxStrings.text("MAP_HUB_LABEL")
+	var nm: String = LxStrings.sanitize(str(Lx.get_island_data(isl).get("name", "")), 24)
+	return nm if not nm.is_empty() else LxStrings.fmt("MAP_ISLAND_FMT", [isl, ""]).strip_edges()
+
+
+func _draw_island_level() -> void:
+	var isl: int = _selected_island
+	var place: String = ""
+	var wk: Dictionary = LxMapIsland.wick_on_map(isl, _island_data)
+	if not wk.is_empty():
+		place = LxUiNav.region_display_label(isl, Lx.state.region_id, 22) if bool(wk["inside"]) else LxMapIsland.name_at(_island_data, wk["pos"] as Vector2)
+	_draw_header(_island_title(isl), place)
+	LxMapIsland.draw_island(self, isl, _island_data, _pan, _island_nodes, _island_node_idx, _cursor, _look_active, _goal, _elapsed)
+	# Legend: only the kinds this island has, then its beacon count.
+	var items: Array = [["wick", true, LxStrings.text("MAP_KEY_YOU")]]
+	if not _goal.is_empty(): items.append(["goal", true, LxStrings.text("MAP_KEY_GOAL")])
+	var lit: int = 0; var total: int = 0
+	var kinds: Dictionary = {}
+	for m: Dictionary in (_island_data.get("markers", []) as Array):
+		kinds[str(m["kind"])] = true
+		if str(m["kind"]) == "beacon":
+			total += 1
+			if LxMapIsland.is_marker_on(isl, m): lit += 1
+	for k: Array in [["dungeon", true, "MAP_TAB_DUNGEON"], ["door", true, "MAP_KEY_CAVE"], ["waystone", true, "MAP_KEY_WAYSTONE"], ["beacon", true, "MAP_KEY_BEACON"]]:
+		if kinds.has(str(k[0])): items.append([k[0], k[1], LxStrings.text(str(k[2]))])
+	if total > lit: items.append(["beacon", false, LxStrings.text("MAP_KEY_UNLIT")])
+	LxMapGlyphs.draw_legend(self, LEGEND_RECT, items, _elapsed)
+	if total > 0:
+		LxPixelFont.draw_centered(self, LxStrings.fmt("MAP_BEACONS_FMT", [lit, total]), LEGEND_RECT.get_center().x, LEGEND_RECT.end.y - 9.0, LxPalette.PAL["gold"] if lit >= total else LxPalette.PAL["stone"], 1)
+	var right: String = ""
+	var hints: Array[String] = []
+	if _island_node_idx >= 0 and _island_node_idx < _island_nodes.size():
+		var nd: Dictionary = _island_nodes[_island_node_idx]
+		right = str(nd.get("label", ""))
+		if str(nd["kind"]) == "waystone" and bool(nd.get("on", false)) and not _is_here(nd): hints.append(LxStrings.text("MAP_FOOT_TRAVEL"))
+		elif str(nd["kind"]) == "dungeon": hints.append(LxStrings.text("MAP_FOOT_OPEN"))
+	elif _look_active:
+		right = LxMapIsland.name_at(_island_data, _cursor)
+	if hints.is_empty(): hints.append(LxStrings.text("MAP_FOOT_LOOK"))
+	hints.append(LxStrings.text("MAP_FOOT_ZOOM_TABS" if _from_pause else "MAP_FOOT_ZOOM")); hints.append(LxStrings.text("MAP_FOOT_BACK"))
+	_draw_footer(hints, str(_goal.get("text", "")), right)
+
+
+func _draw_floor_level() -> void:
+	var graph: Dictionary = LxMapDungeon.build_graph(_selected_island, _floor_did) if not _floor_did.is_empty() else {}
+	var st: Dictionary = LxMapDungeon.floor_stats(graph)
+	_draw_header(str(st.get("name", _island_title(_selected_island))), _island_title(_selected_island))
+	LxMapDungeon.draw_floor(self, LxMapIsland.VIEW, graph, _elapsed)
+	var items: Array = [["wick", true, LxStrings.text("MAP_KEY_YOU")], ["boss", false, LxStrings.text("MAP_DUNGEON_BOSS")],
+		["lock", true, LxStrings.text("MAP_DUNGEON_LOCKED")], ["key", true, LxStrings.text("MAP_KEY_KEY")]]
+	for pk: String in LxMapFloor.passage_kinds(graph):
+		items.append([pk, true, LxStrings.text({"lift": "MAP_KEY_LIFT", "stair": "MAP_KEY_STAIR"}.get(pk, "MAP_KEY_CHUTE"))])
+	LxMapGlyphs.draw_legend(self, LEGEND_RECT, items, _elapsed)
+	if not st.is_empty():
+		LxPixelFont.draw_centered(self, LxStrings.fmt("MAP_DUNGEON_ROOMS_FMT", [int(st["seen"]), int(st["total"])]), LEGEND_RECT.get_center().x, LEGEND_RECT.end.y - 18.0, LxPalette.PAL["stone"], 1)
+		LxPixelFont.draw_centered(self, LxStrings.fmt("MAP_DUNGEON_KEYS_FMT", [int(st["keys"])]), LEGEND_RECT.get_center().x, LEGEND_RECT.end.y - 9.0, LxPalette.PAL["apricot"] if int(st["keys"]) > 0 else LxPalette.PAL["stone"], 1)
+	var goal_text: String = str(_goal.get("text", "")) if Lx.state != null and Lx.state.island_id == _selected_island else ""
+	var here: String = ""
+	if Lx.state != null and Lx.state.island_id == _selected_island and (graph.get("nodes", {}) as Dictionary).has(Lx.state.region_id):
+		here = LxUiNav.region_display_label(_selected_island, Lx.state.region_id, 18)
+	_draw_footer([LxStrings.text("MAP_FOOT_ZOOM_TABS" if _from_pause else "MAP_FOOT_ZOOM"), LxStrings.text("MAP_FOOT_BACK")], goal_text, here)
+
+
+func _draw_world_level() -> void:
+	_draw_header(LxStrings.text("MAP_TITLE"), "")
+	var view: Rect2 = LxMapIsland.VIEW
+	draw_rect(view, LxPalette.PAL["deep"])
 	_draw_bridges()
-	_draw_islands()
-
-	# Lower left: island details. Lower right: Waystone fast travel with island search filter.
-	LxMapInfo.draw_island_info(self, Rect2(20.0, 96.0, 146.0, 58.0), _selected_island, _is_island_explored(_selected_island))
-	LxMapInfo.draw_waystones(self, Rect2(170.0, 96.0, 130.0, 58.0), _waystone_list, _waystone_idx, _ws_scroll, _elapsed, _ws_filter_island)
-
-	LxPixelFont.draw_centered(self, LxStrings.text("MAP_HINT"), 160.0, 160.0, LxPalette.PAL["stone"], 1)
-
-func _draw_view_tabs() -> void:
-	var labels: Array[String] = [
-		LxFolkData.tr_id("MAP_TAB_WORLD"),
-		LxUiNav.tr_any("MAP_TAB_ISLAND", "MAP_ISLAND_FMT").substr(0, 6),
-		LxFolkData.tr_id("MAP_TAB_DUNGEON").substr(0, 7),
-	]
-	for vi: int in range(3):
-		var r: Rect2 = _tab_rect(vi)
-		var active: bool = _view == vi
-		var hov: bool = (not active) and _hover_tab == vi
-		LxPixelFont.draw_panel(self, r, "plum" if active else "night", "gold" if active else ("sky" if hov else "dusk"), "void")
-		LxPixelFont.draw_centered(self, labels[vi], r.get_center().x, r.position.y + 3.0, LxPalette.PAL["gold"] if active else (LxPalette.PAL["ice"] if hov else LxPalette.PAL["stone"]), 1)
-
-func _draw_panel_brackets() -> void:
-	var p: Vector2 = PANEL_RECT.position
-	var e: Vector2 = PANEL_RECT.end
-	var gold: Color = LxPalette.PAL["gold"]
-	var apr: Color = LxPalette.PAL["apricot"]
-	var night: Color = LxPalette.PAL["night"]
-	for c: Array in [[p.x + 1.0, p.y + 1.0, 1.0, 1.0], [e.x - 2.0, p.y + 1.0, -1.0, 1.0], [p.x + 1.0, e.y - 2.0, 1.0, -1.0], [e.x - 2.0, e.y - 2.0, -1.0, -1.0]]:
-		var cx: float = float(c[0]); var cy: float = float(c[1]); var sx: float = float(c[2]); var sy: float = float(c[3])
-		draw_rect(Rect2(cx if sx > 0.0 else cx - 5.0, cy, 6.0, 1.0), apr)
-		draw_rect(Rect2(cx, cy if sy > 0.0 else cy - 5.0, 1.0, 6.0), apr)
-		draw_rect(Rect2(cx if sx > 0.0 else cx - 1.0, cy if sy > 0.0 else cy - 1.0, 2.0, 2.0), gold)
-		var rv := Vector2(cx + sx * 2.0 - (0.0 if sx > 0.0 else 1.0), cy + sy * 2.0 - (0.0 if sy > 0.0 else 1.0))
-		draw_rect(Rect2(rv + Vector2(1.0, 1.0), Vector2(2.0, 2.0)), night)
-		draw_rect(Rect2(rv, Vector2(2.0, 2.0)), apr)
-		draw_rect(Rect2(rv, Vector2(1.0, 1.0)), gold)
+	for isl: int in range(0, 9):
+		_draw_world_island(isl)
+	var relit: int = Lx.state.relit_islands.size() if Lx.state != null else 0
+	LxMapGlyphs.draw_legend(self, LEGEND_RECT, [["wick", true, LxStrings.text("MAP_KEY_YOU")], ["relit", true, LxStrings.text("MAP_LEGEND_RELIT")]], _elapsed)
+	LxPixelFont.draw_centered(self, LxStrings.fmt("MAP_RELIT_FMT", [relit, 8]), LEGEND_RECT.get_center().x, LEGEND_RECT.end.y - 9.0, LxPalette.PAL["stone"], 1)
+	var sel: String = _island_title(_selected_island) if _is_island_explored(_selected_island) else LxStrings.text("MAP_UNEXPLORED")
+	var hints: Array[String] = [LxStrings.text("MAP_FOOT_PICK"), LxStrings.text("MAP_FOOT_ZOOM_TABS" if _from_pause else "MAP_FOOT_ZOOM"), LxStrings.text("MAP_FOOT_BACK")]
+	_draw_footer(hints, "", sel)
 
 
-func _draw_header_legend() -> void:
-	# Map title + compact micro-icon legend left of view tabs (x=22..138, y=16).
-	if _view == View.ARCHIPELAGO:
-		LxPixelFont.draw_left(self, LxStrings.text("MAP_TITLE"), Vector2(22.0, 16.0), LxPalette.PAL["gold"], 1)
-		var sx0: float = 96.0
-		_px(Vector2(sx0, 18.0), [[-1, 0, 3, 1], [0, -1, 1, 3]], LxPalette.PAL["gold"])
-		draw_rect(Rect2(sx0, 18.0, 1.0, 1.0), LxPalette.PAL["cream"])
-		LxPixelFont.draw_left(self, LxStrings.text("MAP_LEGEND_RELIT"), Vector2(sx0 + 4.0, 16.0), LxPalette.PAL["stone"], 1)
-		return
-	var lx: float = 22.0
-	draw_rect(Rect2(lx, 16.0, 3.0, 5.0), LxPalette.PAL["night"])
-	_px(Vector2(lx, 16.0), [[0, 0, 3, 1], [0, 4, 3, 1]], LxPalette.PAL["apricot"])
-	draw_rect(Rect2(lx, 17.0, 3.0, 3.0), LxPalette.PAL["gold"])
-	draw_rect(Rect2(lx + 1.0, 18.0, 1.0, 1.0), LxPalette.PAL["cream"])
-	LxPixelFont.draw_left(self, LxStrings.text("MAP_CURRENT"), Vector2(lx + 5.0, 16.0), LxPalette.PAL["stone"], 1)
-	var sx: float = lx + 28.0
-	_px(Vector2(sx, 18.0), [[-1, 0, 3, 1], [0, -1, 1, 3]], LxPalette.PAL["gold"])
-	draw_rect(Rect2(sx, 18.0, 1.0, 1.0), LxPalette.PAL["cream"])
-	LxPixelFont.draw_left(self, LxStrings.text("MAP_LEGEND_RELIT"), Vector2(sx + 4.0, 16.0), LxPalette.PAL["stone"], 1)
-
-
-func _draw_chart_backdrop(chart: Rect2) -> void:
-	LxMapSilhouettes.draw_chart_backdrop(self, chart, _elapsed)
-
-
-func _px(c: Vector2, rects: Array, col: Color) -> void:
-	for r: Array in rects:
-		draw_rect(Rect2(roundf(c.x + float(r[0])), roundf(c.y + float(r[1])), float(r[2]), float(r[3])), col)
+func _world_pos(isl: int) -> Vector2:
+	return HUB_POS if isl == 0 else ISLAND_POS[isl - 1]
 
 
 func _draw_bridges() -> void:
-	if Lx.state == null:
-		return
-	for i: int in range(ISLAND_POS.size() - 1):
-		var a: Vector2 = ISLAND_POS[i]
-		var b: Vector2 = ISLAND_POS[i + 1]
-		var open_bridge: bool = Lx.state.relit_islands.has(i + 1)
-		var b_hi: Color = LxBiomePalette.col(i + 1, "glow")
-		var b_lo: Color = LxBiomePalette.col(i + 1, "hi")
-		for s: int in range(1, 8):
-			var p: Vector2 = a.lerp(b, float(s) / 8.0).round()
-			if open_bridge:
-				draw_rect(Rect2(p + Vector2(0.0, 1.0), Vector2(2.0, 1.0)), LxPalette.PAL["night"])
-				draw_rect(Rect2(p, Vector2(2.0, 2.0)), b_hi if ((s if LxHudFx.flash_reduced() else s + floori(_elapsed * 3.2)) % 3 == 0) else b_lo)
-			else:
-				draw_rect(Rect2(p, Vector2(2.0, 1.0)), LxPalette.PAL["dusk"])
-		if open_bridge:
-			var t: float = fmod(_elapsed * 0.55 + float(i) * 0.21, 1.0)
-			draw_rect(Rect2(a.lerp(b, clampf(t - 0.11, 0.08, 0.92)).round(), Vector2(1.0, 1.0)), b_lo)
-			draw_rect(Rect2(a.lerp(b, clampf(t - 0.05, 0.08, 0.92)).round(), Vector2(2.0, 2.0)), b_hi)
-			var hp: Vector2 = a.lerp(b, clampf(t, 0.08, 0.92)).round()
-			draw_rect(Rect2(hp + Vector2(-1.0, 0.0), Vector2(4.0, 2.0)), b_hi)
-			draw_rect(Rect2(hp, Vector2(2.0, 2.0)), LxPalette.PAL["cream"])
+	for i: int in range(1, 8):
+		var a: Vector2 = _world_pos(i); var b: Vector2 = _world_pos(i + 1)
+		var open_bridge: bool = Lx.state != null and Lx.state.relit_islands.has(i)
+		var n: int = int(a.distance_to(b) / 4.0)
+		for s: int in range(2, n - 1):
+			var p: Vector2 = a.lerp(b, float(s) / float(n)).round()
+			draw_rect(Rect2(p, Vector2(2.0, 1.0)), LxBiomePalette.col(i, "glow") if open_bridge else LxPalette.PAL["dusk"])
 
 
-func _draw_islands() -> void:
-	_draw_hub_pin()
-	for i: int in range(ISLAND_POS.size()):
-		var isl_id: int = i + 1
-		var c: Vector2 = ISLAND_POS[i]
-		var explored: bool = _is_island_explored(isl_id)
-		var relit: bool = Lx.state != null and Lx.state.relit_islands.has(isl_id)
-		var is_cur: bool = Lx.state != null and Lx.state.island_id == isl_id
-		var is_sel: bool = isl_id == _selected_island
-		if not explored: _draw_unexplored_island(c, isl_id)
-		else:
-			_draw_island_plinth(c, isl_id, relit); _draw_island_landmark(c, isl_id, relit)
-			if relit: _draw_relit_sparkle(c + Vector2(0.0, -14.0), isl_id)
-			if is_cur: _draw_wick_pip(c + Vector2(-9.0, -9.0 + (0.0 if LxHudFx.flash_reduced() else roundf(sin(_elapsed * 3.8) * 1.5))))
-		if is_sel: _draw_selection_brackets(c, false)
-		elif isl_id == _hover_island: _draw_selection_brackets(c, true)
-		var num_col: Color = LxPalette.PAL["gold"] if is_sel else (LxPalette.PAL["cream"] if explored else LxPalette.PAL["mauve"])
-		LxPixelFont.draw_centered(self, str(isl_id), c.x, c.y + 8.0, num_col, 1)
-
-func _draw_hub_pin() -> void:
-	var c: Vector2 = HUB_POS
-	_px(c, [[-5, 1, 10, 2], [-4, 3, 8, 1]], LxPalette.PAL["dusk"])
-	_px(c, [[-4, -3, 8, 4]], LxPalette.PAL["stone"])
-	_px(c, [[-5, -4, 10, 1], [-4, -5, 8, 1], [-2, -6, 4, 1]], LxPalette.PAL["wine"])
-	_px(c, [[2, -7, 2, 2]], LxPalette.PAL["plum"])
-	_px(c, [[-1, -2, 2, 2]], LxPalette.PAL["gold"])
-	_px(c, [[0, -2, 1, 1]], LxPalette.PAL["cream"])
-	if Lx.state != null and Lx.state.island_id == 0:
-		_draw_wick_pip(c + Vector2(-9.0, -8.0 + (0.0 if LxHudFx.flash_reduced() else roundf(sin(_elapsed * 3.8) * 1.5))))
-	if _selected_island == 0: _draw_selection_brackets(c, false)
-	elif _hover_island == 0: _draw_selection_brackets(c, true)
-	LxPixelFont.draw_centered(self, LxStrings.text("MAP_HUB_SHORT"), c.x, c.y + 6.0, LxPalette.PAL["gold"] if _selected_island == 0 else LxPalette.PAL["cream"], 1)
+## Each island as its own silhouette, baked from its map (tests/luxel/map_isles_bake.gd -> luxel/art/ui/map_isles.png):
+## locked islands a dark shape, explored ones in their land and road colours, relit ones lit (D4M).
+func _draw_world_island(isl: int) -> void:
+	var c: Vector2 = _world_pos(isl)
+	var explored: bool = _is_island_explored(isl)
+	var relit: bool = Lx.state != null and Lx.state.relit_islands.has(isl)
+	var half := Vector2(12.0, 8.0)
+	if _load_isles() and _isles_rects.has(str(isl)):
+		var r: Array = _isles_rects[str(isl)] as Array
+		var row: int = 2 if relit else (1 if explored or isl == 0 else 0)
+		var src := Rect2(float(isl * ISLES_CELL.x + int(r[0])), float(row * ISLES_CELL.y + int(r[1])), float(r[2]), float(r[3]))
+		half = (src.size * 0.5).floor()
+		draw_texture_rect_region(_isles_tex, Rect2((c - half).round(), src.size), src)
+	if relit: LxMapGlyphs.draw_marker(self, "relit", c + Vector2(half.x + 3.0, -half.y - 1.0), true)
+	var sel: bool = isl == _selected_island
+	var label: String = LxStrings.text("MAP_HUB_SHORT") if isl == 0 else (_island_title(isl).substr(0, 18) if explored else str(isl))
+	var lc: Color = (LxPalette.PAL["gold"] if sel else (LxPalette.PAL["cream"] if explored else LxPalette.PAL["mauve"])) as Color
+	LxPixelFont.draw_centered(self, label, c.x, c.y + half.y + 2.0, lc, 1, LxPalette.PAL["void"] as Color)
+	if sel or isl == _hover_island:
+		var col: Color = (LxPalette.PAL["gold"] if sel else LxPalette.PAL["sky"]) as Color
+		for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			var k: Vector2 = (c + Vector2(s.x * (half.x + 3.0), s.y * (half.y + 2.0) - (0.0 if s.y < 0.0 else -1.0))).round()
+			draw_rect(Rect2(k.x - (0.0 if s.x < 0.0 else 2.0), k.y, 3.0, 1.0), col)
+			draw_rect(Rect2(k.x, k.y - (0.0 if s.y < 0.0 else 2.0), 1.0, 3.0), col)
+	if Lx.state != null and Lx.state.island_id == isl:
+		LxMapGlyphs.draw_wick(self, c + Vector2(-half.x - 7.0, 0.0), Vector2.RIGHT, _elapsed)
 
 
-func _draw_unexplored_island(c: Vector2, isl_id: int) -> void:
-	LxMapSilhouettes.draw_unexplored_island(self, c, isl_id, _elapsed)
-
-
-func _draw_island_plinth(c: Vector2, isl_id: int, relit: bool) -> void:
-	LxMapSilhouettes.draw_plinth(self, c, isl_id, relit, LxPalette.color(PLINTH_TOP[isl_id - 1]), LxPalette.color(PLINTH_RIM[isl_id - 1]), _elapsed)
-
-
-func _draw_island_landmark(c: Vector2, isl_id: int, relit: bool) -> void:
-	LxMapSilhouettes.draw_island_landmark(self, c, isl_id, relit, _elapsed)
-
-
-func _draw_relit_sparkle(p: Vector2, isl_id: int) -> void:
-	var sp := Vector2(roundf(p.x), maxf(29.0, roundf(p.y)))
-	if LxHudFx.flash_reduced() or fmod(_elapsed * 1.8 + float(isl_id) * 0.37, 1.2) < 0.6:
-		_px(sp, [[-1, 0, 1, 1], [1, 0, 1, 1], [0, -1, 1, 1], [0, 1, 1, 1]], LxPalette.PAL["gold"])
-		draw_rect(Rect2(sp, Vector2(1.0, 1.0)), LxPalette.PAL["cream"])
-	else:
-		draw_rect(Rect2(sp, Vector2(1.0, 1.0)), LxPalette.PAL["gold"])
-
-
-func _draw_wick_pip(p: Vector2) -> void:
-	var wp := Vector2(roundf(p.x), maxf(30.0, roundf(p.y)))
-	var flk: bool = LxHudFx.flash_reduced() or fmod(_elapsed * 3.0, 1.0) < 0.55
-	draw_rect(Rect2(wp, Vector2(5.0, 6.0)), LxPalette.PAL["night"])
-	_px(wp, [[1, 0, 3, 1], [1, 5, 3, 1]], LxPalette.PAL["apricot"])
-	_px(wp, [[1, 1, 3, 4]], LxPalette.PAL["gold"] if flk else LxPalette.PAL["apricot"])
-	_px(wp, [[2, 2, 1, 2]], LxPalette.PAL["cream"])
-
-
-func _draw_selection_brackets(c: Vector2, is_hover: bool = false) -> void:
-	var pulse: bool = not is_hover and not LxHudFx.flash_reduced() and fmod(_elapsed, 1.1) < 0.55
-	var ex: float = 1.0 if pulse else 0.0
-	var col: Color = LxPalette.PAL["sky"] if is_hover else (LxPalette.PAL["cream"] if pulse else LxPalette.PAL["gold"])
-	var l: float = roundf(c.x - 10.0 - ex)
-	var r: float = roundf(c.x + 10.0 + ex)
-	var t: float = maxf(29.0, roundf(c.y - 13.0 - ex))
-	var b: float = minf(88.0, roundf(c.y + 6.0 + ex))
-	_px(Vector2.ZERO, [[l, t, 3, 1], [l, t, 1, 3], [r - 2, t, 3, 1], [r, t, 1, 3], [l, b, 3, 1], [l, b - 2, 1, 3], [r - 2, b, 3, 1], [r, b - 2, 1, 3]], col)
-
-
-func _waystone_label(isl_id: int, ws_id: String) -> String:
-	if LxStrings.has_id(ws_id):
-		return LxStrings.text(ws_id).substr(0, 18)
-	var low: String = ws_id.to_lower()
-	if WAYSTONE_LABEL_KEYS.has(low):
-		var wkey: String = str(WAYSTONE_LABEL_KEYS[low])
-		if LxStrings.has_id(wkey):
-			return LxStrings.text(wkey).substr(0, 18)
-	var loc: Dictionary = LxMapFormat.find_waystone(isl_id, ws_id)
-	var nkey: String = str(loc.get("name_key", ""))
-	if not nkey.is_empty() and LxStrings.has_id(nkey):
-		return LxStrings.text(nkey).substr(0, 18)
-	var zones: Array = ISLAND_ZONE_KEYS.get(isl_id, []) as Array
-	if isl_id == 1:
-		for pair: Array in [["plaza", "ZONE_PLAZA"], ["orchard", "ZONE_ORCHARD"], ["observatory", "ZONE_OBSERVATORY"], ["glasshouse", "ZONE_GLASSHOUSE"], ["bridge", "ZONE_BRIDGE"], ["tower", "ZONE_BELL_TOWER"], ["bell", "ZONE_BELL_TOWER"]]:
-			if low.contains(str(pair[0])):
-				return LxStrings.text(str(pair[1])).substr(0, 18)
-	for z_idx: int in range(zones.size()):
-		var num: String = str(z_idx + 1)
-		if low.ends_with("_" + num) or low.contains("_z" + num) or low.contains("_zone" + num):
-			return LxStrings.text(str(zones[z_idx])).substr(0, 18)
-	if not zones.is_empty() and (low.contains("entry") or low.contains("landing") or low.contains("hub") or low.contains("quay") or low.contains("gate")):
-		return LxStrings.text(str(zones[0])).substr(0, 18)
-	if not loc.is_empty() and str(loc.get("region", "overworld")) != "overworld":
-		var reg_s: String = str(loc.get("region", ""))
-		if Lx.packs != null:
-			var rnk: String = str(Lx.packs.region_meta(isl_id, reg_s).get("name_key", ""))
-			if not rnk.is_empty() and LxStrings.has_id(rnk):
-				return LxStrings.text(rnk).substr(0, 18)
-			var did: String = Lx.packs.dungeon_of(isl_id, reg_s)
-			if not did.is_empty():
-				return LxMapDungeon._dungeon_display_name(Lx.packs.dungeon(did), did).substr(0, 18)
-		var dkey: String = str(LxMapInfo.DUNGEON_NAME_KEYS.get(isl_id, ""))
-		if not dkey.is_empty() and LxStrings.has_id(dkey):
-			return LxStrings.text(dkey).substr(0, 18)
-	var clean_id: String = low
-	if clean_id.begins_with("ws_"):
-		clean_id = clean_id.substr(3)
-	if clean_id.length() >= 2 and clean_id[0] >= "1" and clean_id[0] <= "8" and clean_id[1] == "_":
-		clean_id = clean_id.substr(2)
-	return LxStrings.sanitize(clean_id, 18)
+func _load_isles() -> bool:
+	if _isles_tex != null:
+		return true
+	if not ResourceLoader.exists(ISLES_PNG) or not FileAccess.file_exists(ISLES_JSON):
+		return false
+	_isles_tex = load(ISLES_PNG) as Texture2D
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(ISLES_JSON))
+	if j is Dictionary:
+		_isles_rects = (j as Dictionary).get("rects", {}) as Dictionary
+	return _isles_tex != null
 
 
 func _is_island_explored(isl_id: int) -> bool:
@@ -575,25 +530,16 @@ func _is_island_explored(isl_id: int) -> bool:
 	var prefix: String = "%d:" % isl_id
 	for vr: String in Lx.state.visited_regions:
 		if vr.begins_with(prefix): return true
-	for ws: String in Lx.state.lit_waystones:
-		if _waystone_island(ws) == isl_id: return true
 	return false
 
-func _waystone_island(ws_id: String) -> int:
-	if ws_id == "ws_hub": return 0
-	var found: Dictionary = LxMapFormat.find_waystone_any(ws_id)
-	if not found.is_empty(): return int(found.get("island", 1))
-	var low: String = ws_id.to_lower()
-	for n: int in range(1, 9):
-		if low.begins_with("isl%d_" % n) or low.begins_with("ws_isl%d" % n) or low.begins_with("island%d_" % n) or low.begins_with("island_%d_" % n) or low.begins_with("ws_%d_" % n) or low.begins_with("%d:" % n):
-			return n
-	return 1
 
 func _play_ui_sfx(sfx_id: String) -> void:
-	if Lx.audio != null: Lx.audio.play_sfx(sfx_id, Vector2.ZERO, false, true)
+	LxUiJuiceRef.ui_sfx(sfx_id, self) # scale-walked cursor, quiet layers, a settle on open (D4B_E1)
+
 
 static func _key_just(event: InputEvent, kc: Key) -> bool:
 	return event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == kc
+
 
 static func _joy_btn(event: InputEvent, btn: JoyButton) -> bool:
 	return event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == btn

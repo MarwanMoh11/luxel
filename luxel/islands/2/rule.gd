@@ -396,6 +396,8 @@ func _should_show_hud() -> bool:
 		var fl: Variant = Lx.root.get("flow")
 		if fl is int and int(fl) != 2: # LxMain.Flow.PLAY
 			return false
+	if LxHudFx.is_ceremony_active(): # letterboxed scenes (Pip's arrival) and ceremonies
+		return false
 	if LxLegacy.is_legacy_region(ISLAND_ID, _region_id):
 		if not bool(st.story_flags.get("tide_organ_used", false)) and not _region_has_tide_organ():
 			return false

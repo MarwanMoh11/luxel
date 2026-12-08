@@ -66,7 +66,7 @@ func tick(dt: float, region: LxRegionLoader, wick_pos: Vector2) -> void:
 			continue
 		var bid: String = e.boss_id if not e.boss_id.is_empty() else e.kind
 		var meta: Dictionary = Lx.packs.boss_meta(bid) if Lx.packs != null else {}
-		if not bool(meta.get("arena_lock", true)):
+		if not bool(meta.get("arena_lock", true)) or e.has_meta(&"lx_hunt"): # the demo's hunting Keeper never bars a door
 			continue
 		any_live_lock_boss = true
 		var engaged: bool = (e.state != LxEnemyBrain.State.ROUTINE and e.state != LxEnemyBrain.State.DEAD) or e.hp < e.max_hp - 0.01
@@ -74,7 +74,7 @@ func tick(dt: float, region: LxRegionLoader, wick_pos: Vector2) -> void:
 			has_engaged_boss = true
 			break
 
-	var inside: bool = wick_pos.x > -9000.0 and region.bounds.grow(-12.0).has_point(wick_pos)
+	var inside: bool = wick_pos.x > -9000.0 and region.bounds.size.x > 24.0 and region.bounds.size.y > 24.0 and region.bounds.grow(-12.0).has_point(wick_pos)
 	if not locked:
 		if has_engaged_boss and inside and not wick_dead:
 			locked = true
@@ -191,6 +191,9 @@ static func collide_world(
 					p = push_circle_out_of_tile(p, radius, tile_rect, sl, sr, su, sd)
 		for srect: Rect2 in solid_rects:
 			p = push_circle_out_of_rect(p, radius, srect)
+		if not is_flying and not region.extra_solids.is_empty() and region.extra_solid_bounds.grow(radius).has_point(p):
+			for polygon: PackedVector2Array in region.extra_solids:
+				p = push_circle_out_of_polygon(p, radius, polygon)
 		for er: Rect2 in exit_rects:
 			p = push_circle_out_of_rect(p, radius, er)
 	p = Vector2(
@@ -324,3 +327,26 @@ static func push_circle_out_of_rect(center: Vector2, radius: float, rect: Rect2)
 	if m == dl: return Vector2(rect.position.x - radius, center.y)
 	if m == dr: return Vector2(rect.end.x + radius, center.y)
 	return Vector2(center.x, rect.position.y - radius) if m == dt_ else Vector2(center.x, rect.end.y + radius)
+
+
+static func push_circle_out_of_polygon(center: Vector2, radius: float, polygon: PackedVector2Array) -> Vector2:
+	var nearest := Vector2.ZERO
+	var normal := Vector2.ZERO
+	var dist_sq: float = INF
+	for i: int in range(polygon.size()):
+		var a: Vector2 = polygon[i]
+		var b: Vector2 = polygon[(i + 1) % polygon.size()]
+		var point: Vector2 = Geometry2D.get_closest_point_to_segment(center, a, b)
+		var d: float = center.distance_squared_to(point)
+		if d < dist_sq:
+			nearest = point
+			normal = (a - b).orthogonal().normalized()
+			dist_sq = d
+	var inside: bool = Geometry2D.is_point_in_polygon(center, polygon)
+	if not inside and dist_sq >= radius * radius:
+		return center
+	if dist_sq > 0.000001:
+		normal = (nearest - center).normalized() * (1.0 if inside else -1.0)
+	elif Geometry2D.is_point_in_polygon(nearest + normal * 0.1, polygon):
+		normal = -normal
+	return nearest + normal * radius

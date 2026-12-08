@@ -6,7 +6,8 @@ extends Node2D
 ## Strictly uses the 20 opaque Last Light palette colours (LxPalette.PAL); zero blocking collision.
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 196.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 196.0 + LxView.pad()
 const HALF_H: float = 124.0
 const LENS_SECRET_RADIUS: float = 64.0
 const LENS_SECRET_SHARDS: int = 12

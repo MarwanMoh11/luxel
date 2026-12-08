@@ -21,7 +21,7 @@
     "ISL4_LORE_CHOIR": "FIVE VOICES HELD THE RAIN SO DUSK STAYED.",
     "ISL4_MS_LORE_HUB": "SUN DRAINS CRYPT. RAIN FLOATS. WIND CARRIES.",
     "ISL4_MS_SHORTCUT": "A FLOODGATE SHORTCUT OPENS!",
-    "ISL4_MS_CLEARED": "THE CHOIR RESTS. HALF-LANTERN CLAIMED!"
+    "ISL4_MS_CLEARED": "THE CHOIR RESTS. EMBER PIECE CLAIMED!"
   },
   "interactables": {
     "ms_vane_pedestal": "res://luxel/islands/4/mausoleum/ms_vane_pedestal.gd",

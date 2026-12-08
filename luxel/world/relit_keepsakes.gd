@@ -5,7 +5,8 @@ extends RefCounted
 ## Strictly uses the 20 Last Light colours (LxPalette.PAL); zero raw player-facing strings.
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 200.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 200.0 + LxView.pad()
 const HALF_H: float = 128.0
 
 

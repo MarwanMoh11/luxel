@@ -1,0 +1,7 @@
+{
+	"_comment": "Bell Isle night darkness (D5, docs/fullgame/compete/work/D5_DARKTEST.md). enabled false = the look before 2026-12-05. Levels 0-3.",
+	"enabled": true,
+	"spooky_outdoor": 2,
+	"spooky_indoor": 1,
+	"spooky_keeper": 3
+}

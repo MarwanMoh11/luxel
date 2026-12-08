@@ -55,6 +55,7 @@ func slot_path(slot_num: int) -> String:
 	var n: int = clampi(slot_num, 1, SLOT_COUNT)
 	if debug_mode:
 		return "%s/debug_slot_%d.json" % [SAVE_DIR, n]
+	if LxDemo.active(): return "%s/demo_slot_%d.json" % [SAVE_DIR, n]
 	return "%s/slot_%d.json" % [SAVE_DIR, n]
 
 
@@ -165,7 +166,7 @@ func _snapshot_state_fast(state: LxGameState) -> Dictionary:
 		"room_anchor_pos": [state.room_anchor_pos.x, state.room_anchor_pos.y],
 		"last_waystone_island": state.last_waystone_island, "last_waystone_id": state.last_waystone_id,
 		"max_hearts": state.max_hearts, "hearts": state.hearts, "spare_wick_ready": state.spare_wick_ready,
-		"ember_pieces": state.ember_pieces, "half_lanterns": state.half_lanterns, "shards": state.shards,
+		"ember_pieces": state.ember_pieces, "half_lanterns": state.half_lanterns, "heart_track": 2, "shards": state.shards, # D11: one heart track
 		"unlocked_moves": state.unlocked_moves.duplicate(), "upgrades": state.upgrades.duplicate(),
 		"lit_waystones": state.lit_waystones.duplicate(), "lit_beacons": state.lit_beacons.duplicate(),
 		"claimed_shrines": state.claimed_shrines.duplicate(), "broken_seals": state.broken_seals.duplicate(),
@@ -441,6 +442,8 @@ static func default_settings() -> Dictionary:
 		"flash_reduction": false,
 		"cursor_size": 1,
 		"cursor_color": "gold",
+		"touch_size": 1, "touch_look": 1, "touch_stick": 0, # LxTouchOptions
+		"pad_rumble": 1, "pad_deadzone": 1, # LxTouchOptions pad rows (LxInputService.rumble / stick_deadzone)
 		"bindings": {},
 		"hold_mode": {"lx_fire": "hold", "lx_beam": "hold", "lx_wings": "hold"},
 		"assist_damage_mult": 1.0,

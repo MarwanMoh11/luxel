@@ -1,0 +1,58 @@
+{
+  "pace": 1.5,
+  "steps": [
+    {
+      "id": "herald",
+      "when": "!it:door_belfry_great.ceremony_running && !it:door_belfry_great.seal_open && !it:door_belfry_great.home(west) || !it:door_belfry_great.ceremony_running && !it:door_belfry_great.seal_open && !it:door_belfry_great.home(east)",
+      "done": "it:vow_uc_porch.heralding || it:vow_uc_cross.heralding || it:vow_mn_porch.heralding || it:vow_mn_cross.heralding",
+      "latch": true,
+      "act": "shoot",
+      "from": [
+        288,
+        232
+      ],
+      "target": "bell_forecourt_dawn",
+      "intro": true
+    },
+    {
+      "id": "town",
+      "when": "obj:DEMO_OBJ_TOWN && !it:door_belfry_great.ceremony_running",
+      "act": "go",
+      "target": "exit:exit_forecourt_west",
+      "intro": true,
+      "lead": true
+    },
+    {
+      "id": "manor",
+      "when": "!flag:manor_cleared && !it:door_belfry_great.ceremony_running",
+      "act": "go",
+      "target": "exit:exit_forecourt_east",
+      "lead": true
+    },
+    {
+      "id": "undercroft",
+      "when": "!demo && flag:manor_cleared && !flag:undercroft_cleared && !it:door_belfry_great.ceremony_running",
+      "act": "go",
+      "target": "exit:exit_forecourt_west",
+      "lead": true
+    }
+  ],
+  "moments": [
+    {
+      "id": "piece_home",
+      "do": "dance",
+      "when": "it:door_belfry_great.ceremony_running",
+      "target": "door_belfry_great",
+      "col": "coral",
+      "hold": 3.0
+    },
+    {
+      "id": "vow_lamp",
+      "do": "perch",
+      "when": "it:vow_mn_porch.lit && !it:door_belfry_great.ceremony_running",
+      "target": "vow_mn_porch",
+      "near": 90,
+      "hold": 3.5
+    }
+  ]
+}

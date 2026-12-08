@@ -104,6 +104,7 @@ var _walk_phase: float = 0.0
 var _clock_t: float = 0.0
 var _fx: WickFx = WickFx.new()
 var _world_q: WickWorld = WickWorld.new()
+var juice: LxWickJuice = null # D4B E5: Wick's action and kill sounds/marks (wick_juice.gd)
 
 
 func _ready() -> void:
@@ -122,6 +123,8 @@ func setup(world_ctx: Node) -> void:
 	Lx.player = self
 	_bind_world_ctx(world_ctx)
 	_bind_event_signals()
+	if juice == null: juice = LxWickJuice.new(); juice.name = "LxWickJuice"; add_child(juice)
+	juice.setup(self)
 	sync_unlocks_from_state()
 	if Lx.state != null:
 		_local_max_hearts = Lx.state.max_hearts
@@ -213,11 +216,9 @@ func sync_unlocks_from_state() -> void:
 
 func has_lantern() -> bool: return Lx.state == null or Lx.state.has_lantern()
 func _on_move_unlocked(_move_id: String) -> void: sync_unlocks_from_state()
-func _on_lantern_picked_up(_pickup_id: String, pickup_pos: Vector2) -> void:
+func _on_lantern_picked_up(_pickup_id: String, _pickup_pos: Vector2) -> void:
 	sync_unlocks_from_state()
 	if lantern != null: lantern.reset_to_hand(global_position)
-	if firefly != null and is_instance_valid(firefly) and firefly.has_method("on_lantern_picked_up"):
-		firefly.call("on_lantern_picked_up", pickup_pos)
 	catch_anim_t = 0.28
 	_fx.trigger_lantern_ignite(self)
 	queue_redraw()
@@ -225,6 +226,7 @@ func _on_lantern_picked_up(_pickup_id: String, pickup_pos: Vector2) -> void:
 
 func reset_for_room(at_pos: Vector2) -> void:
 	_ensure_kit()
+	if juice != null: juice.on_reset(dead)
 	if is_mounted(): dismount(at_pos)
 	if is_carrying(): drop_carried()
 	global_position = at_pos; last_pos = at_pos
@@ -237,8 +239,8 @@ func reset_for_room(at_pos: Vector2) -> void:
 	dead = false
 	grabbed_block = null; grab_axis = Vector2.ZERO; grab_slide_speed = 0.0
 	_interact_held = false; _interact_hold_t = 0.0; _interact_cand = null
-	bolts.clear(); _fx.clear(); _world_q.clear(); _prev_act.clear()
-	if Lx.input != null: Lx.input.clear_all_toggles()
+	bolts.clear(); _fx.clear(); _world_q.clear(); _prev_act.clear(); LxCurfewKeeperSnuff.unlock(self) # D10: a snuff lock ends with the room
+	if Lx.input != null: Lx.input.clear_all_toggles(); Lx.input.clear_press_latch()
 	for mv_var: Variant in moves.values():
 		if mv_var is LxMove: (mv_var as LxMove).reset()
 	if not has_lantern():
@@ -308,8 +310,7 @@ func tick_sim(dt: float, world_ctx: Node) -> void:
 			desired_vel = Vector2.ZERO
 		elif bounce_t <= 0.0:
 			var surge_m: float = 1.14 if (LxBiomeRules.active_instance != null and is_instance_valid(LxBiomeRules.active_instance) and LxBiomeRules.active_instance.starlight_surge_t > 0.0) else 1.0
-			var pip_m: float = LxFireflyState.get_sanctuary_speed_mult() if (firefly != null and is_instance_valid(firefly) and firefly.get("sanctuary_buff_active") == true) else 1.0
-			var move_spd: float = MOVE_SPEED * surge_m * pip_m
+			var move_spd: float = MOVE_SPEED * surge_m
 			var panes_m: LxPanes = LxPanes.current()
 			if panes_m != null and not panes_m.equipped_ids().is_empty():
 				move_spd = panes_m.modify_stat("move_speed", move_spd, {"wick": self})
@@ -360,11 +361,12 @@ func _update_manual_aim() -> void:
 
 func _poll_inputs(world_ctx: Node) -> void:
 	if Lx.input == null: return
-	for act: String in ["lx_fire", "lx_throw", "lx_dash", "lx_beam", "lx_lens", "lx_sunflare", "lx_firefly", "lx_interact"]:
+	for act: String in ["lx_fire", "lx_throw", "lx_dash", "lx_beam", "lx_lens", "lx_sunflare", "lx_interact"]:
 		var now: bool = Lx.input.is_action_active(act)
 		var was: bool = bool(_prev_act.get(act, false))
+		var tap: bool = Lx.input.consume_press(act) and not now and not was # FEEL-3: pressed and let go inside a hit-stop
 		_prev_act[act] = now
-		if now and not was:
+		if (now and not was) or tap:
 			match act:
 				"lx_fire": press_fire()
 				"lx_throw": press_throw()
@@ -372,26 +374,21 @@ func _poll_inputs(world_ctx: Node) -> void:
 				"lx_beam": press_beam()
 				"lx_lens": press_lens()
 				"lx_sunflare": press_sunflare()
-				"lx_firefly":
-					if not dead and not is_grabbing() and firefly != null and is_instance_valid(firefly) and firefly.has_method("on_input_down"):
-						firefly.call("on_input_down", world_ctx)
 				"lx_interact": WickGrab.press_interact(self, world_ctx)
-		elif not now and was:
+		if (not now and was) or tap:
 			match act:
 				"lx_fire": release_fire()
 				"lx_dash": release_dash()
 				"lx_beam": release_beam()
-				"lx_firefly":
-					if firefly != null and is_instance_valid(firefly) and firefly.has_method("on_input_up"):
-						firefly.call("on_input_up", world_ctx)
 				"lx_interact": WickGrab.release_interact(self, world_ctx)
 
 
 func prime_input_edges() -> void:
 	if Lx.input == null: return
 	Lx.input.clear_all_toggles()
+	Lx.input.clear_press_latch()
 	release_fire()
-	for act: String in ["lx_fire", "lx_throw", "lx_dash", "lx_beam", "lx_lens", "lx_sunflare", "lx_firefly", "lx_interact"]:
+	for act: String in ["lx_fire", "lx_throw", "lx_dash", "lx_beam", "lx_lens", "lx_sunflare", "lx_interact"]:
 		if Lx.input.is_action_active(act): _prev_act[act] = true
 
 
@@ -506,16 +503,9 @@ func press_lens() -> bool:
 	move_lens.set_world_ctx(_world_ctx)
 	return move_lens.press()
 
-func press_firefly() -> bool:
-	_ensure_kit()
-	if dead or is_grabbing() or firefly == null or not is_instance_valid(firefly): return false
-	return bool(firefly.call("press_command", _world_ctx)) if firefly.has_method("press_command") else false
-
-func trigger_firefly_wayfinder() -> bool:
-	return (not dead) and firefly != null and is_instance_valid(firefly) and firefly.has_method("trigger_wayfinder") and bool(firefly.call("trigger_wayfinder", _world_ctx, true))
-
-func trigger_firefly_special() -> bool:
-	return (not dead) and firefly != null and is_instance_valid(firefly) and firefly.has_method("trigger_special") and bool(firefly.call("trigger_special", _world_ctx))
+func press_firefly() -> bool: return false
+func trigger_firefly_wayfinder() -> bool: return false
+func trigger_firefly_special() -> bool: return false
 
 func try_zip() -> bool:
 	_ensure_kit()
@@ -546,7 +536,7 @@ func get_ember() -> float: return ember
 func get_ember_ratio() -> float:
 	var emax: float = move_sunflare.get_ember_max() if move_sunflare != null else 100.0
 	return clampf(ember / maxf(emax, 1.0), 0.0, 1.0)
-func is_invulnerable() -> bool: return god or mercy_t > 0.0 or is_zipping() or (move_dash != null and move_dash.has_iframes())
+func is_invulnerable() -> bool: return god or mercy_t > 0.0 or is_zipping() or (move_dash != null and move_dash.has_iframes()) or (Lx.input != null and Lx.input.is_cinematic_hold())
 func is_dashing() -> bool: return move_dash != null and move_dash.active
 func is_gliding() -> bool: return (move_wings != null and move_wings.gliding) or (move_dash != null and move_dash.is_gliding)
 func is_zipping() -> bool: return move_throw != null and move_throw.zipping

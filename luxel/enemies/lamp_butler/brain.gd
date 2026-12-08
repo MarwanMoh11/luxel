@@ -1,7 +1,7 @@
 class_name LxLampButlerBrain
 extends LxEnemyBrain
 ## Island 1 Enemy: Lamp Butler (Stealth Tank / Patrol, HP 3.5, Shield 1.5 front, Shards 4).
-## Tuxedoed toad-valet sweeping a 55 deg (108px) bullseye lamp cone with 1.1s door pauses.
+## The Lamp Staff (D4E sprite: a lamp-headed footman on tiptoe) sweeping a 55 deg (108px) lamp cone, 1.1s door pauses.
 ## Front brass lamp-hood blocks bolts (3-4 bolts crack it). Throwing lantern behind him triggers
 ## polite LURE inspection exposing his back for 2x sneak damage! Dash breaks stance; Dusk freezes
 ## cone 2.0s; War cracks hood; Shutter Hood removes <34px hearing.
@@ -35,6 +35,7 @@ var dusk_frozen_t: float = 0.0
 var wary: bool = false
 var slash_dir: Vector2 = Vector2.RIGHT
 var slash_hit_done: bool = false
+var _ra: LxRosterAnim = LxRosterAnim.new()
 
 
 func _init() -> void:
@@ -59,6 +60,8 @@ func setup(spec: Dictionary, p_director: LxAttackDirector = null, p_world: Node 
 		shield_max = maxf(0.0, float(spec["shield_hp"]))
 	shield_hp = shield_max
 	shield_gone_t = 0.0
+	if dusk_frozen_t > 0.0:
+		LxDuskStun.release(self)
 	dusk_frozen_t = 0.0
 	wary = false
 	pause_t = 0.0
@@ -81,11 +84,18 @@ func on_ring(tone: String, dir: Vector2) -> void:
 	if state == State.DEAD:
 		return
 	var t: String = tone.strip_edges().to_lower()
-	if t == "dusk":
+	if t == "dawn":
+		# D4C (Marwan, 2026-12-04): the light bell stuns, the Darkness bell doesn't. He turns to the light and is dazzled
+		# (the frozen_t names stay from D3).
+		if dir.length_squared() > 0.01:
+			facing = (-dir).angle()
+		if dusk_frozen_t > 0.0 or dusk_guard_t > 0.0:
+			return # D4_W3: a re-ring never extends the freeze; after a thaw it is guarded (LxDuskStunRule.GUARD_S)
 		_release_token()
 		dusk_frozen_t = DUSK_FREEZE_TIME
 		state = State.STAGGER
-		state_timer = DUSK_FREEZE_TIME
+		state_timer = DUSK_FREEZE_TIME + 0.25
+		LxDuskStun.hold(self, dusk_frozen_t, DUSK_FREEZE_TIME) # dazzled by the light (visual only)
 		_emit_sfx("clockwork_chime")
 	elif t == "war":
 		# War cracks lamp-hood shield and alerts!
@@ -93,8 +103,8 @@ func on_ring(tone: String, dir: Vector2) -> void:
 			_damage_shield(shield_max)
 		elif state == State.ROUTINE or state == State.RETURN:
 			_enter_notice()
-	elif t == "dawn":
-		# Polite glance toward Dawn chime (turns toward sound!)
+	elif t == "dusk":
+		# the Darkness bell no longer stuns (D4C): a polite glance toward the chime (turns toward sound)
 		if dir.length_squared() > 0.01:
 			facing = (-dir).angle()
 		if state == State.ROUTINE:
@@ -194,7 +204,17 @@ func _damage_shield(amount: float) -> bool:
 
 
 func _step_brain(dt: float) -> void:
-	dusk_frozen_t = maxf(0.0, dusk_frozen_t - dt)
+	if dusk_frozen_t > 0.0:
+		dusk_frozen_t = maxf(0.0, dusk_frozen_t - dt)
+		if dusk_frozen_t > 0.0:
+			LxDuskStun.hold(self, dusk_frozen_t, DUSK_FREEZE_TIME)
+		else:
+			LxDuskStun.release(self)
+			dusk_guard_t = LxDuskStunRule.GUARD_S
+			if state == State.STAGGER: # thaws into a short recovery, never straight back at Wick
+				state = State.RECOVER
+				state_timer = LxDuskStunRule.THAW_RECOVER_S
+				last_recover_duration = state_timer
 	if shield_max > 0.001 and shield_gone_t > 0.0:
 		shield_gone_t -= dt
 		if shield_gone_t <= 0.0:
@@ -384,13 +404,24 @@ func _body_color() -> Color:
 	return PAL["plum"] as Color
 
 
+## Its sprite (D4E, the Lamp Staff): the claw's wind-up and the swipe play through over their real lengths
+## (LxRosterAnim); standing at his post (a sentry, or a pause on his round) he tugs his glove straight (idle) instead
+## of walking in place; noticing, he snaps up on his toes, the lamp cocked (notice).
+func _draw() -> void:
+	var standing: bool = (state == State.ROUTINE and (pause_t > 0.0 or (route.size() < 2 and pos.distance_to(home) <= 2.5))) or dusk_frozen_t > 0.0
+	var custom: String = "notice" if (state == State.NOTICE and dusk_frozen_t <= 0.0) else ("idle" if standing else "")
+	_ra.begin(self, last_tell_duration if state == State.TELL else SLASH_COMMIT, custom, 0.0 if dusk_frozen_t > 0.0 else -1.0)
+	super._draw()
+	_ra.end(self)
+
+
 func _draw_extra(off: Vector2) -> void:
 	var c: Vector2 = off.round()
 	# Sweeping 55 deg bullseye lamp cone!
 	if dusk_frozen_t <= 0.0 and state != State.STAGGER:
 		var a0: float = facing - CONE_HALF_RAD
 		var a1: float = facing + CONE_HALF_RAD
-		var col: Color = (PAL["coral"] if state == State.TELL else PAL["gold"]) as Color
+		var col: Color = (PAL["wine"] if state == State.TELL else PAL["gold"]) as Color # Round 2: the tell is wine; gold = his lamp's light
 		var fill_a: float = 0.12 if LxHudFx.flash_reduced() else (0.20 if state == State.NOTICE else 0.14)
 		var pts := PackedVector2Array([c])
 		for si: int in range(9):
@@ -398,9 +429,14 @@ func _draw_extra(off: Vector2) -> void:
 			pts.append(c + Vector2.from_angle(ang) * CONE_RANGE)
 		draw_colored_polygon(pts, Color(col, fill_a))
 		draw_arc(c, CONE_RANGE, a0, a1, 10, Color(col, 0.45), 1.0)
-	if dusk_frozen_t > 0.0:
-		draw_arc(c, body_radius + 5.5, 0.0, TAU, 16, PAL["void"] as Color, 4.0)
-		draw_arc(c, body_radius + 5.5, 0.0, TAU, 16, PAL["ice"] as Color, 2.0)
-	if state == State.COMMIT:
-		draw_arc(c, SLASH_HIT_R * 0.85, facing - SLASH_ARC, facing + SLASH_ARC, 14, PAL["void"] as Color, 4.0)
-		draw_arc(c, SLASH_HIT_R * 0.85, facing - SLASH_ARC, facing + SLASH_ARC, 14, PAL["cream"] as Color, 2.0)
+		var dx: float = cos(facing)
+		if absf(dx) >= 0.45: # D4E: the light falls out of the lamp on his head to where the cone starts (side-on)
+			var sg: float = signf(dx)
+			var top := c + Vector2(sg * 4.0, -24.0)
+			draw_primitive(PackedVector2Array([top, top + Vector2(sg, 2.0), c + Vector2(sg * 15.0, 1.0), c + Vector2(sg * 5.0, 1.0)]),
+				PackedColorArray([Color(col, fill_a * 1.2), Color(col, fill_a * 1.2), Color(col, 0.0), Color(col, fill_a * 0.6)]), PackedVector2Array())
+	if state == State.TELL: # the slash's reach (LxTellFx: the one grammar), then the sweep itself
+		var lk: bool = state_timer <= 0.16 * _assist_tell_scale()
+		LxTellFx.zone_sector(self, c, SLASH_HIT_R * 0.85, facing - SLASH_ARC, facing + SLASH_ARC, PAL["coral"] as Color, LxTellFx.tell_alpha(self), LxTellFx.tell_prog(self), lk, body_radius)
+	elif state == State.COMMIT: # D4H: the slash struck, the wedge solid
+		LxTellFx.strike_sector(self, c, SLASH_HIT_R * 0.85, facing - SLASH_ARC, facing + SLASH_ARC, 0.85, body_radius)

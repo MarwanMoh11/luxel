@@ -206,11 +206,12 @@ func fire_instant_beam(world_ctx: Node = null) -> bool:
 				continue
 			var epos: Vector2 = wick.get_entity_pos(enemy)
 			var erad: float = wick.get_entity_radius(enemy, 8.0)
-			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(epos, s_a, s_b)
-			if closest.distance_to(epos) <= erad + half_w:
+			var bt: float = LxHurtShape.seg_t(enemy, epos, erad + half_w, s_a, s_b, half_w) # the drawn body, not just the feet
+			if bt >= 0.0:
 				hit_enemy_ids[eid] = true
+				seg_hit.set_meta(&"lx_contact", s_a.lerp(s_b, bt))
 				var res: int = wick.apply_hit_to_entity(enemy, seg_hit)
-				wick.on_hit_landed(seg_hit, res, epos, hs, sh)
+				wick.on_hit_landed(seg_hit, res, s_a.lerp(s_b, bt), hs, sh)
 				if res >= 0:
 					any_enemy_hit = true
 					if s_col == LxHit.COLOR_BLUE:

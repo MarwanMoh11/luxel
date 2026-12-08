@@ -12,7 +12,9 @@ signal credits_finished()
 enum Mode { NONE, INTRO, DEATH, ENDING, RESULTS, CREDITS }
 
 const CREDITS_PATH: String = "res://luxel/credits.json"
-const INTRO_KEYS: Array[String] = ["INTRO_1", "INTRO_2", "INTRO_3"]
+const INTRO_KEYS: Array[String] = ["INTRO_1", "INTRO_2", "INTRO_3", ""] # beat 4 (the arrival) is wordless
+## [seconds, sfx]: the toll, the lantern lighting, then the arrival bridge (lantern lands, Wick flutters down, touches down).
+const INTRO_CUES: Array[Array] = [[0.04, "intro_toll"], [5.0, "lamp_lit"], [8.05, "lantern_land"], [8.25, "feather_flutter"], [9.25, "footstep_stone"]]
 const INTRO_BEAT_SECS: float = 2.5
 const ENDING_DISPLAY_OFF_SECS: float = 7.8
 const ENDING_DAWN_SECS: float = 7.6
@@ -37,6 +39,7 @@ const DAWN_ISLANDS: Array[Vector2] = [
 var mode: int = Mode.NONE
 var ending_mode: String = "display_off"
 var _is_boss_death: bool = false
+var _is_keeper_death: bool = false  # a live Curfew Keeper here: Wick is put back out the way he came in
 var _death_idx: int = 0 # 0 = RETRY, 1 = TITLE
 var _elapsed: float = 0.0
 var _stats: Dictionary = {}
@@ -49,14 +52,15 @@ var _intro_cue_stage: int = 0
 var _eyes: Array[Dictionary] = [] # {start, heap, dir, blink_off, recoil}
 var _motes: Array[Dictionary] = [] # {angle, speed, phase, color}
 
-
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; visible = false
 
 func show_intro() -> void:
 	mode = Mode.INTRO; _elapsed = 0.0; _intro_cue_stage = 0; visible = true; queue_redraw()
 
+const DEATH_HOLD: float = 0.3 # D10 HUDFLOW (round 6 K #8, WICK FELL at impact): the lethal blow holds; presses ignored
 func show_death(is_boss: bool = false) -> void:
-	mode = Mode.DEATH; _is_boss_death = is_boss; _death_idx = 0; _elapsed = 0.0; visible = true; queue_redraw()
+	_is_keeper_death = not LxRunPersistence.keeper_retreat(Lx.state, Lx.world).is_empty()
+	mode = Mode.DEATH; _is_boss_death = is_boss and not _is_keeper_death; _death_idx = 0; _elapsed = -LxWickHurtBeat.death_hold(DEATH_HOLD); visible = true; queue_redraw()
 
 func show_ending(p_mode: String = "display_off") -> void:
 	ending_mode = "dawn" if p_mode == "dawn" else "display_off"
@@ -74,23 +78,18 @@ func show_results(stats: Dictionary = {}) -> void:
 func show_credits() -> void:
 	mode = Mode.CREDITS; _elapsed = 0.0; _scroll_y = 138.0; _credits_hold_t = 0.0
 	_load_credits(); visible = true; queue_redraw()
-
+func death_holding() -> bool: return mode == Mode.DEATH and _elapsed < 0.0 # D11 HITLAND: Wick's death beat runs
 func close() -> void:
 	mode = Mode.NONE; _credits_hold_t = 0.0; visible = false
-
 
 func _process(delta: float) -> void:
 	if not visible or mode == Mode.NONE:
 		return
 	_elapsed += delta
+	if mode == Mode.DEATH and _elapsed >= 0.0 and _elapsed - delta < 0.0 and Lx.ui != null: Lx.ui.call("_sync_overlay_state") # D11: the scrim waits for his death beat
 	if mode == Mode.INTRO:
-		if Lx.audio != null:
-			if _intro_cue_stage == 0 and _elapsed >= 0.04:
-				_intro_cue_stage = 1
-				Lx.audio.play_sfx("intro_toll", Vector2.ZERO, false, true)
-			elif _intro_cue_stage == 1 and _elapsed >= INTRO_BEAT_SECS * 2.0:
-				_intro_cue_stage = 2
-				Lx.audio.play_sfx("lamp_lit", Vector2.ZERO, false, true)
+		while Lx.audio != null and _intro_cue_stage < INTRO_CUES.size() and _elapsed >= float(INTRO_CUES[_intro_cue_stage][0]):
+			Lx.audio.play_sfx(str(INTRO_CUES[_intro_cue_stage][1]), Vector2.ZERO, false, true); _intro_cue_stage += 1
 		if _elapsed >= INTRO_BEAT_SECS * float(INTRO_KEYS.size()):
 			close()
 			intro_finished.emit()
@@ -120,8 +119,9 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
 	if not visible or mode == Mode.NONE: return
-	if _elapsed < (0.18 if mode == Mode.DEATH else 0.25): return
+	if _elapsed < (0.0 if mode == Mode.DEATH else 0.25): return # D10: the death card's hold (DEATH_HOLD, 0.3 s) is its guard
 	if mode == Mode.INTRO:
 		if _is_any_action_press(event):
 			if Lx.audio != null: Lx.audio.play_sfx("ui_confirm", Vector2.ZERO, false, true)
@@ -171,7 +171,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif mode == Mode.CREDITS:
 		var rmb_c: bool = event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT
-		if rmb_c or event.is_action_pressed("lx_ui_cancel") or _key_just(event, KEY_ESCAPE):
+		if rmb_c or (LxTouchUi.on() and LxTouchUi.tapped(event, LxTouchUi.SKIP_RECT)) or event.is_action_pressed("lx_ui_cancel") or _key_just(event, KEY_ESCAPE):
 			if Lx.audio != null: Lx.audio.play_sfx("ui_back", Vector2.ZERO, false, true)
 			close(); credits_finished.emit(); get_viewport().set_input_as_handled()
 
@@ -213,22 +213,24 @@ func _draw_intro() -> void:
 	var idx: int = clampi(int(_elapsed / INTRO_BEAT_SECS), 0, INTRO_KEYS.size() - 1)
 	var local_t: float = _elapsed - float(idx) * INTRO_BEAT_SECS
 	var p: float = minf(local_t / 0.35, (INTRO_BEAT_SECS - local_t) / 0.35)
-	var col_name: String = "cream" if idx < 2 else "gold"
-	LxPixelFont.draw_faded(self, LxStrings.text(INTRO_KEYS[idx]), Vector2(160.0, 86.0), p, col_name, 1, HORIZONTAL_ALIGNMENT_CENTER)
-	LxPixelFont.draw_right(self, LxStrings.text("INTRO_SKIP"), 312.0, 168.0, LxPalette.PAL["mauve"], 1)
+	var col_name: String = "gold" if idx == 2 else "cream"
+	if not INTRO_KEYS[idx].is_empty():
+		LxPixelFont.draw_faded(self, LxStrings.text(INTRO_KEYS[idx]), Vector2(160.0, 86.0), p, col_name, 1, HORIZONTAL_ALIGNMENT_CENTER)
+	LxPixelFont.draw_right(self, LxTouchUi.hint("INTRO_SKIP"), 312.0, 168.0, LxPalette.PAL["mauve"], 1)
 
 
 func _draw_death() -> void:
+	if _elapsed < 0.0: return # the lethal impact holds (DEATH_HOLD)
 	LxEndingArt.draw_death_vignette(self, DEATH_PANEL)
 	LxPixelFont.draw_panel(self, DEATH_PANEL, "dusk", "coral", "night")
 	LxEndingArt.draw_death_ornaments(self, DEATH_PANEL, _elapsed)
 	var p: float = clampf(_elapsed / 0.3, 0.0, 1.0)
 	LxPixelFont.draw_faded(self, LxStrings.text("DEATH_TITLE"), Vector2(160.0, 48.0), p, "coral", 2, HORIZONTAL_ALIGNMENT_CENTER)
 	var in_dng: bool = Lx.world != null and Lx.world.get("is_dungeon") == true
-	var sub_key: String = "DEATH_BOSS_SUB" if _is_boss_death else ("DEATH_ANCHOR_SUB" if (in_dng and LxStrings.has_id("DEATH_ANCHOR_SUB")) else "DEATH_SUB")
+	var sub_key: String = "DEATH_KEEPER_SUB" if _is_keeper_death else ("DEATH_BOSS_SUB" if _is_boss_death else ("DEATH_ANCHOR_SUB" if (in_dng and LxStrings.has_id("DEATH_ANCHOR_SUB")) else "DEATH_SUB"))
 	var sub_txt: String = LxStrings.text(sub_key)
 	var sw: float = float(LxPixelFont.width(sub_txt, 1))
-	LxBubble.draw_icon(self, "door" if _is_boss_death else ("star" if in_dng else "lantern"), Vector2(roundf(160.0 - sw * 0.5 - 12.0), 66.0), 1.0)
+	LxBubble.draw_icon(self, "skull" if _is_keeper_death else ("crown" if _is_boss_death else ("star" if in_dng else "lantern")), Vector2(roundf(160.0 - sw * 0.5 - 12.0), 66.0), 1.0)
 	LxPixelFont.draw_faded(self, sub_txt, Vector2(160.0, 68.0), p, "cream", 1, HORIZONTAL_ALIGNMENT_CENTER)
 	var play_s: float = Lx.state.play_time_s if Lx.state != null else 0.0
 	var deaths: int = Lx.state.deaths if Lx.state != null else 0
@@ -239,13 +241,13 @@ func _draw_death() -> void:
 	LxPixelFont.draw_centered(self, LxStrings.text("PAUSE_RETRY"), DEATH_BTN_RETRY.get_center().x, DEATH_BTN_RETRY.position.y + 5.0, LxPalette.PAL["gold"] if _death_idx == 0 else LxPalette.PAL["cream"], 1)
 	LxPixelFont.draw_panel(self, DEATH_BTN_TITLE, "plum" if _death_idx == 1 else "night", "gold" if _death_idx == 1 else "mauve", "void")
 	LxPixelFont.draw_centered(self, LxStrings.text("PAUSE_TITLE_BTN"), DEATH_BTN_TITLE.get_center().x, DEATH_BTN_TITLE.position.y + 5.0, LxPalette.PAL["gold"] if _death_idx == 1 else LxPalette.PAL["stone"], 1)
-	LxPixelFont.draw_left(self, LxStrings.text("DEATH_RETRY_HINT"), Vector2(54.0, 127.0), LxPalette.PAL["stone"], 1)
-	LxPixelFont.draw_right(self, LxStrings.text("DEATH_TITLE_HINT"), 266.0, 127.0, LxPalette.PAL["mauve"], 1)
+	LxPixelFont.draw_left(self, LxTouchUi.hint("DEATH_RETRY_HINT"), Vector2(54.0, 127.0), LxPalette.PAL["stone"], 1)
+	LxPixelFont.draw_right(self, LxTouchUi.hint("DEATH_TITLE_HINT"), 266.0, 127.0, LxPalette.PAL["mauve"], 1)
 
 
 func _draw_ending_display_off() -> void:
 	var t: float = _elapsed
-	draw_rect(Rect2(0.0, 0.0, 320.0, 180.0), LxPalette.PAL["void"])
+	draw_rect(LxView.hstrip(self, 0.0, 180.0), LxPalette.PAL["void"])
 
 	# Stage 1 (0.0 - 1.4): THE LANTERN ASKS / SELL LOOK - SOUND - PIXELS
 	if t < 1.4:
@@ -299,10 +301,10 @@ func _draw_ending_display_off() -> void:
 		LxPixelFont.draw_faded(self, LxStrings.text("END_DISPLAY_ON"), Vector2(160.0, 38.0), p_on, "gold", 2, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# Cinematic 16 px void letterbox bars
-	draw_rect(Rect2(0.0, 0.0, 320.0, 16.0), LxPalette.PAL["void"])
-	draw_rect(Rect2(0.0, 164.0, 320.0, 16.0), LxPalette.PAL["void"])
+	draw_rect(LxView.hstrip(self, 0.0, 16.0), LxPalette.PAL["void"])
+	draw_rect(LxView.hstrip(self, 164.0, 16.0), LxPalette.PAL["void"])
 	if t >= 0.5:
-		LxPixelFont.draw_right(self, LxStrings.text("INTRO_SKIP"), 312.0, 168.0, LxPalette.PAL["mauve"], 1)
+		LxPixelFont.draw_right(self, LxTouchUi.hint("INTRO_SKIP"), 312.0, 168.0, LxPalette.PAL["mauve"], 1)
 
 
 func _draw_ending_dawn() -> void:
@@ -314,14 +316,14 @@ func _draw_ending_dawn() -> void:
 		var p_title: float = _window_fade(t, 1.5, ENDING_DAWN_SECS, 0.35)
 		LxPixelFont.draw_faded(self, LxStrings.text("END_DAWN_TITLE"), Vector2(160.0, 34.0), p_title, "gold", 1, HORIZONTAL_ALIGNMENT_CENTER)
 	# Cinematic letterbox
-	draw_rect(Rect2(0.0, 0.0, 320.0, 16.0), LxPalette.PAL["void"])
-	draw_rect(Rect2(0.0, 164.0, 320.0, 16.0), LxPalette.PAL["void"])
+	draw_rect(LxView.hstrip(self, 0.0, 16.0), LxPalette.PAL["void"])
+	draw_rect(LxView.hstrip(self, 164.0, 16.0), LxPalette.PAL["void"])
 	if t >= 3.6:
 		var p_sub: float = _window_fade(t, 3.6, ENDING_DAWN_SECS, 0.35)
 		var dawn_k: String = LxHudOverlays.get_ending_sold_key("dawn", receipts.size())
 		LxPixelFont.draw_faded(self, LxStrings.text(dawn_k if not dawn_k.is_empty() else "END_DAWN_SUB"), Vector2(160.0, 169.0), p_sub, "cream", 1, HORIZONTAL_ALIGNMENT_CENTER)
 	if t >= 0.5:
-		LxPixelFont.draw_right(self, LxStrings.text("INTRO_SKIP"), 312.0, 169.0, LxPalette.PAL["mauve"], 1)
+		LxPixelFont.draw_right(self, LxTouchUi.hint("INTRO_SKIP"), 312.0, 169.0, LxPalette.PAL["mauve"], 1)
 
 
 func _draw_lantern_core(at: Vector2, tier: int) -> void:
@@ -441,7 +443,7 @@ func _draw_results() -> void:
 	LxPixelFont.draw_faded(self, LxStrings.fmt("RESULTS_UPGRADES_FMT", [upg_t.x, upg_t.y]), Vector2(48.0, 112.0), p4, "sky", 1)
 	LxPixelFont.draw_faded(self, LxStrings.fmt("RESULTS_HARMONY_FMT", [harmony]), Vector2(175.0, 112.0), p4, "gold", 1)
 	LxHudOverlays.draw_results_mode_and_bests(self, RESULTS_PANEL, _res_hard, _res_new_best, _elapsed)
-	LxPixelFont.draw_faded(self, LxStrings.text("RESULTS_HINT"), Vector2(160.0, 156.0), clampf((_elapsed - 0.40) / 0.25, 0.0, 1.0), "stone", 1, HORIZONTAL_ALIGNMENT_CENTER)
+	LxPixelFont.draw_faded(self, LxTouchUi.hint("RESULTS_HINT"), Vector2(160.0, 156.0), clampf((_elapsed - 0.40) / 0.25, 0.0, 1.0), "stone", 1, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _credits_total_height() -> float:
@@ -478,7 +480,8 @@ func _draw_credits() -> void:
 		if hp > 0.30:
 			LxEndingArt._draw_filigree_divider(self, 108.0, 212.0, 74.0, "apricot", "gold")
 		LxPixelFont.draw_faded(self, LxStrings.text("CREDITS_END"), Vector2(160.0, 84.0), hp, "gold", 1, HORIZONTAL_ALIGNMENT_CENTER)
-	LxPixelFont.draw_centered(self, LxStrings.text("CREDITS_HINT"), 160.0, 171.0, LxPalette.PAL["mauve"], 1)
+	LxPixelFont.draw_centered(self, LxTouchUi.hint("CREDITS_HINT"), 160.0, 171.0, LxPalette.PAL["mauve"], 1)
+	if LxTouchUi.on(): LxTouchUi.draw_pill(self, LxTouchUi.SKIP_RECT, LxStrings.text("TOUCH_SKIP"))
 
 
 func _load_credits() -> void:
@@ -529,7 +532,6 @@ func _parse_credits_dict(d: Dictionary) -> bool:
 				added = true
 	return added
 
-
 func _parse_credits_array(arr: Array, curated: bool = false) -> bool:
 	var added: bool = false
 	for item: Variant in arr:
@@ -558,7 +560,6 @@ func _parse_credits_array(arr: Array, curated: bool = false) -> bool:
 				added = true
 				_credit_lines.append({"text": "", "color": "cream", "scale": 1})
 	return added
-
 
 func _add_credit_line(txt: String, col: String, sc: int = 1) -> bool:
 	if txt.is_empty(): return false

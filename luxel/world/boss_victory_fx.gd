@@ -34,6 +34,9 @@ func configure(island_id: int, center: Vector2, region_node: Node, live_boss: bo
 func tick(dt: float, live_now: bool) -> void:
 	if _surge_t > 0.0:
 		_surge_t = maxf(0.0, _surge_t - dt)
+	if _boss_was_live and not live_now and LxBossDeathBeat.running():
+		_boss_was_live = false # D11 DEATHWAIT r3: no sanctum surge (rings, light, star) for a boss with a death beat
+		return
 	if _boss_was_live and not live_now:
 		_surge_t = 0.88
 		if LxDarknessLayer.active_instance != null and is_instance_valid(LxDarknessLayer.active_instance):

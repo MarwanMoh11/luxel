@@ -1,6 +1,9 @@
 class_name LxPauseMenu
 extends Node2D
-## Pause overlay: Resume, Map, Options, Retry Checkpoint, Title.
+const LxUiJuiceRef := preload("res://luxel/ui/ui_juice.gd")
+## Pause overlay: Resume, Options, Retry Checkpoint, Title. Map, Journal and Panes live only in the tab bar above
+## (LxUiNav); the arrows move into it and Enter/A opens the highlighted tab, Q/E or LB/RB open the previous / next tab
+## at once, mouse clicks it.
 
 signal resume_requested()
 signal map_requested()
@@ -12,17 +15,23 @@ signal title_requested()
 
 const ITEMS: Array[String] = [
 	"PAUSE_RESUME",
-	"PAUSE_MAP",
-	"PAUSE_JOURNAL",
-	"PAUSE_PANES",
 	"PAUSE_OPTIONS",
 	"PAUSE_RETRY",
 	"PAUSE_TITLE_BTN",
 ]
+## Demo builds add SEND FEEDBACK before TITLE (the stranger test: reachable at any time, not only at the end card).
+const ITEMS_DEMO: Array[String] = [
+	"PAUSE_RESUME",
+	"PAUSE_OPTIONS",
+	"PAUSE_RETRY",
+	"DEMO_FEEDBACK",
+	"PAUSE_TITLE_BTN",
+]
 
-const PANEL_RECT := Rect2(70.0, 12.0, 180.0, 156.0)
+const PANEL_RECT := Rect2(70.0, 26.0, 180.0, 114.0)
 
 var _idx: int = 0
+var _tab: int = -1 ## highlighted tab in the bar (1 MAP, 2 JOURNAL, 3 PANES); -1 = the list has focus
 var _elapsed: float = 0.0
 
 
@@ -33,6 +42,7 @@ func _ready() -> void:
 
 func open() -> void:
 	_idx = 0
+	_tab = -1
 	_elapsed = 0.0
 	visible = true
 	_play_ui_sfx("ui_pause")
@@ -51,6 +61,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
 	if not visible:
 		return
 	if LxUiNav.handle_tab_bar_key(event, 3):
@@ -58,10 +69,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		var p: Vector2 = (event as InputEventMouseMotion).position
-		for i: int in range(ITEMS.size()):
+		for ti: int in range(1, LxUiNav.tab_count()):
+			if LxUiNav.tab_rect(ti).has_point(p):
+				if _tab != ti:
+					_tab = ti
+					_play_ui_sfx("ui_move")
+					queue_redraw()
+				return
+		for i: int in range(items().size()):
 			if _row_rect(i).has_point(p):
-				if _idx != i:
+				if _idx != i or _tab >= 0:
 					_idx = i
+					_tab = -1
 					_play_ui_sfx("ui_move")
 					queue_redraw()
 				return
@@ -72,8 +91,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if LxUiNav.handle_tab_bar_click(mb.position, 3):
 				get_viewport().set_input_as_handled()
 				return
-			for i: int in range(ITEMS.size()):
-				if _row_rect(i).has_point(mb.position):
+			for i: int in range(items().size()):
+				if LxTouchUi.hits(_row_rect(i), mb.position):
 					_idx = i
 					_activate(_idx)
 					get_viewport().set_input_as_handled()
@@ -84,18 +103,52 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	if event.is_action_pressed("lx_move_up") or _key_just(event, KEY_UP):
-		_idx = (_idx - 1 + ITEMS.size()) % ITEMS.size()
+	var tabs_n: int = LxUiNav.tab_count() # D11: no PANES tab in the demo
+	# Q/E and LB/RB switch tabs straight away (blind review 2026-12-04: they only moved the highlight, so the page
+	# never changed); the arrows still walk the bar and Enter opens.
+	if _key_just(event, KEY_Q) or _joy_btn(event, JOY_BUTTON_LEFT_SHOULDER):
+		_open_tab(tabs_n - 1)
+		get_viewport().set_input_as_handled()
+	elif _key_just(event, KEY_E) or _joy_btn(event, JOY_BUTTON_RIGHT_SHOULDER):
+		_open_tab(1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("lx_move_left") or _key_just(event, KEY_LEFT):
+		_tab = tabs_n - 1 if _tab <= 1 else _tab - 1
+		_play_ui_sfx("ui_move")
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("lx_move_right") or _key_just(event, KEY_RIGHT):
+		_tab = 1 if (_tab < 1 or _tab >= tabs_n - 1) else _tab + 1
+		_play_ui_sfx("ui_move")
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("lx_move_up") or _key_just(event, KEY_UP):
+		if _tab >= 0:
+			_tab = -1
+			_idx = items().size() - 1
+		elif _idx == 0:
+			_tab = 1
+		else:
+			_idx -= 1
 		_play_ui_sfx("ui_move")
 		queue_redraw()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("lx_move_down") or _key_just(event, KEY_DOWN):
-		_idx = (_idx + 1) % ITEMS.size()
+		if _tab >= 0:
+			_tab = -1
+			_idx = 0
+		elif _idx == items().size() - 1:
+			_tab = 1
+		else:
+			_idx += 1
 		_play_ui_sfx("ui_move")
 		queue_redraw()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("lx_ui_accept") or _key_just(event, KEY_ENTER) or _key_just(event, KEY_SPACE):
-		_activate(_idx)
+		if _tab >= 1:
+			_open_tab(_tab)
+		else:
+			_activate(_idx)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("lx_ui_cancel") or event.is_action_pressed("lx_pause") or _key_just(event, KEY_ESCAPE):
 		_play_ui_sfx("ui_back")
@@ -103,16 +156,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+static func items() -> Array[String]:
+	return ITEMS_DEMO if LxDemo.active() else ITEMS
+
+
 func _activate(i: int) -> void:
 	_play_ui_sfx("ui_confirm")
-	match i:
-		0: resume_requested.emit()
+	var all: Array[String] = items()
+	match all[clampi(i, 0, all.size() - 1)]:
+		"PAUSE_RESUME": resume_requested.emit()
+		"PAUSE_OPTIONS": options_requested.emit()
+		"PAUSE_RETRY": retry_checkpoint_requested.emit()
+		"DEMO_FEEDBACK": LxDemoFeedback.open_form("pause")
+		"PAUSE_TITLE_BTN": title_requested.emit()
+
+
+## Same route as clicking the tab (LxUiRoot.switch_pause_tab); the signals stay for callers without a UI root.
+func _open_tab(t: int) -> void:
+	_play_ui_sfx("ui_confirm")
+	if Lx.ui != null and Lx.ui.has_method("switch_pause_tab") and t >= 0 and t < LxUiNav.TAB_TARGETS.size():
+		Lx.ui.call("switch_pause_tab", LxUiNav.TAB_TARGETS[t])
+		return
+	match t:
 		1: map_requested.emit()
 		2: journal_requested.emit()
 		3: panes_requested.emit()
-		4: options_requested.emit()
-		5: retry_checkpoint_requested.emit()
-		6: title_requested.emit()
 
 
 func _draw() -> void:
@@ -121,22 +189,22 @@ func _draw() -> void:
 	var bkey: String = LxBiomePalette.key(isl, "border")
 	LxPixelFont.draw_panel(self, PANEL_RECT, "dusk", bkey, "night")
 	_draw_brass_filigree(isl)
-	LxUiNav.draw_pause_tab_bar(self, 3)
+	LxUiNav.draw_pause_tab_bar(self, 3, _tab)
 	var b_hi: Color = LxBiomePalette.col(isl, "hi")
 	LxHudFx.draw_biome_crest(self, isl, Vector2(PANEL_RECT.position.x + 14.0, PANEL_RECT.position.y + 12.0), b_hi, LxPalette.PAL["cream"] as Color)
 	LxHudFx.draw_biome_crest(self, isl, Vector2(PANEL_RECT.end.x - 15.0, PANEL_RECT.position.y + 12.0), b_hi, LxPalette.PAL["cream"] as Color)
 	LxPixelFont.draw_centered(self, LxStrings.text("PAUSE_TITLE"), 160.0, PANEL_RECT.position.y + 8.0, LxPalette.PAL["gold"], 2)
 	_draw_status_ribbon(isl)
-	for i: int in range(ITEMS.size()):
+	for i: int in range(items().size()):
 		var r: Rect2 = _row_rect(i)
-		var sel: bool = i == _idx
+		var sel: bool = i == _idx and _tab < 0
 		if sel:
 			LxPixelFont.draw_panel(self, r, "plum", bkey, "night")
 			_draw_wick_lantern(r.position.x + 5.0, r.position.y + 2.0)
 			_draw_wick_lantern(r.end.x - 12.0, r.position.y + 2.0)
 		var col: Color = LxPalette.PAL["gold"] if sel else LxPalette.PAL["cream"]
-		LxPixelFont.draw_centered(self, LxFolkData.tr_id(ITEMS[i]), r.get_center().x, r.position.y + 3.0, col, 1)
-	LxPixelFont.draw_centered(self, LxStrings.text("PAUSE_HINT"), 160.0, PANEL_RECT.end.y - 11.0, LxPalette.PAL["stone"], 1)
+		LxPixelFont.draw_centered(self, LxFolkData.tr_id(items()[i]), r.get_center().x, r.position.y + 3.0, col, 1)
+	LxPixelFont.draw_centered(self, LxTouchUi.hint("PAUSE_HINT"), 160.0, PANEL_RECT.end.y - 11.0, LxPalette.PAL["stone"], 1)
 	var sold_n: int = LxSold.current().get_sold_count()
 	if sold_n > 0:
 		LxHudOverlays.draw_sold_badge(self, Vector2(PANEL_RECT.end.x - 6.0, PANEL_RECT.position.y - 4.0), sold_n, true, true)
@@ -187,11 +255,13 @@ func _draw_dimmed_frame() -> void:
 	var v: Color = LxPalette.PAL["void"]
 	var n: Color = LxPalette.PAL["night"]
 	# Subtle pixel-stepped atmospheric frame border on viewport edges.
-	draw_rect(Rect2(0.0, 0.0, 320.0, 2.0), v)
-	draw_rect(Rect2(0.0, 178.0, 320.0, 2.0), v)
-	draw_rect(Rect2(0.0, 2.0, 2.0, 176.0), v)
-	draw_rect(Rect2(318.0, 2.0, 2.0, 176.0), v)
-	for c: Vector2 in [Vector2(2.0, 2.0), Vector2(314.0, 2.0), Vector2(2.0, 174.0), Vector2(314.0, 174.0)]:
+	var l: float = LxView.left_x(self) # the real screen edges (wide mode reaches past 0..320)
+	var r: float = LxView.right_x(self)
+	draw_rect(LxView.hstrip(self, 0.0, 2.0), v)
+	draw_rect(LxView.hstrip(self, 178.0, 2.0), v)
+	draw_rect(Rect2(l, 2.0, 2.0, 176.0), v)
+	draw_rect(Rect2(r - 2.0, 2.0, 2.0, 176.0), v)
+	for c: Vector2 in [Vector2(l + 2.0, 2.0), Vector2(r - 6.0, 2.0), Vector2(l + 2.0, 174.0), Vector2(r - 6.0, 174.0)]:
 		draw_rect(Rect2(c, Vector2(4.0, 4.0)), n)
 	# Recessed drop shadow + outer void rim behind pause panel.
 	draw_rect(Rect2(PANEL_RECT.position + Vector2(3.0, 3.0), PANEL_RECT.size), v)
@@ -274,12 +344,16 @@ func _draw_wick_lantern(ox: float, oy: float) -> void:
 
 
 func _row_rect(i: int) -> Rect2:
-	return Rect2(PANEL_RECT.position.x + 12.0, PANEL_RECT.position.y + 40.0 + float(i) * 14.0, PANEL_RECT.size.x - 24.0, 11.0)
+	var step: float = 14.0 if items().size() <= 4 else 12.0 # five rows still clear the hint line
+	return Rect2(PANEL_RECT.position.x + 12.0, PANEL_RECT.position.y + 40.0 + float(i) * step, PANEL_RECT.size.x - 24.0, 11.0)
 
 
 func _play_ui_sfx(sfx_id: String) -> void:
-	if Lx.audio != null:
-		Lx.audio.play_sfx(sfx_id, Vector2.ZERO, false, true)
+	LxUiJuiceRef.ui_sfx(sfx_id, self) # scale-walked cursor, quiet layers, a settle on open (D4B_E1)
+
+
+static func _joy_btn(event: InputEvent, btn: JoyButton) -> bool:
+	return event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == btn
 
 
 static func _key_just(event: InputEvent, kc: Key) -> bool:

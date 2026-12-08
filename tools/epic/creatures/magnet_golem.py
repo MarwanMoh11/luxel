@@ -154,5 +154,8 @@ SPEC = CreatureSpec(
     draw_frame=draw_magnet_golem,
 )
 
+import night_theme  # noqa: E402  (D4C: every foe is a piece of the night)
+night_theme.wrap_spec(SPEC, **night_theme.cfg_for("magnet_golem"))
+
 if __name__ == "__main__":
     export_creature(SPEC, preview_dir=CACHE_DIR / "creatures_preview_i6")

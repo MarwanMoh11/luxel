@@ -147,7 +147,8 @@
       "props": {
         "tone": "dawn",
         "wave_radius": 120,
-        "relay": true
+        "relay": true,
+        "relay_delay": 2.5
       }
     },
     {

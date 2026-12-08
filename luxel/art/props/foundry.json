@@ -1,0 +1,271 @@
+{
+ "id": "foundry",
+ "name": "Sunken Foundry",
+ "version": 1,
+ "palette": {
+  "void": "#0d0b1e",
+  "night": "#211a3b",
+  "dusk": "#3d2c5c",
+  "plum": "#6a3d6f",
+  "wine": "#a0466a",
+  "coral": "#e2725b",
+  "apricot": "#f5a96a",
+  "gold": "#ffd98c",
+  "cream": "#fff4dc",
+  "pine": "#1d3d4c",
+  "teal": "#2b6b68",
+  "jade": "#4c9e78",
+  "lime": "#a3cf7d",
+  "deep": "#263873",
+  "blue": "#3e6db0",
+  "sky": "#78a9da",
+  "ice": "#c7e5ef",
+  "mauve": "#8a6e91",
+  "stone": "#c2a7ae",
+  "rose": "#ec9fa8"
+ },
+ "sheet": "foundry.png",
+ "sheet_size": [
+  58,
+  298
+ ],
+ "props": {
+  "cart_frame": {
+   "frame": [
+    22,
+    30
+   ],
+   "anchor": [
+    11,
+    28
+   ],
+   "frames": 2,
+   "ms": [
+    1000.0,
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     0,
+     22,
+     30
+    ],
+    [
+     22,
+     0,
+     22,
+     30
+    ]
+   ]
+  },
+  "cope": {
+   "frame": [
+    34,
+    42
+   ],
+   "anchor": [
+    17,
+    40
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     30,
+     34,
+     42
+    ]
+   ]
+  },
+  "cope_broken": {
+   "frame": [
+    34,
+    14
+   ],
+   "anchor": [
+    17,
+    12
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     72,
+     34,
+     14
+    ]
+   ]
+  },
+  "cores": {
+   "frame": [
+    22,
+    14
+   ],
+   "anchor": [
+    11,
+    12
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     86,
+     22,
+     14
+    ]
+   ]
+  },
+  "cores_broken": {
+   "frame": [
+    22,
+    8
+   ],
+   "anchor": [
+    11,
+    6
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     100,
+     22,
+     8
+    ]
+   ]
+  },
+  "mould": {
+   "frame": [
+    18,
+    20
+   ],
+   "anchor": [
+    9,
+    18
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     108,
+     18,
+     20
+    ]
+   ]
+  },
+  "furnace": {
+   "frame": [
+    58,
+    58
+   ],
+   "anchor": [
+    29,
+    56
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     128,
+     58,
+     58
+    ]
+   ]
+  },
+  "crane": {
+   "frame": [
+    20,
+    46
+   ],
+   "anchor": [
+    10,
+    43
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     186,
+     20,
+     46
+    ]
+   ]
+  },
+  "entry_arch": {
+   "frame": [
+    50,
+    42
+   ],
+   "anchor": [
+    25,
+    40
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     232,
+     50,
+     42
+    ]
+   ]
+  },
+  "pattern_bench": {
+   "frame": [
+    38,
+    24
+   ],
+   "anchor": [
+    19,
+    22
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     274,
+     38,
+     24
+    ]
+   ]
+  }
+ }
+}

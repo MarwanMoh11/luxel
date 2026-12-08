@@ -20,7 +20,7 @@
     "I5_MV_LORE_HUB": "PULL BENDS INWARD. PUSH KICKS OUTWARD.",
     "I5_MV_LORE_SLING": "ORBIT THE FIRST WELL. FLIP THE SECOND.",
     "I5_MV_SHORTCUT": "A VAULT SHORTCUT BRIDGE EXTENDS!",
-    "I5_MV_CLEARED": "TWIN MOONS FALL. HALF-LANTERN CLAIMED!"
+    "I5_MV_CLEARED": "TWIN MOONS FALL. EMBER PIECE CLAIMED!"
   },
   "interactables": {
     "mv_apogee_altar": "res://luxel/islands/5/meteor/mv_apogee_altar.gd"

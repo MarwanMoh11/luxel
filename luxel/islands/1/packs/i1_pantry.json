@@ -1,0 +1,14 @@
+{
+  "pack_id": "i1_pantry",
+  "owner": "manor_r3 rebuild",
+  "comment": "Room-owned toys of the Pantry Safe (1:manor_r3): the Bellmaker's painted eye with its fixed gaze down the pantry, the Dusk bell hung too high for anything but its glare, the safe behind the portrait with its combination wheel, and the butler's gloves (Clue #1). Review: docs/fullgame/level_qa/manor_r3_review.md.",
+  "interactables": {
+    "mn_pantry_eye": "res://luxel/islands/1/pantry/mn_pantry_eye.gd",
+    "mn_pantry_bell": "res://luxel/islands/1/pantry/mn_pantry_bell.gd",
+    "mn_pantry_safe": "res://luxel/islands/1/pantry/mn_pantry_safe.gd",
+    "mn_butler_gloves": "res://luxel/islands/1/pantry/mn_butler_gloves.gd"
+  },
+  "strings": {
+    "PROMPT_MN_TURN": "TURN"
+  }
+}

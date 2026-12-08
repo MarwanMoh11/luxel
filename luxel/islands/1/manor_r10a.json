@@ -2,7 +2,7 @@
   "name_key": "ISL1_MN_VAULT",
   "spawn": [
     176,
-    208
+    222
   ],
   "zones": [
     {
@@ -44,8 +44,7 @@
       "to_spawn": [
         272,
         342
-      ],
-      "locked_door_id": "door_r10a_north"
+      ]
     },
     {
       "id": "exit_r10a_east_grate",
@@ -72,100 +71,63 @@
       "kind": "room_anchor",
       "pos": [
         176,
-        208
+        222
       ],
       "props": {
         "auto": true
       }
     },
     {
-      "id": "bell_r10a_war",
-      "kind": "bell",
+      "id": "bolt_r10a_top",
+      "kind": "mv_bolt",
       "pos": [
-        168,
-        128
-      ],
-      "props": {
-        "tone": "war",
-        "wave_radius": 180
-      }
-    },
-    {
-      "id": "ring_r10a_winch",
-      "kind": "pull_ring",
-      "pos": [
-        232,
-        88
+        170,
+        182
       ],
       "props": {
         "axis": "s",
-        "dist": 24,
+        "dist": 10,
         "latch": true,
-        "persist": true
-      }
-    },
-    {
-      "id": "hook_r10a_pillar",
-      "kind": "lantern_hook",
-      "pos": [
-        144,
-        192
-      ],
-      "props": {
-        "light_radius": 72
-      }
-    },
-    {
-      "id": "gate_r10a_moth",
-      "kind": "shadow_gate",
-      "pos": [
-        104,
-        88
-      ],
-      "props": {
-        "size": [
-          16,
-          48
-        ],
-        "threshold": 0.35
-      }
-    },
-    {
-      "id": "ow_r10a_out",
-      "kind": "one_way_gate",
-      "pos": [
-        64,
-        152
-      ],
-      "props": {
-        "dir": "s",
-        "size": [
-          32,
-          12
+        "persist": true,
+        "target_id": "door_r10a_vault",
+        "plate": [
+          170,
+          170
         ]
       }
     },
     {
-      "id": "moth_1_07",
-      "kind": "moth",
+      "id": "bolt_r10a_low",
+      "kind": "mv_bolt",
       "pos": [
-        56,
-        80
+        182,
+        198
       ],
       "props": {
-        "id": "moth_1_07"
+        "axis": "s",
+        "dist": 10,
+        "latch": true,
+        "persist": true,
+        "target_id": "door_r10a_vault",
+        "plate": [
+          182,
+          170
+        ]
       }
     },
     {
-      "id": "door_r10a_north",
+      "id": "door_r10a_vault",
       "kind": "door",
       "pos": [
-        272,
-        24
+        176,
+        168
       ],
       "props": {
-        "door_kind": "combat_gate",
-        "zone": "mn_vault",
+        "door_kind": "switch_door",
+        "requires_signals": [
+          "bolt_r10a_top",
+          "bolt_r10a_low"
+        ],
         "size": [
           32,
           16
@@ -173,10 +135,85 @@
       }
     },
     {
+      "id": "pin_r10a_w",
+      "kind": "mv_pin",
+      "pos": [
+        240,
+        40
+      ],
+      "props": {
+        "axis": "w",
+        "dist": 12,
+        "target_id": "door_r10a_north",
+        "scrape": 36
+      }
+    },
+    {
+      "id": "pin_r10a_e",
+      "kind": "mv_pin",
+      "pos": [
+        304,
+        40
+      ],
+      "props": {
+        "axis": "w",
+        "dist": 12,
+        "target_id": "door_r10a_north"
+      }
+    },
+    {
+      "id": "door_r10a_north",
+      "kind": "mv_chain",
+      "pos": [
+        272,
+        38
+      ],
+      "props": {
+        "size": [
+          48,
+          22
+        ],
+        "pins": [
+          "pin_r10a_w",
+          "pin_r10a_e"
+        ],
+        "hole": [
+          272,
+          6
+        ],
+        "cage": [
+          272,
+          62
+        ],
+        "cage_floor": [
+          272,
+          72
+        ],
+        "window": 0.3,
+        "flag": "chandelier_chain_cut",
+        "requires_signals": [
+          "pin_r10a_w",
+          "pin_r10a_e"
+        ],
+        "sets_flag": "chandelier_chain_cut"
+      }
+    },
+    {
+      "id": "moth_1_07",
+      "kind": "mv_caged_moth",
+      "pos": [
+        272,
+        76
+      ],
+      "props": {
+        "id": "moth_1_07"
+      }
+    },
+    {
       "id": "door_r10a_grate",
       "kind": "door",
       "pos": [
-        328,
+        344,
         128
       ],
       "props": {
@@ -191,11 +228,11 @@
       }
     },
     {
-      "id": "lamp_r10a_south",
+      "id": "lamp_r10a_ante",
       "kind": "road_lamp",
       "pos": [
-        208,
-        208
+        112,
+        190
       ],
       "props": {
         "zone": "mn_vault",
@@ -203,11 +240,11 @@
       }
     },
     {
-      "id": "lamp_r10a_ne",
+      "id": "lamp_r10a_cradle",
       "kind": "road_lamp",
       "pos": [
-        296,
-        64
+        120,
+        92
       ],
       "props": {
         "zone": "mn_vault",
@@ -215,106 +252,130 @@
       }
     },
     {
-      "id": "lamp_r10a_sw",
+      "id": "lamp_r10a_stair",
       "kind": "road_lamp",
       "pos": [
-        80,
-        192
+        312,
+        72
       ],
       "props": {
         "zone": "mn_vault",
         "lit": true
       }
+    },
+    {
+      "id": "solid_r10a_cradle",
+      "kind": "solid",
+      "pos": [
+        176,
+        99
+      ],
+      "props": {
+        "size": [
+          38,
+          12
+        ]
+      }
+    },
+    {
+      "id": "solid_r10a_strongbox",
+      "kind": "solid",
+      "pos": [
+        214,
+        104
+      ],
+      "props": {
+        "size": [
+          18,
+          8
+        ]
+      }
+    },
+    {
+      "id": "solid_r10a_shelf",
+      "kind": "solid",
+      "pos": [
+        64,
+        38
+      ],
+      "props": {
+        "size": [
+          40,
+          10
+        ]
+      }
+    },
+    {
+      "id": "cue_r10a_chain",
+      "kind": "mn_link_cue",
+      "pos": [
+        272,
+        56
+      ],
+      "props": {
+        "from": [
+          272,
+          40
+        ],
+        "to": [
+          272,
+          8
+        ],
+        "size": [
+          32,
+          16
+        ],
+        "trigger": "flag:chandelier_chain_cut",
+        "tone": "coral",
+        "glyph": "chain"
+      },
+      "purpose": "D4M PUZZLE2: A CHAIN SNAPS ABOVE.: the snapped shackle chain's fuse runs up to the hole in the ceiling it whipped through, and the hole flares and keeps a coral glow (the Chandelier's chain, gone up to the ballroom) (blind round 2: 15 0:07)."
     }
   ],
   "enemies": [
     {
-      "id": "mimic_r10a",
-      "kind": "pew_mimic",
-      "pos": [
-        144,
-        88
-      ],
-      "zone": "mn_vault"
-    }
-  ],
-  "decor": [
-    {
-      "kind": "rug",
-      "rect": [
-        208,
-        32,
-        88,
-        104
-      ],
-      "style": "ornate"
-    },
-    {
-      "kind": "circle",
-      "pos": [
-        232,
-        88
-      ],
-      "radius": 22,
-      "style": "clock"
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        264,
-        64
-      ],
-      "size": [
-        40,
-        56
-      ],
-      "tint": "warm",
-      "shear": 0.25
-    }
-  ],
-  "scenery": [
-    {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
-      "pos": [
-        208,
-        36
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
-      "pos": [
-        312,
-        36
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.4
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        296,
-        104
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.2
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "velvet_settee",
+      "id": "eagle_r10a_vault",
+      "kind": "lectern_eagle",
       "pos": [
         112,
-        216
+        64
+      ],
+      "zone": "mn_vault",
+      "facing": 0.93,
+      "ground": [
+        24,
+        40,
+        192,
+        104
+      ],
+      "leash": 150,
+      "sight": 150,
+      "gaze_deg": 80,
+      "sweep": 0.45,
+      "purpose": "The Steward's brass lectern reads at the west end of the shackle pins' line, its gaze on the vault door. Wick comes up through the door with the lantern in hand and it hops in; its brass turns bolts, so he throws past it and recalls or zips through it: the throw-and-recall the pins then ask for. Its ground (the west gallery, x 24-216, y 40-144) holds the pins' line west of the pins, so while it lives the spot the Ketsu throw is made from is contested: the pin throw east is a decoy too (it turns to the lantern) and its recall still pulls both pins. Its ground stops 24 px short of the west pin and 16 px short of the vault door, and the bolts are below the door: a fight throw from anywhere else never cuts the chain (a lone pin slams home). 107 px of clear floor from its post to the vault door (its gaze runs west of the clapper cradle); 140+ px from every arrival."
+    },
+    {
+      "id": "firedog_r10a_strongroom",
+      "kind": "firedog",
+      "pos": [
+        50,
+        150
+      ],
+      "zone": "mn_vault",
+      "heat_from": [],
+      "sleeps_cold": false,
+      "leash_radius": 70,
+      "purpose": "The Steward's strongroom andiron prowls the vault gallery's south-west corner, 154+ px from every arrival. Only Wick's lantern heats it and it never sleeps: it walks to the light Wick carries up through the vault door, so the lectern eagle and it share one light. Throw the decoy north, up the gallery past the cradle to the eagle's shelf wall, and the eagle turns its back to peck while the dog, 147 px from the light and on a 70 px leash, goes grey and its bounds quench; throw it west into the corner and the eagle pecks beside a red-hot dog. Its leash ends 110 px short of the vault door and 200 px short of the pins."
+    }
+  ],
+  "decor": [],
+  "scenery": [
+    {
+      "sheet": "manor_vault",
+      "prop": "bell_shelf",
+      "pos": [
+        64,
+        44
       ],
       "layer": "sort",
       "flip_x": false,
@@ -322,52 +383,115 @@
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "bellmaker_pedestal",
+      "sheet": "manor_vault",
+      "prop": "velvet_drape",
       "pos": [
-        48,
-        120
+        112,
+        36
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_vault",
+      "prop": "velvet_drape",
+      "pos": [
+        160,
+        36
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_vault",
+      "prop": "velvet_drape",
+      "pos": [
+        88,
+        135
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_vault",
+      "prop": "velvet_drape",
+      "pos": [
+        248,
+        119
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_vault",
+      "prop": "clapper_cradle",
+      "pos": [
+        176,
+        106
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
       "phase": 0.0
-    }
-  ],
-  "events": [
+    },
     {
-      "id": "mn_r10a_cut_chain",
-      "on": "signal:ring_r10a_winch",
-      "once": true,
-      "do": [
-        {
-          "set_flag": "chandelier_chain_cut"
-        },
-        {
-          "sfx": "chain_snap"
-        },
-        {
-          "shake": 0.22
-        },
-        {
-          "narrate": {
-            "id": "ISL1_MN_CHAIN_CUT",
-            "style": "title",
-            "duration": 3.0
-          }
-        }
-      ]
+      "sheet": "manor_vault",
+      "prop": "strongbox",
+      "pos": [
+        214,
+        110
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_vault",
+      "prop": "spare_bell",
+      "pos": [
+        36,
+        104
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
+    },
+    {
+      "sheet": "manor_vault",
+      "prop": "spare_bell",
+      "pos": [
+        300,
+        90
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0,
+      "solid": true
     }
   ],
+  "events": [],
   "design": {
-    "idea": "Right-verdict Velvet Vault: unmask the velvet mimic with War, yank the brass ceiling winch to pre-cut one of The Chandelier's chains upstairs, and slip dark through the Shadow Gate to rescue Lost Moth #7.",
+    "idea": "The Coral Steward's hiding place under the ballroom. He shackled the Chandelier's fourth chain to the floor either side of the ballroom stair, so it bars the way up, and hung Lost Moth #7 from it in his lamp-cage. A pin pulled out of one shackle is slammed home again by the chain's weight; both pins pulled in one stroke of the lantern free the chain: it whips up the stairwell, the Chandelier upstairs loses a chain and the cage breaks open.",
     "kind": "reward",
     "beat": "ketsu",
-    "teaches": "Solving the whodunit rewards both a tangible boss advantage (1 fewer Chandelier chain) and a stealth moth sanctum.",
-    "decisions": 8,
-    "expert_s": 45,
+    "teaches": "The lantern's recall drags through every ring on its line: the vault door's two bolts hang one behind the other toward you, so one recall pulls both; the shackle pins sit side by side along the north wall, so you have to stand on their line.",
+    "aha": "Stand west of both shackles on the wall's line and throw past the far pin: the recall pulls both pins out at once and the chain is gone.",
+    "decisions": 4,
+    "expert_s": 35,
     "reward": "chandelier_chain_cut+moth_1_07",
-    "why": "Right-verdict vault linking the Balustrade to the Grand Ballroom with post-boss grate access to r10b.",
+    "why": "The right verdict's reward: the player sees the Chandelier's chain cut here and hanging cut in manor_r11, so solving the whodunit changes the boss.",
     "exit": "exit_r10a_north",
     "start": {
       "flags": [
@@ -377,30 +501,77 @@
     },
     "solution": [
       {
-        "op": "shoot",
-        "from": [
-          168,
-          176
+        "op": "goto",
+        "to": [
+          176,
+          224
         ],
-        "target": "bell_r10a_war"
+        "tol": 4.0
       },
       {
-        "op": "clear",
-        "timeout": 35.0
+        "op": "throw",
+        "dir": [
+          0,
+          -1
+        ]
       },
       {
         "op": "recall"
       },
       {
+        "op": "wait_until",
+        "interactable": "door_r10a_vault",
+        "prop": "opened",
+        "value": true,
+        "timeout": 4.0
+      },
+      {
         "op": "goto",
         "to": [
-          232,
-          136
+          176,
+          140
         ]
       },
       {
         "op": "throw",
-        "target": "ring_r10a_winch"
+        "from": [
+          150,
+          150
+        ],
+        "to": [
+          150,
+          40
+        ],
+        "encounter": "D10: the crossed decoy, so the clip shows it"
+      },
+      {
+        "op": "wait",
+        "secs": 1.0,
+        "encounter": true
+      },
+      {
+        "op": "recall",
+        "encounter": true
+      },
+      {
+        "op": "clear",
+        "zone": "mn_vault",
+        "timeout": 60.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          214,
+          42
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "throw",
+        "dir": [
+          1,
+          0
+        ]
       },
       {
         "op": "recall"
@@ -411,37 +582,16 @@
         "timeout": 4.0
       },
       {
-        "op": "interact",
-        "target": "hook_r10a_pillar"
-      },
-      {
-        "op": "wait_until",
-        "interactable": "gate_r10a_moth",
-        "prop": "opened",
-        "value": true,
-        "timeout": 4.0
-      },
-      {
         "op": "goto",
         "to": [
-          56,
+          272,
           80
-        ]
-      },
-      {
-        "op": "recall"
+        ],
+        "tol": 6.0
       },
       {
         "op": "wait",
-        "secs": 0.8
-      },
-      {
-        "op": "goto",
-        "to": [
-          64,
-          176
-        ],
-        "tol": 8.0
+        "secs": 1.0
       },
       {
         "op": "expect",
@@ -457,12 +607,13 @@
   "island_id": 1,
   "tile_size": 16,
   "is_dungeon": true,
-  "theme": "manor",
+  "theme": "manor_vault",
   "music": "isl1_manor",
   "ambience": [
     "night_breeze",
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [],
+  "is_2x2_room": true
 }

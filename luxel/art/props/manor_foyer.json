@@ -1,0 +1,414 @@
+{
+ "id": "manor_foyer",
+ "name": "Grand Foyer",
+ "version": 1,
+ "palette": {
+  "void": "#0d0b1e",
+  "night": "#211a3b",
+  "dusk": "#3d2c5c",
+  "plum": "#6a3d6f",
+  "wine": "#a0466a",
+  "coral": "#e2725b",
+  "apricot": "#f5a96a",
+  "gold": "#ffd98c",
+  "cream": "#fff4dc",
+  "pine": "#1d3d4c",
+  "teal": "#2b6b68",
+  "jade": "#4c9e78",
+  "lime": "#a3cf7d",
+  "deep": "#263873",
+  "blue": "#3e6db0",
+  "sky": "#78a9da",
+  "ice": "#c7e5ef",
+  "mauve": "#8a6e91",
+  "stone": "#c2a7ae",
+  "rose": "#ec9fa8"
+ },
+ "sheet": "manor_foyer.png",
+ "sheet_size": [
+  288,
+  386
+ ],
+ "props": {
+  "chandelier": {
+   "frame": [
+    48,
+    62
+   ],
+   "anchor": [
+    24,
+    79
+   ],
+   "frames": 6,
+   "ms": [
+    2600.0,
+    110.0,
+    110.0,
+    110.0,
+    110.0,
+    110.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     0,
+     48,
+     62
+    ],
+    [
+     48,
+     0,
+     48,
+     62
+    ],
+    [
+     96,
+     0,
+     48,
+     62
+    ],
+    [
+     144,
+     0,
+     48,
+     62
+    ],
+    [
+     192,
+     0,
+     48,
+     62
+    ],
+    [
+     240,
+     0,
+     48,
+     62
+    ]
+   ]
+  },
+  "chandelier_shadow": {
+   "frame": [
+    30,
+    8
+   ],
+   "anchor": [
+    15,
+    4
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     62,
+     30,
+     8
+    ]
+   ]
+  },
+  "newel_l": {
+   "frame": [
+    12,
+    28
+   ],
+   "anchor": [
+    6,
+    27
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     70,
+     12,
+     28
+    ]
+   ]
+  },
+  "newel_r": {
+   "frame": [
+    12,
+    28
+   ],
+   "anchor": [
+    5,
+    27
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     98,
+     12,
+     28
+    ]
+   ]
+  },
+  "gallery_door_shut": {
+   "frame": [
+    16,
+    32
+   ],
+   "anchor": [
+    8,
+    16
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     126,
+     16,
+     32
+    ]
+   ]
+  },
+  "gallery_door_open": {
+   "frame": [
+    16,
+    32
+   ],
+   "anchor": [
+    8,
+    16
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     158,
+     16,
+     32
+    ]
+   ]
+  },
+  "gallery_door_n_shut": {
+   "frame": [
+    32,
+    16
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     190,
+     32,
+     16
+    ]
+   ]
+  },
+  "gallery_door_n_open": {
+   "frame": [
+    32,
+    16
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     206,
+     32,
+     16
+    ]
+   ]
+  },
+  "lift_shut": {
+   "frame": [
+    16,
+    32
+   ],
+   "anchor": [
+    8,
+    16
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     222,
+     16,
+     32
+    ]
+   ]
+  },
+  "lift_open": {
+   "frame": [
+    16,
+    32
+   ],
+   "anchor": [
+    8,
+    16
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     254,
+     16,
+     32
+    ]
+   ]
+  },
+  "balcony_shut": {
+   "frame": [
+    32,
+    16
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     286,
+     32,
+     16
+    ]
+   ]
+  },
+  "balcony_open": {
+   "frame": [
+    32,
+    16
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     302,
+     32,
+     16
+    ]
+   ]
+  },
+  "door_candle": {
+   "frame": [
+    12,
+    24
+   ],
+   "anchor": [
+    6,
+    23
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     318,
+     12,
+     24
+    ]
+   ]
+  },
+  "bell_board": {
+   "frame": [
+    26,
+    22
+   ],
+   "anchor": [
+    13,
+    21
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     342,
+     26,
+     22
+    ]
+   ]
+  },
+  "chute_hatch": {
+   "frame": [
+    24,
+    22
+   ],
+   "anchor": [
+    12,
+    11
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     364,
+     24,
+     22
+    ]
+   ]
+  }
+ }
+}

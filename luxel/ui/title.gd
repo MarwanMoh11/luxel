@@ -10,6 +10,7 @@ signal quit_requested()
 enum Mode { MAIN, SLOTS, CONFIRM_DELETE }
 
 const MAIN_ITEMS: Array[String] = ["TITLE_PLAY", "TITLE_OPTIONS", "TITLE_QUIT"]
+const MAIN_ITEMS_NO_QUIT: Array[String] = ["TITLE_PLAY", "TITLE_OPTIONS"] # web and phones (typed: an untyped literal broke the draw)
 const SLOT_COUNT: int = 3
 const MOON_ROWS: Array[String] = [
 	"...CIIS", "..CCII", ".CCIS", ".CIS", "CCIS", "CCI", "CCI", "CCI", "CCIS", ".CIS", ".CCIS", "..CCII", "...CIIS",
@@ -26,6 +27,7 @@ var _summaries: Array[Dictionary] = []
 var _stars: Array[Dictionary] = []
 var _fireflies: Array[Dictionary] = []
 var _wisps: Array[Dictionary] = []
+var fresh_force: bool = false # tests: take the fresh-install shortcut on debug saves too
 
 
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; _build_backdrop(); refresh_slots()
@@ -36,7 +38,15 @@ func open(show_slots: bool = false) -> void:
 	_elapsed = 0.0; _confirm_idx = 1; _hover_del = -1; _hover_back = false; refresh_slots(); queue_redraw()
 
 func _main_items() -> Array[String]:
-	return ["TITLE_PLAY", "TITLE_OPTIONS"] if OS.has_feature("web") else MAIN_ITEMS
+	var base: Array[String] = MAIN_ITEMS_NO_QUIT if OS.has_feature("web") or OS.has_feature("mobile") else MAIN_ITEMS
+	var out: Array[String] = base.duplicate()
+	if LxArcade.offered(): out.insert(1, "ARCADE_TITLE_ITEM") # the easter egg, once its switch is found (luxel/arcade/)
+	if LxDemo.active(): out.insert(out.find("TITLE_OPTIONS") + 1, "DEMO_FEEDBACK") # demo: before QUIT (the stranger test's form, LxDemoFeedback)
+	return out
+
+
+## A fresh install (every slot empty, real saves only: checks share debug slots): PLAY starts slot 1 at once (ONB-8).
+static func fresh_install(sums: Array[Dictionary]) -> bool: return sums.all(func(sm: Dictionary) -> bool: return bool(sm.get("empty", true)))
 
 func close() -> void: visible = false
 
@@ -77,6 +87,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
 	if not visible:
 		return
 	if event is InputEventMouseMotion:
@@ -115,8 +126,13 @@ func _activate_main(idx: int) -> void:
 	if idx < 0 or idx >= items.size(): return
 	_play_ui_sfx("ui_confirm")
 	match items[idx]:
-		"TITLE_PLAY": refresh_slots(); _hover_del = -1; _hover_back = false; mode = Mode.SLOTS
+		"TITLE_PLAY":
+			refresh_slots(); _hover_del = -1; _hover_back = false
+			if Lx.save != null and (not Lx.save.debug_mode or fresh_force) and fresh_install(_summaries): select_slot(1); return
+			mode = Mode.SLOTS
 		"TITLE_OPTIONS": options_requested.emit()
+		"ARCADE_TITLE_ITEM": LxArcade.launch("title")
+		"DEMO_FEEDBACK": LxDemoFeedback.open_form("title")
 		"TITLE_QUIT": quit_requested.emit()
 	queue_redraw()
 
@@ -181,10 +197,10 @@ func _handle_mouse_click(pos: Vector2) -> bool:
 		for i: int in range(_main_items().size()):
 			if _main_btn_rect(i).has_point(pos): _main_idx = i; _activate_main(i); return true
 	elif mode == Mode.SLOTS:
-		if _back_btn_rect().has_point(pos):
+		if LxTouchUi.hits(_back_btn_rect(), pos):
 			mode = Mode.MAIN; _hover_back = false; _hover_del = -1; _play_ui_sfx("ui_back"); return true
 		for i: int in range(SLOT_COUNT):
-			if i < _summaries.size() and not bool(_summaries[i].get("empty", true)) and _slot_del_rect(i).has_point(pos):
+			if i < _summaries.size() and not bool(_summaries[i].get("empty", true)) and LxTouchUi.hits(_slot_del_rect(i), pos):
 				_slot_idx = i; mode = Mode.CONFIRM_DELETE; _confirm_idx = 1; _hover_del = -1; _hover_back = false; _play_ui_sfx("menu_open"); return true
 			if _slot_rect(i).has_point(pos): _slot_idx = i; select_slot(i + 1); return true
 	elif mode == Mode.CONFIRM_DELETE:
@@ -196,7 +212,7 @@ func _handle_mouse_click(pos: Vector2) -> bool:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0.0, 0.0, 320.0, 180.0), LxPalette.PAL["void"])
+	draw_rect(LxView.hstrip(self, 0.0, 180.0), LxPalette.PAL["void"])
 	_draw_backdrop()
 
 	if mode == Mode.MAIN:
@@ -220,33 +236,14 @@ func _draw_backdrop() -> void:
 
 
 func _draw_sky_and_moon() -> void:
-	# Stepped twilight sky bands (warm western sunset, cool eastern moonlight).
-	draw_rect(Rect2(0.0, 66.0, 320.0, 32.0), LxPalette.PAL["night"])
-	draw_rect(Rect2(0.0, 98.0, 320.0, 48.0), LxPalette.PAL["dusk"])
-	_draw_dither_band(0.0, 320.0, 64.0, LxPalette.PAL["night"], 1)
-	_draw_dither_band(0.0, 320.0, 96.0, LxPalette.PAL["dusk"], 2)
+	# Cool bands beneath the starfield.
+	draw_rect(LxView.hstrip(self, 66.0, 32.0), LxPalette.PAL["night"])
+	draw_rect(LxView.hstrip(self, 98.0, 48.0), LxPalette.PAL["dusk"])
+	_draw_dither_band(LxView.left_x(self), LxView.right_x(self), 64.0, LxPalette.PAL["night"], 1)
+	_draw_dither_band(LxView.left_x(self), LxView.right_x(self), 96.0, LxPalette.PAL["dusk"], 2)
 
-	# Western sunset glow (plum -> wine -> warm coral/apricot rim), tapering east.
-	draw_rect(Rect2(0.0, 122.0, 152.0, 14.0), LxPalette.PAL["plum"])
-	_draw_dither_band(0.0, 168.0, 120.0, LxPalette.PAL["plum"], 3)
-	for row: int in range(7):
-		var wy: float = 122.0 + float(row) * 2.0
-		var x: float = 152.0 + float((row % 2) * 3)
-		while x < 204.0 - float(row % 3) * 14.0:
-			draw_rect(Rect2(x, wy, 4.0 if x < 176.0 else 2.0, 2.0), LxPalette.PAL["plum"])
-			x += 6.0 if x < 176.0 else 8.0
-	draw_rect(Rect2(0.0, 134.0, 114.0, 12.0), LxPalette.PAL["wine"])
-	_draw_dither_band(0.0, 126.0, 132.0, LxPalette.PAL["wine"], 4)
-	for row: int in range(6):
-		var ry: float = 134.0 + float(row) * 2.0
-		var rw: float = 44.0 - float((row * 5) % 19)
-		draw_rect(Rect2(112.0, ry, rw, 1.0), LxPalette.PAL["wine"])
-		draw_rect(Rect2(114.0 + rw + 6.0, ry + 1.0, maxf(6.0, rw * 0.35), 1.0), LxPalette.PAL["wine"])
-	draw_rect(Rect2(0.0, 143.0, 74.0, 3.0), LxPalette.PAL["coral"])
-	_draw_dither_band(56.0, 108.0, 143.0, LxPalette.PAL["coral"], 5)
-	draw_rect(Rect2(0.0, 145.0, 42.0, 1.0), LxPalette.PAL["apricot"])
-	draw_rect(Rect2(226.0, 126.0, 94.0, 20.0), LxPalette.PAL["deep"])
-	_draw_dither_band(212.0, 320.0, 124.0, LxPalette.PAL["deep"], 6)
+	draw_rect(Rect2(226.0, 126.0, LxView.right_x(self) - 226.0, 20.0), LxPalette.PAL["deep"])
+	_draw_dither_band(212.0, LxView.right_x(self), 124.0, LxPalette.PAL["deep"], 6)
 
 	# Twinkling 1 px and 3 px cross-sparkle stars (calm steady depth under flash_reduced).
 	var fred: bool = LxHudFx.flash_reduced()
@@ -355,12 +352,12 @@ func _draw_archipelago() -> void:
 
 
 func _draw_sea() -> void:
-	draw_rect(Rect2(0.0, 146.0, 320.0, 34.0), LxPalette.PAL["night"])
-	draw_rect(Rect2(0.0, 149.0, 320.0, 22.0), LxPalette.PAL["deep"])
-	_draw_dither_band(0.0, 320.0, 148.0, LxPalette.PAL["deep"], 7)
-	_draw_dither_band(0.0, 320.0, 170.0, LxPalette.PAL["night"], 8)
-	draw_rect(Rect2(0.0, 174.0, 320.0, 6.0), LxPalette.PAL["void"])
-	draw_rect(Rect2(0.0, 146.0, 320.0, 1.0), LxPalette.PAL["dusk"])
+	draw_rect(LxView.hstrip(self, 146.0, 34.0), LxPalette.PAL["night"])
+	draw_rect(LxView.hstrip(self, 149.0, 22.0), LxPalette.PAL["deep"])
+	_draw_dither_band(LxView.left_x(self), LxView.right_x(self), 148.0, LxPalette.PAL["deep"], 7)
+	_draw_dither_band(LxView.left_x(self), LxView.right_x(self), 170.0, LxPalette.PAL["night"], 8)
+	draw_rect(LxView.hstrip(self, 174.0, 6.0), LxPalette.PAL["void"])
+	draw_rect(LxView.hstrip(self, 146.0, 1.0), LxPalette.PAL["dusk"])
 	draw_rect(Rect2(0.0, 146.0, 120.0, 1.0), LxPalette.PAL["plum"])
 	draw_rect(Rect2(236.0, 146.0, 84.0, 1.0), LxPalette.PAL["blue"])
 
@@ -460,7 +457,7 @@ func _draw_main() -> void:
 			_draw_wick_lantern(r.end.x - 12.0, r.position.y + 3.0)
 
 	var pulse_col: Color = LxPalette.PAL["cream"] if (LxHudFx.flash_reduced() or fmod(_elapsed, 1.6) < 0.8) else LxPalette.PAL["stone"]
-	LxPixelFont.draw_centered(self, LxStrings.text("TITLE_PROMPT"), 160.0, 162.0, pulse_col, 1)
+	LxPixelFont.draw_centered(self, LxTouchUi.hint("TITLE_PROMPT"), 160.0, 162.0, pulse_col, 1)
 
 
 func _draw_slots() -> void:
@@ -503,7 +500,7 @@ func _draw_slots() -> void:
 			LxPixelFont.draw_panel(self, del_r, "coral" if del_hi else ("wine" if sel else "night"), "gold" if del_hi else ("coral" if sel else "mauve"), "void")
 			LxPixelFont.draw_centered(self, LxStrings.text("SLOT_DELETE"), del_r.get_center().x, del_r.position.y + 3.0, LxPalette.PAL["cream"], 1)
 
-	LxPixelFont.draw_left(self, LxStrings.text("SLOT_HINT"), Vector2(26.0, 164.0), LxPalette.PAL["stone"], 1)
+	LxPixelFont.draw_left(self, LxTouchUi.hint("SLOT_HINT"), Vector2(26.0, 164.0), LxPalette.PAL["stone"], 1)
 	var br: Rect2 = _back_btn_rect()
 	LxPixelFont.draw_panel(self, br, "plum" if _hover_back else "night", "gold" if _hover_back else "mauve", "void")
 	LxPixelFont.draw_centered(self, LxStrings.text("OPT_BACK"), br.get_center().x, br.position.y + 3.0, LxPalette.PAL["gold"] if _hover_back else LxPalette.PAL["cream"], 1)
@@ -551,7 +548,7 @@ func _draw_confirm_delete() -> void:
 		LxPixelFont.draw_centered(self, LxStrings.text(labels[i]), br.get_center().x, br.position.y + 4.0, LxPalette.PAL["cream"], 1)
 
 
-func _main_btn_rect(i: int) -> Rect2: return Rect2(106.0, 76.0 + float(i) * 20.0, 108.0, 15.0)
+func _main_btn_rect(i: int) -> Rect2: return Rect2(106.0, 76.0 + float(i) * (20.0 if _main_items().size() <= 4 else 17.0), 108.0, 15.0)
 func _slot_rect(i: int) -> Rect2: return Rect2(26.0, 40.0 + float(i) * 38.0, 268.0, 30.0)
 func _slot_del_rect(i: int) -> Rect2:
 	var r: Rect2 = _slot_rect(i); return Rect2(r.end.x - 36.0, r.position.y + 9.0, 31.0, 12.0)

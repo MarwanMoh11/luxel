@@ -2,6 +2,8 @@ class_name LxLanternHook
 extends LxToy
 ## Wrought-iron lantern hook: hang Wick's lantern here as a permanent fixed light until recalled or taken.
 ## Props: light_radius (float, default 84.0), persist (bool), target_id/target_ids.
+## skin "hanging": an iron hook on a short chain (hung from a chandelier or a beam), no floor post; the lantern itself
+## draws below it when hooked.
 
 var light_radius: float = 84.0
 var hooked: bool = false
@@ -150,7 +152,10 @@ func _draw() -> void:
 	var c_cream: Color = PAL["cream"] as Color
 	var c_glow: Color = LxBiomePalette.col(island_id, "glow")
 	var red: bool = LxHudFx.flash_reduced()
-	var tw: int = 0 if red else int(floorf(_clock * 5.0)) % 2
+	var tw: int = 0 if red else int(floorf(_clock * 1.2)) % 2 # a slow glint, not a blink (D3_UI.md)
+	if skin == "hanging":
+		_draw_hanging(red, tw)
+		return
 
 	# Grounded contact shadow
 	LxToyDraw.draw_contact_shadow(self, Vector2(1.0, 6.0), 8.0, 2.8)
@@ -230,4 +235,40 @@ func _draw() -> void:
 		# Subtle inviting brass ring & glint on empty shepherd's crook
 		draw_rect(Rect2(3.0, -10.0, 3.0, 3.0), c_void)
 		draw_rect(Rect2(4.0, -9.0, 1.0, 1.0), c_cream if (red or tw == 0) else c_gold)
+	_draw_signal_pulses()
+
+
+func _draw_hanging(red: bool, tw: int) -> void:
+	var c_void: Color = PAL["void"] as Color
+	var c_gold: Color = PAL["gold"] as Color
+	# short chain from the mount above: alternating flat and edge-on links, so it reads as a chain, not a stroke
+	# (D4I LEGIBLE, blind review 3.3: the old 1 px chain and its small J read as the digit "1" at 1x)
+	for i: int in range(3):
+		var y: float = -14.0 + float(i) * 3.0
+		if i % 2 == 0:
+			draw_rect(Rect2(-2.0, y - 1.0, 5.0, 4.0), c_void)
+			draw_rect(Rect2(-1.0, y, 3.0, 1.0), PAL["mauve"] as Color)
+			draw_rect(Rect2(-1.0, y + 1.0, 1.0, 1.0), PAL["dusk"] as Color)
+			draw_rect(Rect2(1.0, y + 1.0, 1.0, 1.0), PAL["dusk"] as Color)
+		else:
+			draw_rect(Rect2(-1.0, y - 1.0, 3.0, 4.0), c_void)
+			draw_rect(Rect2(0.0, y, 1.0, 2.0), PAL["mauve"] as Color)
+	# an open iron hook, 5 px wide: the shank down the right, the bowl, the tip curling up on the left (the bail's seat)
+	var hook_px: Array[Vector2] = [Vector2(1, -6), Vector2(1, -5), Vector2(1, -4), Vector2(1, -3), Vector2(1, -2),
+			Vector2(0, -1), Vector2(-1, 0), Vector2(-2, -1), Vector2(-3, -2), Vector2(-3, -3), Vector2(-3, -4)]
+	for q: Vector2 in hook_px:
+		draw_rect(Rect2(q - Vector2.ONE, Vector2(3.0, 3.0)), c_void)
+	for q2: Vector2 in hook_px:
+		var lit: bool = q2.x >= 1.0 or q2.y <= -3.0
+		draw_rect(Rect2(q2, Vector2.ONE), (PAL["mauve"] if lit else PAL["dusk"]) as Color)
+	if hooked:
+		var lc := Vector2(0.0, 2.0)
+		draw_circle(lc, 12.0, Color(LxBiomePalette.col(island_id, "glow"), 0.14))
+		draw_circle(lc, 7.0, Color(c_gold, 0.20))
+		if _pulse_t > 0.0:
+			var u: float = 1.0 - clampf(_pulse_t / 0.35, 0.0, 1.0)
+			draw_arc(lc, roundf(lerpf(4.0, 14.0, u)), 0.0, TAU, 14, PAL["cream"] as Color, 1.0)
+	else:
+		# an empty hook glints on its upturned tip so it reads as a place for the lantern
+		draw_rect(Rect2(-3.0, -4.0, 1.0, 1.0), PAL["cream"] as Color if (red or tw == 0) else c_gold)
 	_draw_signal_pulses()

@@ -6,11 +6,27 @@ extends RefCounted
 ## - D29 distinct Wick Key and Keeper's Flame dungeon key counters
 
 
+const KIT_ICON_SHEET_PATH: String = "res://luxel/art/ui/hud_kit_icons.png"
+const KIT_ICON_ORDER: PackedStringArray = ["bolt", "dash", "throw", "prism", "beam", "wings", "lens", "sunflare"]
+static var _kit_icon_tex: Texture2D = null
+static var _kit_icon_checked: bool = false
+
+
+static func _get_kit_icon_tex() -> Texture2D:
+	if not _kit_icon_checked:
+		_kit_icon_checked = true
+		if ResourceLoader.exists(KIT_ICON_SHEET_PATH):
+			var res: Resource = load(KIT_ICON_SHEET_PATH)
+			if res is Texture2D:
+				_kit_icon_tex = res as Texture2D
+	return _kit_icon_tex
+
+
 static func draw_locked_move_badge(ci: CanvasItem, box: Rect2) -> void:
 	var pal: Dictionary = LxPalette.PAL
 	# Darken slot subtly with diagonal chain bar + crisp pixel padlock in bottom-right
-	ci.draw_rect(Rect2(box.position + Vector2(2.0, 2.0), Vector2(9.0, 7.0)), Color(pal["void"] as Color, 0.45))
-	ci.draw_line(box.position + Vector2(2.0, 8.0), box.position + Vector2(10.0, 2.0), pal["wine"] as Color, 1.0)
+	ci.draw_rect(Rect2(box.position + Vector2(2.0, 2.0), box.size - Vector2(4.0, 4.0)), Color(pal["void"] as Color, 0.45))
+	ci.draw_line(box.position + Vector2(2.0, box.size.y - 3.0), box.position + Vector2(box.size.x - 3.0, 2.0), pal["wine"] as Color, 1.0)
 	var lx: float = box.end.x - 6.0
 	var ly: float = box.end.y - 6.0
 	ci.draw_rect(Rect2(lx - 1.0, ly - 1.0, 6.0, 7.0), pal["void"] as Color)
@@ -43,11 +59,7 @@ static func draw_dungeon_keys(ci: CanvasItem, top_right: Vector2, wick_keys: int
 		var kw: float = float(LxPixelFont.width(kstr, 1))
 		var kx: float = right_x - kw - 7.0
 		ci.draw_rect(Rect2(kx - 2.0, y - 1.0, kw + 11.0, 8.0), Color(pal["void"] as Color, 0.72))
-		# Mini Wick Key pixel icon
-		ci.draw_rect(Rect2(kx, y, 3.0, 3.0), pal["gold"] as Color)
-		ci.draw_rect(Rect2(kx + 1.0, y + 1.0, 1.0, 1.0), pal["night"] as Color)
-		ci.draw_rect(Rect2(kx + 1.0, y + 3.0, 1.0, 3.0), pal["apricot"] as Color)
-		ci.draw_rect(Rect2(kx + 2.0, y + 4.0, 2.0, 1.0), pal["cream"] as Color)
+		LxKeyArt.draw_mini(ci, Vector2(kx - 1.0, y - 1.0)) # the one key look at HUD size (D4C_N5)
 		LxPixelFont.draw_right(ci, kstr, right_x, y, pal["apricot"] as Color, 1)
 	return true
 
@@ -92,23 +104,21 @@ static func draw_half_lantern(ci: CanvasItem, origin: Vector2, max_h: int, half_
 	if half_count <= 0:
 		return
 	var pal: Dictionary = LxPalette.PAL
-	var cols: int = mini(max_h, 6)
-	var x: float = origin.x + float(cols) * 7.0 + 3.0
-	var y: float = origin.y - 1.0
+	var x: float = origin.x + LxHudHearts.row_w(max_h) + 2.0 # D4M: right of the bigger hearts
+	var y: float = origin.y
 	var per_heart: int = maxi(1, int(Lx.get_decision("half_lanterns_per_heart", 8)))
 	var txt: String = LxStrings.fmt("MAP_WS_COUNT_FMT", [half_count, per_heart]) if LxStrings.has_id("MAP_WS_COUNT_FMT") else LxStrings.fmt("HUD_SHARDS_FMT", [half_count])
 	var tw: float = float(LxPixelFont.width(txt, 1))
 	ci.draw_rect(Rect2(x - 1.0, y, tw + 10.0, 8.0), Color(pal["void"] as Color, 0.72))
-	# Mini half-lit brass lantern icon (5x7)
+	# D11 UXBUGS item 3 (Marwan: EMBER PIECE with the ember icon everywhere): the pieces toward the next heart, drawn as the
+	# coral flame crystal of the ember's card and drop (5x7); the count is the one heart track (LxGameState).
 	ci.draw_rect(Rect2(x, y, 5.0, 7.0), pal["night"] as Color)
-	ci.draw_rect(Rect2(x + 1.0, y, 3.0, 1.0), pal["apricot"] as Color)
-	ci.draw_rect(Rect2(x, y + 1.0, 5.0, 1.0), pal["gold"] as Color)
-	ci.draw_rect(Rect2(x, y + 2.0, 1.0, 4.0), pal["apricot"] as Color)
-	ci.draw_rect(Rect2(x + 4.0, y + 2.0, 1.0, 4.0), pal["mauve"] as Color)
-	ci.draw_rect(Rect2(x, y + 6.0, 5.0, 1.0), pal["apricot"] as Color)
-	ci.draw_rect(Rect2(x + 1.0, y + 2.0, 2.0, 4.0), pal["gold"] as Color)
-	ci.draw_rect(Rect2(x + 1.0, y + 3.0, 1.0, 2.0), pal["cream"] as Color)
-	ci.draw_rect(Rect2(x + 3.0, y + 2.0, 1.0, 4.0), pal["dusk"] as Color)
+	ci.draw_rect(Rect2(x + 2.0, y, 1.0, 1.0), pal["coral"] as Color)
+	ci.draw_rect(Rect2(x + 1.0, y + 1.0, 3.0, 5.0), pal["coral"] as Color)
+	ci.draw_rect(Rect2(x, y + 2.0, 5.0, 2.0), pal["coral"] as Color)
+	ci.draw_rect(Rect2(x + 2.0, y + 2.0, 1.0, 3.0), pal["apricot"] as Color)
+	ci.draw_rect(Rect2(x + 2.0, y + 3.0, 1.0, 1.0), pal["cream"] as Color)
+	ci.draw_rect(Rect2(x + 1.0, y + 4.0, 1.0, 1.0), pal["gold"] as Color)
 	LxPixelFont.draw_left(ci, txt, Vector2(x + 7.0, y + 1.0), pal["gold"] as Color, 1)
 
 
@@ -119,13 +129,12 @@ static func draw_heart_extras(ci: CanvasItem, origin: Vector2, max_h: int, blink
 	if hc > 0:
 		draw_half_lantern(ci, origin, max_h, hc)
 	if Lx.state.get_upgrade_rank("spare_wick") > 0 and Lx.state.is_spare_wick_allowed():
-		var cols: int = mini(max_h, 6)
-		var sx: float = origin.x + float(cols) * 7.0 + 3.0
+		var sx: float = origin.x + LxHudHearts.row_w(max_h) + 2.0
 		if hc > 0:
 			var per_h: int = maxi(1, int(Lx.get_decision("half_lanterns_per_heart", 8)))
 			var htxt: String = LxStrings.fmt("MAP_WS_COUNT_FMT", [hc, per_h]) if LxStrings.has_id("MAP_WS_COUNT_FMT") else LxStrings.fmt("HUD_SHARDS_FMT", [hc])
 			sx += float(LxPixelFont.width(htxt, 1)) + 11.0
-		draw_spare_wick_pip(ci, Vector2(sx, origin.y - 1.0), Lx.state.spare_wick_ready, blink_t)
+		draw_spare_wick_pip(ci, Vector2(sx, origin.y), Lx.state.spare_wick_ready, blink_t)
 
 
 static func draw_spare_wick_pip(ci: CanvasItem, at: Vector2, ready: bool, blink_t: float) -> void:
@@ -135,7 +144,7 @@ static func draw_spare_wick_pip(ci: CanvasItem, at: Vector2, ready: bool, blink_
 	ci.draw_rect(Rect2(x - 1.0, y, 9.0, 8.0), Color(pal["void"] as Color, 0.72))
 	ci.draw_rect(Rect2(x, y, 7.0, 7.0), pal["night"] as Color)
 	if ready:
-		var flk: bool = LxHudFx.flash_reduced() or fmod(blink_t * 3.0, 1.0) < 0.55
+		var flk: bool = LxHudFx.flash_reduced() or fmod(blink_t * 1.2, 1.0) < 0.55
 		ci.draw_rect(Rect2(x + 3.0, y, 1.0, 1.0), pal["cream"] as Color if flk else pal["gold"] as Color)
 		ci.draw_rect(Rect2(x + 2.0, y + 1.0, 3.0, 2.0), pal["gold"] as Color)
 		ci.draw_rect(Rect2(x + 3.0, y + 1.0, 1.0, 2.0), pal["cream"] as Color)
@@ -255,7 +264,7 @@ static func is_temper_mark_drawn() -> bool:
 
 
 static func compute_left_stack_y(max_h: int, hearts_visible: bool = true, include_temper: bool = false) -> float:
-	var y: float = (20.0 if max_h > 6 else 14.0) if hearts_visible else 5.0
+	var y: float = (5.0 + LxHudHearts.block_h(max_h) + 2.0) if hearts_visible else 5.0 # D4M: bigger hearts (16 / 25)
 	if Lx.state != null:
 		match Lx.state.island_id:
 			1:
@@ -409,153 +418,178 @@ static func draw_ember_meter(ci: CanvasItem, at: Vector2, ember_val: float, embe
 static func draw_zip_cue(ci: CanvasItem, origin: Vector2, zip_alpha: float) -> void:
 	if zip_alpha <= 0.02: return
 	var pos: Vector2 = origin
-	if Lx.ui != null:
+	if origin.y >= 140.0 and Lx.ui != null: # the corner fallback only; beside the lantern it stays put (D6)
 		var nar_v: Variant = Lx.ui.get("narration")
 		if is_instance_valid(nar_v) and nar_v is Object:
 			var nar: Object = nar_v as Object
 			if nar.has_method("has_active_prompt") and bool(nar.call("has_active_prompt")):
 				var saying: bool = nar.has_method("is_saying") and (bool(nar.call("is_saying", "main")) or bool(nar.call("is_saying", "title")))
 				pos.y = 120.0 if saying else 133.0
+	# D4M (blind round 2, item 6): it was gold-on-dusk words in a dark box over dark ground ("dark blue on dark"). Now
+	# the boxed keycap (DEMO_STANDARDS 6) and ZIP! in cream on a void plate with a gold rim that breathes.
 	var glyph: String = LxStrings.sanitize(Lx.input.get_glyph("lx_fire"), 6) if Lx.input != null else "-"
-	var txt: String = LxStrings.fmt("HUD_ZIP_CUE", [glyph])
-	var w: float = float(LxPixelFont.width(txt, 1)) + 8.0
-	ci.draw_rect(Rect2(pos, Vector2(w, 9.0)), Color(LxPalette.PAL["night"] as Color, zip_alpha * 0.85))
-	ci.draw_rect(Rect2(pos + Vector2(1.0, 1.0), Vector2(w - 2.0, 7.0)), Color(LxPalette.PAL["dusk"] as Color, zip_alpha * 0.90))
-	ci.draw_rect(Rect2(pos, Vector2(w, 1.0)), Color(LxPalette.PAL["gold"] as Color, zip_alpha))
-	ci.draw_rect(Rect2(pos + Vector2(0.0, 8.0), Vector2(w, 1.0)), Color(LxPalette.PAL["gold"] as Color, zip_alpha))
-	LxPixelFont.draw_left(ci, txt, pos + Vector2(4.0, 2.0), Color(LxPalette.PAL["gold"] as Color, zip_alpha), 1)
+	var word: String = LxStrings.text("HUD_ZIP_WORD")
+	var gw: float = maxf(9.0, float(LxPixelFont.width(glyph, 1)) + 6.0)
+	var w: float = roundf(gw + float(LxPixelFont.width(word, 1)) + 10.0)
+	var pal: Dictionary = LxPalette.PAL
+	var a: float = clampf(zip_alpha, 0.0, 1.0)
+	var pulse: bool = (not LxHudFx.flash_reduced()) and fmod(float(Time.get_ticks_msec()) * 0.001, 1.0) < 0.5
+	var plate := Rect2((pos + Vector2(0.0, -4.0)).round(), Vector2(w, 13.0))
+	ci.draw_rect(plate.grow(1.0), Color(pal["void"] as Color, a))
+	ci.draw_rect(plate, Color((pal["gold"] if pulse else pal["apricot"]) as Color, a))
+	ci.draw_rect(plate.grow(-1.0), Color(pal["void"] as Color, a))
+	LxCueFx.keycap(ci, plate.position + Vector2(2.0 + gw * 0.5, 6.0), glyph, true, a)
+	LxPixelFont.draw_left(ci, word, plate.position + Vector2(gw + 6.0, 4.0), Color(pal["cream"] as Color, a), 1)
 
 
-static func draw_beacon_gauge(ci: CanvasItem, cx: float, y: float, isl: int, lit_count: int, lantern_frame: Array[Rect2]) -> void:
-	var spacing: float = 11.0
-	var start_x: float = roundf(cx - spacing)
-	ci.draw_rect(Rect2(start_x - 5.0, y - 2.0, spacing * 2.0 + 11.0, 11.0), Color(LxPalette.PAL["void"] as Color, 0.72))
-	var lit_glass: Color = LxBiomePalette.col(isl, "glow")
-	var lit_frame: Color = LxBiomePalette.col(isl, "hi")
+static func draw_beacon_gauge(ci: CanvasItem, cx: float, y: float, isl: int, lit_count: int, _lantern_frame: Array[Rect2]) -> void:
+	var pal: Dictionary = LxPalette.PAL
+	var clamped: int = clampi(lit_count, 0, 3)
+	var pips_w: float = 19.0 # 3x 5px braziers + 2x 2px gaps; icons only, the map and pause screens carry the words
+	var w: float = pips_w + 8.0
+	var h: float = 11.0
+	var x: float = roundf(cx - w * 0.5)
+	var py: float = roundf(y)
+	var bdr_key: String = LxBiomePalette.key(isl, "border") if clamped > 0 else "dusk"
+	LxPixelFont.draw_panel(ci, Rect2(x, py, w, h), "night", bdr_key, "void")
+	var lit_glow: Color = LxBiomePalette.col(isl, "glow")
+	var lit_hi: Color = LxBiomePalette.col(isl, "hi")
 	for i: int in range(3):
-		var p := Vector2(start_x + float(i) * spacing - 2.0, y)
-		var is_lit: bool = i < lit_count
-		ci.draw_rect(Rect2(p - Vector2.ONE, Vector2(7.0, 9.0)), LxPalette.PAL["night"])
-		ci.draw_rect(Rect2(p + Vector2(1.0, 2.0), Vector2(3.0, 4.0)), lit_glass if is_lit else LxPalette.PAL["dusk"])
+		var bx: float = x + 4.0 + float(i) * 7.0
+		var by: float = py + 2.0
+		var is_lit: bool = i < clamped
+		# Recognisable 5x7 beacon brazier: flame on top, bowl in middle, pedestal base
 		if is_lit:
-			ci.draw_rect(Rect2(p + Vector2(2.0, 3.0), Vector2(1.0, 2.0)), LxPalette.PAL["cream"])
-		var frame_col: Color = lit_frame if is_lit else LxPalette.PAL["mauve"]
-		for r: Rect2 in lantern_frame:
-			ci.draw_rect(Rect2(p + r.position, r.size), frame_col)
+			ci.draw_rect(Rect2(bx + 2.0, by, 1.0, 1.0), pal["cream"] as Color)
+			ci.draw_rect(Rect2(bx + 1.0, by + 1.0, 3.0, 3.0), lit_glow)
+			ci.draw_rect(Rect2(bx + 2.0, by + 1.0, 1.0, 2.0), pal["cream"] as Color)
+			ci.draw_rect(Rect2(bx, by + 4.0, 5.0, 1.0), lit_hi)
+			ci.draw_rect(Rect2(bx + 1.0, by + 5.0, 3.0, 1.0), lit_hi)
+			ci.draw_rect(Rect2(bx + 1.0, by + 6.0, 3.0, 1.0), pal["mauve"] as Color)
+		else:
+			# The same brazier, cold: a grey wisp where the flame would be and a stone rim over the bowl, so an
+			# unlit beacon reads as a brazier waiting for fire, not as a dash on the panel.
+			ci.draw_rect(Rect2(bx + 2.0, by + 2.0, 1.0, 2.0), pal["stone"] as Color)
+			ci.draw_rect(Rect2(bx, by + 4.0, 5.0, 1.0), pal["stone"] as Color)
+			ci.draw_rect(Rect2(bx + 1.0, by + 5.0, 3.0, 1.0), pal["mauve"] as Color)
+			ci.draw_rect(Rect2(bx + 1.0, by + 6.0, 3.0, 1.0), pal["dusk"] as Color)
 
 
-static func draw_move_icon(ci: CanvasItem, move_id: String, at: Vector2, col: Color) -> void:
-	var cream: Color = LxPalette.PAL["cream"] as Color
+static func draw_move_icon(ci: CanvasItem, move_id: String, at: Vector2, col: Color, dimmed: bool = false) -> void:
+	var idx: int = KIT_ICON_ORDER.find(move_id)
+	var tex: Texture2D = _get_kit_icon_tex()
+	if idx >= 0 and tex != null:
+		var src := Rect2(float(idx * 11), 9.0 if dimmed else 0.0, 11.0, 9.0)
+		var dst := Rect2(roundf(at.x), roundf(at.y), 11.0, 9.0)
+		ci.draw_texture_rect_region(tex, dst, src)
+		return
+	var cream: Color = (LxPalette.PAL["stone"] if dimmed else LxPalette.PAL["cream"]) as Color
+	var p: Vector2 = at.round() + Vector2(2.0, 1.0)
 	match move_id:
 		"bolt":
-			ci.draw_rect(Rect2(at + Vector2(1.0, 2.0), Vector2(5.0, 2.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(4.0, 1.0), Vector2(2.0, 4.0)), cream)
+			ci.draw_rect(Rect2(p + Vector2(0.0, 2.0), Vector2(5.0, 3.0)), col)
+			ci.draw_rect(Rect2(p + Vector2(3.0, 1.0), Vector2(3.0, 5.0)), cream)
 		"dash":
-			ci.draw_rect(Rect2(at + Vector2(0.0, 2.0), Vector2(3.0, 1.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(1.0, 4.0), Vector2(4.0, 1.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(4.0, 1.0), Vector2(2.0, 5.0)), cream)
+			ci.draw_rect(Rect2(p + Vector2(0.0, 2.0), Vector2(3.0, 1.0)), col)
+			ci.draw_rect(Rect2(p + Vector2(0.0, 4.0), Vector2(3.0, 1.0)), col)
+			ci.draw_rect(Rect2(p + Vector2(4.0, 1.0), Vector2(2.0, 5.0)), cream)
 		"throw":
-			ci.draw_rect(Rect2(at + Vector2(2.0, 1.0), Vector2(3.0, 5.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(3.0, 2.0), Vector2(1.0, 3.0)), cream)
-		"prism":
-			ci.draw_rect(Rect2(at + Vector2(0.0, 3.0), Vector2(2.0, 1.0)), LxPalette.PAL["gold"])
-			ci.draw_rect(Rect2(at + Vector2(2.0, 2.0), Vector2(2.0, 3.0)), LxPalette.PAL["ice"])
-			ci.draw_rect(Rect2(at + Vector2(3.0, 3.0), Vector2(1.0, 1.0)), cream)
-			ci.draw_rect(Rect2(at + Vector2(4.0, 1.0), Vector2(2.0, 1.0)), LxPalette.PAL["sky"])
-			ci.draw_rect(Rect2(at + Vector2(6.0, 0.0), Vector2(1.0, 1.0)), LxPalette.PAL["ice"])
-			ci.draw_rect(Rect2(at + Vector2(4.0, 3.0), Vector2(3.0, 1.0)), LxPalette.PAL["ice"])
-			ci.draw_rect(Rect2(at + Vector2(4.0, 5.0), Vector2(2.0, 1.0)), LxPalette.PAL["sky"])
-			ci.draw_rect(Rect2(at + Vector2(6.0, 6.0), Vector2(1.0, 1.0)), LxPalette.PAL["ice"])
-		"beam":
-			ci.draw_rect(Rect2(at + Vector2(0.0, 2.0), Vector2(7.0, 3.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(0.0, 3.0), Vector2(7.0, 1.0)), LxPalette.PAL["gold"])
-		"wings":
-			ci.draw_rect(Rect2(at + Vector2(0.0, 1.0), Vector2(3.0, 2.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(4.0, 1.0), Vector2(3.0, 2.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(2.0, 3.0), Vector2(3.0, 2.0)), cream)
-		"lens":
-			ci.draw_rect(Rect2(at + Vector2(1.0, 1.0), Vector2(5.0, 5.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(2.0, 2.0), Vector2(3.0, 3.0)), LxPalette.PAL["deep"])
-			ci.draw_rect(Rect2(at + Vector2(3.0, 3.0), Vector2(1.0, 1.0)), cream)
-		"sunflare":
-			ci.draw_rect(Rect2(at + Vector2(2.0, 1.0), Vector2(3.0, 5.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(1.0, 2.0), Vector2(5.0, 3.0)), col)
-			ci.draw_rect(Rect2(at + Vector2(2.0, 2.0), Vector2(3.0, 3.0)), cream)
+			ci.draw_rect(Rect2(p + Vector2(2.0, 0.0), Vector2(3.0, 1.0)), col)
+			ci.draw_rect(Rect2(p + Vector2(1.0, 1.0), Vector2(5.0, 5.0)), col)
+			ci.draw_rect(Rect2(p + Vector2(2.0, 2.0), Vector2(3.0, 3.0)), cream)
 		_:
-			ci.draw_rect(Rect2(at + Vector2(2.0, 2.0), Vector2(3.0, 3.0)), col)
+			ci.draw_rect(Rect2(p + Vector2(2.0, 2.0), Vector2(3.0, 3.0)), col)
 
 
-static func draw_firefly_slot(ci: CanvasItem, slot_x: float, origin_y: float, blink_t: float, idle_dim: bool) -> void:
-	if Lx.companion == null or not is_instance_valid(Lx.companion) or not Lx.companion.has_method("get_hud_state"):
-		return
-	var st: Dictionary = Lx.companion.call("get_hud_state") as Dictionary
-	if not bool(st.get("joined", false)):
-		return
+## The tray shows a move only once the game has taught it (Marwan, 2026-12-06): in the demo the throw is granted with
+## the lantern but its icon waits for the thief's nest (LxPipDemo.zip_lesson_open), then stays (flag hud_throw_taught).
+static func tray_shows(mid: String) -> bool:
+	if Lx.state == null or not Lx.state.has_move(mid): return false
+	if mid != "throw" or bool(Lx.state.story_flags.get("hud_throw_taught", false)): return true
+	if not LxPipDemo.zip_lesson_open(): return false
+	Lx.state.story_flags["hud_throw_taught"] = true
+	return true
+
+
+static func draw_moves_tray(ci: CanvasItem, origin: Vector2, move_colors: Dictionary, blink_t: float, ember_val: float, ember_max: float, idle_dim: bool) -> void:
+	if Lx.data_moves.is_empty(): Lx.load_all_data()
+	var unlocked: Array[String] = []
+	for item: Variant in (Lx.data_moves.get("order", []) as Array):
+		var mid: String = str(item)
+		if tray_shows(mid): unlocked.append(mid)
+	if unlocked.is_empty(): return
+	var step_x: float = 21.0
+	var slot_x: float = origin.x
+	var pulse_fast: bool = LxHudFx.flash_reduced() or fmod(blink_t, 1.0) < 0.6 # ~1 Hz, not 2.3 (D3_UI.md)
+	var lan_v: Variant = Lx.player.get("lantern") if Lx.player != null else null
+	var lan_stolen: bool = lan_v is Object and int((lan_v as Object).get("state")) == 4
+	var lan_out: bool = lan_v is Object and (lan_v as Object).has_method("is_lure_active") and bool((lan_v as Object).call("is_lure_active"))
+	var dash_v: Variant = Lx.player.get("move_dash") if Lx.player != null else null
+	var dash_cd: float = float((dash_v as Object).get("cooldown_left")) if dash_v is Object else 0.0
+	var beam_v: Variant = Lx.player.get("move_beam") if Lx.player != null else null
+	var beam_cd: float = float((beam_v as Object).get("cooldown_left")) if beam_v is Object else 0.0
+	var lens_v: Variant = Lx.player.get("move_lens") if Lx.player != null else null
+	var lens_active: bool = lens_v is Object and (lens_v as Object).has_method("is_pulse_active") and bool((lens_v as Object).call("is_pulse_active"))
+	var lens_warn: bool = lens_v is Object and (lens_v as Object).has_method("is_warning") and bool((lens_v as Object).call("is_warning"))
+	var lens_ratio: float = float((lens_v as Object).call("get_pulse_ratio")) if (lens_v is Object and (lens_v as Object).has_method("get_pulse_ratio")) else 0.0
+	var lens_cd: float = float((lens_v as Object).get("cooldown_left")) if lens_v is Object else 0.0
+	var wings_v: Variant = Lx.player.get("move_wings") if Lx.player != null else null
+	var wings_gliding: bool = wings_v is Object and bool((wings_v as Object).get("gliding"))
+	var wings_frac: float = clampf(float((wings_v as Object).get("glide_time_left")) / maxf(0.05, float((wings_v as Object).get("glide_duration"))), 0.0, 1.0) if wings_gliding else 0.0
+	var ember_ready: bool = ember_val >= ember_max - 0.001
 	var pal: Dictionary = LxPalette.PAL
-	var sx: float = roundf(slot_x)
-	var oy: float = roundf(origin_y)
-	var fred: bool = LxHudFx.flash_reduced()
-	var pulse: bool = fred or fmod(blink_t, 0.44) < 0.22
-	var tethered: bool = bool(st.get("tethered", st.get("tether_active", false)))
-	var state_s: String = str(st.get("state", "")).to_lower()
-	var perch_frac: float = clampf(float(st.get("perch_frac", st.get("perch_ratio", 0.0))), 0.0, 1.0)
-	if perch_frac <= 0.0 and float(st.get("perch_max", 0.0)) > 0.01:
-		perch_frac = clampf(float(st.get("perch_left", 0.0)) / float(st.get("perch_max", 1.0)), 0.0, 1.0)
-	var is_out: bool = bool(st.get("perched", st.get("out", st.get("is_out", false)))) or perch_frac > 0.001 or (state_s in ["perched", "dart", "darting", "returning", "out", "orbit_target"])
-	var is_guiding: bool = bool(st.get("guiding", false))
-	var sp_ready: bool = bool(st.get("special_unlocked", false)) and bool(st.get("special_ready", false))
-	var cd: float = float(st.get("cooldown", st.get("cooldown_left", st.get("cd", 0.0))))
-	var cd_max: float = maxf(0.1, float(st.get("cooldown_max", st.get("cd_max", 1.5))))
-	var on_cd: bool = not is_out and not is_guiding and cd > 0.02
-	var bond_rank: int = clampi(int(st.get("bond_rank", st.get("rank", st.get("bond", 1)))), 1, 4)
-	# Bond rank pips (1..4) above the slot
-	ci.draw_rect(Rect2(sx + 2.0, oy - 4.0, 9.0, 3.0), Color(pal["void"] as Color, 0.72))
-	for i: int in range(4):
-		var pip_c: Color = (pal["lime"] if i == bond_rank - 1 else pal["gold"]) as Color if i < bond_rank else (pal["dusk"] as Color)
-		ci.draw_rect(Rect2(sx + 3.0 + float(i) * 2.0, oy - 3.0, 1.0, 1.0), pip_c)
-	# Subtle golden star pip beside Pip's icon ONLY once late-game Starfall Radiance is unlocked & ready
-	if sp_ready:
-		var st_x: float = sx + 12.0
-		var st_y: float = oy - 4.0
-		ci.draw_rect(Rect2(st_x, st_y, 3.0, 3.0), pal["void"] as Color)
-		ci.draw_rect(Rect2(st_x + 1.0, st_y, 1.0, 3.0), pal["gold"] as Color)
-		ci.draw_rect(Rect2(st_x, st_y + 1.0, 3.0, 1.0), pal["gold"] as Color)
-		ci.draw_rect(Rect2(st_x + 1.0, st_y + 1.0, 1.0, 1.0), (pal["cream"] if pulse else pal["gold"]) as Color)
-	# 13x11 beveled moves-tray slot
-	var bdr_col: String = "gold" if (is_guiding or (tethered and pulse)) else ("lime" if is_out else ("dusk" if on_cd else "lime"))
-	LxPixelFont.draw_panel(ci, Rect2(sx, oy, 13.0, 11.0), "night", bdr_col, "void")
-	# Crisp 7x7 pixel Firefly icon at (slot_x + 3, origin_y + 2)
-	var ix: float = sx + 3.0
-	var iy: float = oy + 2.0
-	var wing_dy: float = 0.0 if (on_cd or fred or fmod(blink_t, 0.36) < 0.18) else 1.0
-	var wing_c: Color = (pal["dusk"] if on_cd else pal["ice"]) as Color
-	var wing_hi: Color = (pal["mauve"] if on_cd else pal["cream"]) as Color
-	ci.draw_rect(Rect2(ix + 2.0, iy + 1.0, 3.0, 5.0), pal["void"] as Color)
-	ci.draw_rect(Rect2(ix + 1.0, iy + 3.0, 5.0, 2.0), pal["void"] as Color)
-	ci.draw_rect(Rect2(ix, iy + wing_dy, 2.0, 2.0), wing_c)
-	ci.draw_rect(Rect2(ix + 1.0, iy + wing_dy, 1.0, 1.0), wing_hi)
-	ci.draw_rect(Rect2(ix + 5.0, iy + wing_dy, 2.0, 2.0), wing_c)
-	ci.draw_rect(Rect2(ix + 5.0, iy + wing_dy, 1.0, 1.0), wing_hi)
-	ci.draw_rect(Rect2(ix + 3.0, iy + 1.0, 1.0, 2.0), (pal["mauve"] if on_cd else pal["apricot"]) as Color)
-	ci.draw_rect(Rect2(ix + 2.0, iy + 3.0, 3.0, 2.0), (pal["mauve"] if on_cd else pal["lime"]) as Color)
-	ci.draw_rect(Rect2(ix + 3.0, iy + 3.0, 1.0, 2.0), (pal["dusk"] if on_cd else pal["gold"]) as Color)
-	ci.draw_rect(Rect2(ix + 3.0, iy + 5.0, 1.0, 1.0), (pal["mauve"] if on_cd else (pal["cream"] if (tethered and pulse) else pal["lime"])) as Color)
-	# Perch remaining bar or cooldown recharge bar along origin_y + 9.0
-	if is_out:
-		var pw: float = floorf(9.0 * perch_frac)
-		if pw > 0.0:
-			ci.draw_rect(Rect2(sx + 2.0, oy + 9.0, pw, 1.0), (pal["gold"] if perch_frac < 0.3 else pal["lime"]) as Color)
-			if pw >= 2.0:
-				ci.draw_rect(Rect2(sx + 1.0 + pw, oy + 9.0, 1.0, 1.0), pal["gold"] as Color)
-	elif on_cd:
-		var cfrac: float = clampf(1.0 - cd / cd_max, 0.0, 1.0)
-		ci.draw_rect(Rect2(sx + 2.0, oy + 9.0, 9.0, 1.0), pal["dusk"] as Color)
-		var cw: float = floorf(9.0 * cfrac)
-		if cw > 0.0:
-			ci.draw_rect(Rect2(sx + 2.0, oy + 9.0, cw, 1.0), pal["sky"] as Color)
-	# Live input glyph over dark void backing strip matching the moves tray
-	ci.draw_rect(Rect2(sx - 1.0, oy + 11.0, 15.0, 7.0), Color(pal["void"] as Color, 0.62))
-	if Lx.input != null:
-		var glyph: String = LxStrings.sanitize(Lx.input.get_glyph("lx_firefly").to_upper(), 5)
-		var g_col: Color = (pal["mauve"] if (on_cd or idle_dim) else (pal["lime"] if is_out else pal["stone"])) as Color
-		LxPixelFont.draw_centered(ci, glyph, sx + 6.5, oy + 12.0, g_col, 1)
+	ci.draw_rect(Rect2(origin.x - 1.0, origin.y + 13.0, float(unlocked.size()) * step_x - 4.0, 7.0), Color(pal["void"] as Color, 0.72))
+	for mid: String in unlocked:
+		var mdata: Dictionary = Lx.get_move_data(mid)
+		var is_passive: bool = bool(mdata.get("passive", false))
+		var action_id: String = str(mdata.get("action", ""))
+		var col_name: String = str(move_colors.get(mid, "gold"))
+		var bdr_col: String = col_name
+		var icon_col: Color = LxPalette.color(col_name)
+		var is_locked: bool = Lx.player != null and Lx.player.has_method("is_move_locked") and bool(Lx.player.call("is_move_locked", mid))
+		var on_cd: bool = (mid == "dash" and dash_cd > 0.02) or (mid == "beam" and beam_cd > 0.02) or (mid == "lens" and not lens_active and lens_cd > 0.02)
+		var dimmed: bool = is_locked or on_cd
+		if is_locked: bdr_col = "wine"; icon_col = pal["mauve"] as Color
+		elif on_cd: bdr_col = "dusk"; icon_col = pal["mauve"] as Color
+		elif mid == "wings" and wings_gliding: bdr_col = "cream" if pulse_fast else "ice"; icon_col = pal["ice"] as Color
+		elif mid == "lens" and lens_active:
+			bdr_col = ("coral" if pulse_fast else "ice") if lens_warn else ("cream" if pulse_fast else "ice")
+			icon_col = (pal["coral"] if (lens_warn and pulse_fast) else pal["ice"]) as Color
+		elif mid == "sunflare" and ember_ready: bdr_col = "cream" if pulse_fast else "gold"
+		elif mid == "throw" and lan_stolen: bdr_col = "coral" if pulse_fast else "wine"
+		elif mid == "throw" and lan_out: bdr_col = "cream" if pulse_fast else "gold"
+		var box := Rect2(slot_x, origin.y, 15.0, 13.0)
+		LxPixelFont.draw_panel(ci, box, "void" if dimmed else "night", bdr_col, "void")
+		draw_move_icon(ci, mid, box.position + Vector2(2.0, 2.0), icon_col, dimmed)
+		if is_locked: draw_locked_move_badge(ci, box)
+		elif mid == "dash" and dash_cd > 0.02:
+			var frac: float = clampf(1.0 - dash_cd / maxf(0.15, Lx.state.get_effective_dash_cooldown() + 0.17), 0.0, 1.0)
+			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, 11.0, 1.0), pal["dusk"] as Color)
+			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, floorf(11.0 * frac), 1.0), pal["coral"] as Color)
+		elif mid == "beam" and beam_cd > 0.02:
+			var bfrac: float = clampf(1.0 - beam_cd / maxf(0.1, float(mdata.get("cooldown", 0.45))), 0.0, 1.0)
+			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, 11.0, 1.0), pal["dusk"] as Color)
+			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, floorf(11.0 * bfrac), 1.0), pal["gold"] as Color)
+		elif mid == "wings" and wings_gliding:
+			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, maxf(1.0, floorf(11.0 * wings_frac)), 1.0), (pal["coral"] if wings_frac < 0.28 else pal["ice"]) as Color)
+		elif mid == "lens" and lens_active:
+			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, maxf(1.0, floorf(11.0 * lens_ratio)), 1.0), (pal["coral"] if (lens_warn and pulse_fast) else pal["ice"]) as Color)
+		elif mid == "lens" and lens_cd > 0.02:
+			var lfrac: float = clampf(1.0 - lens_cd / maxf(0.1, float(mdata.get("cooldown", 6.0))), 0.0, 1.0)
+			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, 11.0, 1.0), pal["dusk"] as Color)
+			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, floorf(11.0 * lfrac), 1.0), pal["sky"] as Color)
+		var g_col: Color = (pal["mauve"] if dimmed else (pal["stone"] if idle_dim else pal["cream"])) as Color
+		if mid == "wings":
+			var raw_dg: String = Lx.input.get_glyph("lx_dash").to_upper() if Lx.input != null else ""
+			var dg: String = "SHF" if raw_dg == "SHIFT" else LxStrings.sanitize(raw_dg, 3)
+			var wlbl: String = LxStrings.fmt("HUD_HOLD_SHORT_FMT", [dg]) if (not dg.is_empty() and LxStrings.has_id("HUD_HOLD_SHORT_FMT")) else LxStrings.text("OPT_MODE_HOLD")
+			LxPixelFont.draw_centered(ci, wlbl, slot_x + 7.5, origin.y + 14.0, (pal["ice"] as Color) if (wings_gliding and not is_locked) else g_col, 1)
+		elif not is_passive and not action_id.is_empty() and Lx.input != null:
+			LxPixelFont.draw_centered(ci, LxStrings.sanitize(Lx.input.get_glyph(action_id).to_upper(), 5), slot_x + 7.5, origin.y + 14.0, g_col, 1)
+		elif mid == "prism":
+			ci.draw_rect(Rect2(slot_x + 4.0, origin.y + 15.0, 1.0, 2.0), pal["sky"] as Color)
+			ci.draw_rect(Rect2(slot_x + 7.0, origin.y + 14.0, 1.0, 3.0), pal["ice"] as Color)
+			ci.draw_rect(Rect2(slot_x + 10.0, origin.y + 15.0, 1.0, 2.0), pal["sky"] as Color)
+		else:
+			ci.draw_rect(Rect2(slot_x + 6.0, origin.y + 15.0, 3.0, 2.0), LxPalette.color(col_name))
+		slot_x += step_x

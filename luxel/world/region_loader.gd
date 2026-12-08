@@ -9,7 +9,6 @@ const PAL: Dictionary = LxInteractable.PAL
 const GreyboxDraw := preload("res://luxel/world/greybox_draw.gd")
 const ROOM_W: float = 320.0
 const ROOM_H: float = 180.0
-const ROOM_SLIDE_S: float = 0.4
 const FLOOR_KINDS: Dictionary = {
 	"blue_portal": true, "phantom_platform": true, "floor_switch": true, "room_anchor": true, "pressure_plate": true,
 	"floor_sigil": true, "scale": true, "logic_gate": true, "light_plant": true, "conveyor": true, "crumble_floor": true,
@@ -66,6 +65,8 @@ var _fired_triggers: Dictionary = {}
 var _director: LxAttackDirector = null
 var _vars_connected: LxWorldState = null
 var _loading_region: bool = false
+var extra_solids: Array[PackedVector2Array] = []
+var extra_solid_bounds := Rect2()
 
 func _ready() -> void:
 	_ensure_containers()
@@ -106,6 +107,7 @@ func _ensure_containers() -> void:
 	if _interactables_root == null: _interactables_root = _make_layer("Interactables", 0, true, _world_ysort_root)
 	if _enemies_root == null: _enemies_root = _make_layer("Enemies", 0, true, _world_ysort_root)
 	if _ambient_life == null: _ambient_life = LxAmbientLife.new(); _ambient_life.name = "AmbientLife"; _ambient_life.z_index = 3; add_child(_ambient_life)
+	LxWorldJuice.ensure(self)  # D4B E4: world juice (chains, blooms, settle, HUD flyers) over every interaction
 	if _firefly_content == null and ResourceLoader.exists("res://luxel/companion/firefly_world_content.gd"):
 		var fwc_sc: Variant = ResourceLoader.load("res://luxel/companion/firefly_world_content.gd")
 		if fwc_sc is GDScript: _firefly_content = (fwc_sc as GDScript).new() as Node2D
@@ -162,9 +164,10 @@ func load_region_from_paths(
 	var inter_specs: Array[Dictionary] = []; inter_specs.assign(parsed.get("interactables", []))
 	_loading_region = true
 	for spec: Dictionary in inter_specs: spawn_interactable(spec)
+	for ps: Dictionary in LxPropFootprint.solid_specs(scenery_raw as Array if scenery_raw is Array else []): spawn_interactable(ps)
 	LxRegionRuntime.promote_destructible_map_tiles(self)
 	load_interactables_from_state()
-	_loading_region = false
+	_loading_region = false; LxGrounding.apply(self, _scenery_props) # footings: D5_GROUNDED
 	if _signal_conduits != null: _signal_conduits.rebuild(self)
 	if LxLegacy.is_legacy_region(current_island_id, current_region_id):
 		if _visual_teaching != null: _visual_teaching.rebuild(self)
@@ -207,6 +210,7 @@ func _clear_loaded() -> void:
 	if _arena != null: _arena.reset(self)
 	if _director != null: _director.clear()
 	_enemies.clear(); _interactables.clear(); _interactables_by_id.clear()
+	extra_solids.clear(); extra_solid_bounds = Rect2()
 	_inter_defaults.clear(); _signal_states.clear()
 	if _signal_conduits != null: _signal_conduits.clear()
 	if _visual_teaching != null: _visual_teaching.clear()
@@ -311,7 +315,7 @@ func spawn_interactable(spec: Dictionary) -> LxInteractable:
 		var existing: Variant = _interactables_by_id[req_id]
 		if existing is LxInteractable and is_instance_valid(existing):
 			return existing as LxInteractable
-	var prepped: Dictionary = LxRegionRuntime.prepare_interactable_spec(spec, current_island_id, current_region_id)
+	var prepped: Dictionary = LxRegionRuntime.prepare_interactable_spec(LxDoorGapSnap.snap_spec(spec, grid, tile_size), current_island_id, current_region_id)
 	var item: LxInteractable = LxInteractableFactory.create(prepped)
 	if item == null: return null
 	item.region = self; item.island_id = current_island_id; item.region_id = current_region_id
@@ -395,7 +399,8 @@ func _init_camera(focus_pos: Vector2) -> void:
 	else:
 		_current_room_id = ""; _current_room_rect = bounds
 	if Lx.state != null: Lx.state.room_id = _current_room_id
-	if Lx.camera != null: Lx.camera.set_bounds(_current_room_rect, is_dungeon); Lx.camera.snap_to(focus_pos)
+	# The camera follows Wick everywhere; it only clamps to the whole map's edge, never to a room.
+	if Lx.camera != null: Lx.camera.set_bounds(bounds); Lx.camera.snap_to(focus_pos)
 
 func update_dungeon_room(player_pos: Vector2) -> void:
 	if not is_dungeon: return
@@ -404,14 +409,13 @@ func update_dungeon_room(player_pos: Vector2) -> void:
 	if rid.is_empty() or rid == _current_room_id: return
 	_current_room_id = rid; _current_room_rect = rrect
 	if Lx.state != null: Lx.state.room_id = rid
-	if Lx.camera != null: Lx.camera.slide_to_room(rrect, ROOM_SLIDE_S)
 	if Lx.events != null: Lx.events.room_changed.emit(current_island_id, rid)
 
 func get_current_room_rect() -> Rect2: return _current_room_rect if _current_room_rect.size.x > 0.0 else bounds
 func get_current_room_id() -> String: return _current_room_id
 
 func collide(pos: Vector2, radius: float, can_cross_pit: bool = false, can_cross_water: bool = false, ignore_id: String = "", is_flying: bool = false) -> Vector2:
-	return LxRegionArena.collide_world(self, pos, radius, can_cross_pit, can_cross_water, ignore_id, is_arena_locked(), is_flying)
+	return LxRegionArena.collide_world(self, pos, radius, can_cross_pit, can_cross_water, ignore_id, is_arena_locked() or LxRewardCard.exit_held(), is_flying) # D11: exits wait for reward cards
 
 func collide_ignoring(pos: Vector2, radius: float, ignore_id: String, can_cross_pit: bool = false, can_cross_water: bool = false) -> Vector2:
 	return collide(pos, radius, can_cross_pit, can_cross_water, ignore_id)
@@ -460,12 +464,14 @@ func find_interactable(id: String) -> LxInteractable:
 	return found as LxInteractable if found is LxInteractable else null
 
 func check_exit(pos: Vector2) -> Dictionary:
-	if is_arena_locked(): return {}
+	# D11 UXBUGS item 1: reward cards finish before a room change; STEALFIX: no door mid steal (the knockback)
+	if is_arena_locked() or LxRewardCard.exit_held() or LxDemoHunt.scene_playing(): return {}
 	for ex: Dictionary in exits:
 		var eid: String = str(ex.get("id", ""))
 		if _layers != null and _layers.is_exit_disabled(eid): continue
 		if room_script != null and room_script.has_method("is_exit_locked") and bool(room_script.call("is_exit_locked", eid)): continue
 		if not LxMapFormat.to_rect2(ex.get("rect", [])).has_point(pos): continue
+		if LxDemo.seal_exit(current_island_id, current_region_id, eid): continue
 		var door_id: String = str(ex.get("locked_door_id", ""))
 		if not door_id.is_empty():
 			var door: LxInteractable = find_interactable(door_id)
@@ -511,6 +517,8 @@ func tick(dt: float, player_pos: Vector2 = Vector2(-9999.0, -9999.0)) -> void:
 		LxRegionRuntime.check_triggers(self, player_pos, _fired_triggers)
 		if is_dungeon: update_dungeon_room(player_pos)
 
+## Foes count toward the combat music only within this of Wick (about a screen); bosses always (blind review 2.4).
+const MUSIC_ENGAGE_R2: float = 230.0 * 230.0
 func tick_region(dt: float, player_pos: Vector2 = Vector2.ZERO) -> int:
 	var start_isl: int = current_island_id
 	var start_reg: String = current_region_id
@@ -525,8 +533,9 @@ func tick_region(dt: float, player_pos: Vector2 = Vector2.ZERO) -> int:
 			if e.is_alive() and e.visible:
 				e.tick(dt)
 				if current_island_id != start_isl or current_region_id != start_reg: return engaged
-				if e.is_alive() and e.state != LxEnemyBrain.State.ROUTINE and e.state != LxEnemyBrain.State.RETURN and e.state != LxEnemyBrain.State.DEAD:
-					engaged += 1
+				if e.is_alive() and e.state != LxEnemyBrain.State.ROUTINE and e.state != LxEnemyBrain.State.RETURN and e.state != LxEnemyBrain.State.DEAD \
+						and (e.global_position.distance_squared_to(ppos) <= MUSIC_ENGAGE_R2 or e.boss_id != ""):
+					engaged += 1 # drives the combat music layer: a foe still "noticing" Wick screens away kept the drums on
 	if _arena != null: _arena.tick(dt, self, ppos)
 	return engaged
 

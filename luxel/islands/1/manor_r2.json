@@ -1,5 +1,15 @@
 {
+  "id": "manor_r2",
+  "island_id": 1,
+  "tile_size": 16,
+  "is_dungeon": true,
   "name_key": "ISL1_MN_DINING",
+  "theme": "manor_banquet",
+  "music": "isl1_manor",
+  "ambience": [
+    "night_breeze",
+    "clockwork_tick"
+  ],
   "spawn": [
     368,
     152
@@ -61,26 +71,171 @@
       }
     },
     {
-      "id": "bell_r2_dusk",
-      "kind": "bell",
+      "id": "hall_r2",
+      "kind": "mn2_hall",
       "pos": [
-        224,
-        152
+        8,
+        8
       ],
       "props": {
-        "tone": "dusk",
+        "butlers": [
+          "butler_r2_server",
+          "butler_r2_door"
+        ],
+        "checkpoints": [
+          [
+            288,
+            160
+          ],
+          [
+            144,
+            72
+          ]
+        ],
+        "cp1_rect": [
+          80,
+          144,
+          224,
+          112
+        ],
+        "cp2_rect": [
+          80,
+          32,
+          96,
+          56
+        ],
+        "exit_rect": [
+          0,
+          80,
+          22,
+          48
+        ],
+        "flag": "manor_r2_passed"
+      }
+    },
+    {
+      "id": "hook_r2_vestibule",
+      "kind": "lantern_hook",
+      "pos": [
+        360,
+        104
+      ],
+      "props": {
+        "light_radius": 72
+      }
+    },
+    {
+      "id": "gate_r2_baize",
+      "kind": "shadow_gate",
+      "pos": [
+        312,
+        160
+      ],
+      "props": {
+        "size": [
+          16,
+          32
+        ],
+        "threshold": 0.35,
+        "unlock_flag": "manor_r2_passed"
+      }
+    },
+    {
+      "id": "hook_r2_hall",
+      "kind": "lantern_hook",
+      "pos": [
+        264,
+        104
+      ],
+      "props": {
+        "light_radius": 72
+      }
+    },
+    {
+      "id": "solid_r2_table",
+      "kind": "solid",
+      "pos": [
+        256,
+        194
+      ],
+      "props": {
+        "size": [
+          80,
+          24
+        ]
+      }
+    },
+    {
+      "id": "solid_r2_sideboard",
+      "kind": "solid",
+      "pos": [
+        232,
+        58
+      ],
+      "props": {
+        "size": [
+          48,
+          12
+        ]
+      }
+    },
+    {
+      "id": "butler_r2_server",
+      "kind": "mn2_butler",
+      "pos": [
+        144,
+        116
+      ],
+      "props": {
+        "facing": 1.5708,
+        "sweep": 0.6,
+        "period": 6.0,
+        "off_pos": [
+          140,
+          74
+        ],
+        "off_facing": 2.6
+      }
+    },
+    {
+      "id": "bell_r2_dusk",
+      "kind": "mn2_gong",
+      "pos": [
+        96,
+        96
+      ],
+      "props": {
+        "tone": "dawn",
+        "shutters_lamps": true,
         "wave_radius": 230
       }
     },
     {
-      "id": "hook_r2_screen",
-      "kind": "lantern_hook",
+      "id": "chest_r2_shards",
+      "kind": "chest",
       "pos": [
-        80,
-        224
+        160,
+        40
       ],
       "props": {
-        "light_radius": 72
+        "reward_kind": "shards",
+        "amount": 15
+      }
+    },
+    {
+      "id": "butler_r2_door",
+      "kind": "mn2_butler",
+      "pos": [
+        58,
+        104
+      ],
+      "props": {
+        "facing": 3.14159,
+        "off_pos": [
+          44,
+          120
+        ],
+        "off_facing": 0.0
       }
     },
     {
@@ -95,250 +250,98 @@
           16,
           48
         ],
-        "threshold": 0.35
+        "threshold": 0.35,
+        "unlock_flag": "manor_r2_passed"
       }
     },
     {
-      "id": "chest_r2_shards",
-      "kind": "chest",
+      "id": "cue_r2_west",
+      "kind": "mn_link_cue",
       "pos": [
-        48,
-        240
-      ],
-      "props": {
-        "reward_kind": "shards",
-        "amount": 15
-      }
-    },
-    {
-      "id": "lore_mn_r2",
-      "kind": "lore_stone",
-      "pos": [
-        344,
-        120
-      ],
-      "props": {
-        "string_id": "ISL1_MN_LORE_R2",
-        "icon": "scroll"
-      }
-    },
-    {
-      "id": "lamp_r2_entry_n",
-      "kind": "road_lamp",
-      "pos": [
-        368,
-        96
-      ],
-      "props": {
-        "zone": "mn_dining",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_r2_entry_s",
-      "kind": "road_lamp",
-      "pos": [
-        368,
-        208
-      ],
-      "props": {
-        "zone": "mn_dining",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_r2_center_e",
-      "kind": "road_lamp",
-      "pos": [
-        296,
-        224
-      ],
-      "props": {
-        "zone": "mn_dining",
-        "lit": true
-      }
-    },
-    {
-      "id": "lamp_r2_north_e",
-      "kind": "road_lamp",
-      "pos": [
-        288,
-        64
-      ],
-      "props": {
-        "zone": "mn_dining",
-        "lit": true
-      }
-    }
-  ],
-  "enemies": [
-    {
-      "id": "butler_r2_n",
-      "kind": "lamp_butler",
-      "pos": [
-        208,
-        72
-      ],
-      "zone": "mn_dining",
-      "route": [
-        [
-          136,
-          72
-        ],
-        [
-          248,
-          72
-        ]
-      ]
-    },
-    {
-      "id": "butler_r2_s",
-      "kind": "lamp_butler",
-      "pos": [
-        224,
-        224
-      ],
-      "zone": "mn_dining",
-      "route": [
-        [
-          152,
-          224
-        ],
-        [
-          272,
-          224
-        ]
-      ]
-    },
-    {
-      "id": "mimic_mn_r2",
-      "kind": "pew_mimic",
-      "pos": [
-        272,
-        240
-      ],
-      "zone": "mn_dining"
-    }
-  ],
-  "decor": [
-    {
-      "kind": "rug",
-      "rect": [
         96,
-        68,
-        184,
-        36
-      ],
-      "style": "ornate"
-    },
-    {
-      "kind": "rug",
-      "rect": [
-        144,
-        204,
-        160,
-        36
-      ],
-      "style": "ornate"
-    },
-    {
-      "kind": "circle",
-      "pos": [
-        224,
-        152
-      ],
-      "radius": 22,
-      "style": "clock"
-    },
-    {
-      "kind": "stain",
-      "pos": [
-        56,
-        208
-      ],
-      "radius": 18,
-      "style": "moss"
-    }
-  ],
-  "scenery": [
-    {
-      "sheet": "theme_manor",
-      "prop": "mahogany_table",
-      "pos": [
-        136,
-        44
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "mahogany_table",
-      "pos": [
-        240,
-        44
-      ],
-      "layer": "sort",
-      "flip_x": true,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "tea_trolley",
-      "pos": [
-        328,
-        96
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "velvet_settee",
-      "pos": [
-        304,
-        256
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
-      "pos": [
-        272,
         112
       ],
+      "props": {
+        "from": [
+          96,
+          100
+        ],
+        "path": [
+          [
+            58,
+            100
+          ]
+        ],
+        "to_id": "gate_r2_shadow",
+        "size": [
+          16,
+          48
+        ],
+        "trigger": "open:gate_r2_shadow",
+        "tone": "ice"
+      },
+      "purpose": "D4M PUZZLE2: the gong freezes the doorman and his lamp shutters, so the west moon gate opens at the room's edge: a moon fuse runs from the gong through the doorman to the gate, which keeps a glow until seen (blind round 2: 07 0:11)."
+    }
+  ],
+  "enemies": [],
+  "decor": [],
+  "scenery": [
+    {
+      "sheet": "manor_banquet",
+      "prop": "banquet_table",
+      "pos": [
+        256,
+        206
+      ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.1
+      "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "wall_curtain_drape",
+      "sheet": "manor_banquet",
+      "prop": "sideboard",
       "pos": [
-        104,
+        232,
+        64
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_banquet",
+      "prop": "screen_arch",
+      "pos": [
+        144,
+        145
+      ],
+      "layer": "over",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_banquet",
+      "prop": "plate_rack",
+      "solid": true,
+      "pos": [
+        120,
         40
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.25
+      "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "gilded_portrait_a",
+      "sheet": "manor_banquet",
+      "prop": "coat_stand",
+      "solid": true,
       "pos": [
-        192,
-        34
+        388,
+        112
       ],
       "layer": "sort",
       "flip_x": false,
@@ -346,108 +349,138 @@
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
+      "sheet": "manor_banquet",
+      "prop": "hall_console",
+      "solid": true,
       "pos": [
-        336,
-        224
+        344,
+        206
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.4
+      "phase": 0.0
     }
   ],
-  "events": [
-    {
-      "id": "ev_mn_r2_dusk_wave",
-      "on": "signal:bell_r2_dusk",
-      "once": true,
-      "do": [
-        {
-          "wave": [
-            {
-              "id": "snuffer_mn_r2",
-              "kind": "snuffer_acolyte",
-              "pos": [
-                104,
-                152
-              ],
-              "zone": "mn_dining",
-              "leash": 135
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "mn_r2_passed",
-      "on": "signal:gate_r2_shadow",
-      "once": true,
-      "do": [
-        {
-          "set_flag": "manor_r2_passed"
-        }
-      ]
-    }
-  ],
+  "events": [],
+  "triggers": [],
+  "layers": [],
+  "is_2x2_room": true,
   "design": {
-    "idea": "Safe stealth intro: freeze patrolling Lamp Butlers with the central Dusk Bell while fending off the disguised banquet Pew Mimic and summoned Snuffer, then hang your lantern behind the SW dining screen so the Shadow Gate glides open.",
+    "idea": "The Banquet Screen Hall: the Manor's night staff carry the only light, and their lamps both see Wick and hold moon gates shut. Ki: the baize door from the foyer is a moon gate that Wick's own lantern holds shut: hang it on the hook and walk through in the dark. Sho: the server watches the arch in the carved hall screen with a sweeping lamp; ring the Dusk gong in the screens passage with a bolt (from where his lamp isn't) and he freezes for two seconds: slip past. Ten: the doorman holds his lamp on the pantry door; Dusk freezes him, but the lantern in Wick's hand holds the door shut too, and with the lantern out he can't shoot the gong. Ketsu: throw the lantern at the gong: the throw rings Dusk and takes the light away at once.",
     "kind": "puzzle",
     "beat": "ki",
-    "teaches": "Lamp Butlers sweep vision cones, Dusk freezes them, and hanging your lantern behind cover opens Shadow Gates.",
-    "decisions": 8,
-    "expert_s": 45,
+    "teaches": "A Lamp Butler sees what his lamp lights; a moon gate opens only in the dark, and a butler's lamp is light; Dusk freezes a butler for two seconds; a thrown lantern rings a bell.",
+    "aha": "Throw the lantern at the Dusk gong: one throw freezes the doorman and takes your own light off the pantry door.",
+    "decisions": 5,
+    "expert_s": 60,
     "reward": "open_r3+15sh",
-    "why": "Introduces Manor stealth cones, Dusk-freezing patrols, and Shadow Gate light occlusion safely.",
+    "why": "The Manor's stealth basics in one room: what a Lamp Butler sees, Dusk on a watcher (its first teach), and moon gates; opens the way to the Pantry (manor_r3).",
     "exit": "exit_r2_west",
     "solution": [
       {
-        "op": "shoot",
-        "from": [
-          304,
-          152
-        ],
-        "target": "bell_r2_dusk"
+        "op": "interact",
+        "target": "hook_r2_vestibule"
       },
       {
-        "op": "clear",
-        "timeout": 40.0
+        "op": "wait_until",
+        "interactable": "gate_r2_baize",
+        "prop": "opened",
+        "value": true,
+        "timeout": 3.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          288,
+          160
+        ],
+        "tol": 6.0
       },
       {
         "op": "recall"
       },
       {
-        "op": "interact",
-        "target": "chest_r2_shards"
+        "op": "goto",
+        "to": [
+          212,
+          168
+        ],
+        "tol": 6.0
       },
       {
-        "op": "interact",
-        "target": "hook_r2_screen"
+        "op": "goto",
+        "to": [
+          204,
+          160
+        ],
+        "tol": 5.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          166,
+          152
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "shoot",
+        "target": "bell_r2_dusk"
       },
       {
         "op": "wait_until",
-        "interactable": "gate_r2_shadow",
-        "prop": "opened",
+        "interactable": "butler_r2_server",
+        "prop": "frost",
         "value": true,
-        "timeout": 4.0
+        "timeout": 2.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          146,
+          140
+        ],
+        "tol": 6.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          128,
+          86
+        ],
+        "tol": 6.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "butler_r2_server",
+        "prop": "frost",
+        "value": false,
+        "timeout": 3.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          96,
+          72
+        ],
+        "tol": 4.0
+      },
+      {
+        "op": "throw",
+        "target": "bell_r2_dusk"
+      },
+      {
+        "op": "wait_until",
+        "interactable": "butler_r2_door",
+        "prop": "frost",
+        "value": true,
+        "timeout": 2.0
       },
       {
         "op": "expect_exit",
         "exit": "exit_r2_west"
       }
     ]
-  },
-  "id": "manor_r2",
-  "island_id": 1,
-  "tile_size": 16,
-  "is_dungeon": true,
-  "theme": "manor",
-  "music": "isl1_manor",
-  "ambience": [
-    "night_breeze",
-    "clockwork_tick"
-  ],
-  "triggers": [],
-  "layers": []
+  }
 }

@@ -4,7 +4,8 @@ extends Node2D
 ## Renders beneath actors (z_index = -3) using strictly the 20 opaque Last Light colours.
 
 const PAL: Dictionary = LxPalette.PAL
-const HALF_W: float = 184.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 184.0 + LxView.pad()
 const HALF_H: float = 114.0
 
 static var active_instance: LxBiomeRules = null

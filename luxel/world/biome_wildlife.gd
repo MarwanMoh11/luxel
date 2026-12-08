@@ -3,9 +3,11 @@ extends RefCounted
 ## Pixel-snapped biome wildlife silhouettes, raindrop puddle ripples, and atmospheric micro-details
 ## across all 8 islands. Uses strictly the 20 opaque Last Light colours (LxPalette.PAL).
 
-const VIEW_W: float = 340.0
+static var VIEW_W: float:
+	get: return 340.0 + LxView.pad() * 2.0
 const VIEW_H: float = 200.0
-const HALF_W: float = 170.0
+static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
+	get: return 170.0 + LxView.pad()
 const HALF_H: float = 100.0
 
 
@@ -16,7 +18,9 @@ static func draw_biome_life(ci: CanvasItem, island_id: int, is_dungeon: bool, cl
 	match island_id:
 		1:
 			if is_dungeon:
-				_draw_belfry_incense(ci, clock, min_x, min_y, 5, fred)
+				# N3: the Manor's air is lamp-anchored dust (LxAmbientAir); screen-wide incense only in the Belfry.
+				if not (Lx.state != null and Lx.state.region_id.begins_with("manor")):
+					_draw_belfry_incense(ci, clock, min_x, min_y, 5, fred)
 			else:
 				_draw_gliding_birds(ci, clock, min_x, min_y, 3, 24.0, "night", "dusk", false)
 		2:

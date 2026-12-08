@@ -13,7 +13,9 @@ var boss: LxEnemyBrain = null
 var _decals: Array[Dictionary] = []
 var _hazards: Array[Dictionary] = []
 var _inversions: Array[Dictionary] = []
+var _struck: Array[Dictionary] = [] # decals that just went off: drawn as a fading solid flash (D4H), never hit-tested
 var _clock: float = 0.0
+const STRUCK_SECS: float = 0.12
 
 
 func _init(p_boss: LxEnemyBrain = null) -> void:
@@ -22,6 +24,7 @@ func _init(p_boss: LxEnemyBrain = null) -> void:
 
 func clear() -> void:
 	_decals.clear()
+	_struck.clear()
 	_hazards.clear()
 	_inversions.clear()
 
@@ -178,6 +181,14 @@ func tick(dt: float) -> void:
 		if float(d["elapsed"]) >= float(d["dur"]):
 			_detonate_decal(d, has_p, wp)
 			_decals.remove_at(i)
+			if str(d["kind"]) != "summon":
+				var sd: Dictionary = d.duplicate()
+				sd["t"] = 0.0
+				_struck.append(sd)
+	for i: int in range(_struck.size() - 1, -1, -1):
+		_struck[i]["t"] = float(_struck[i]["t"]) + dt
+		if float(_struck[i]["t"]) >= STRUCK_SECS:
+			_struck.remove_at(i)
 
 	var gliding: bool = is_instance_valid(Lx.player) and Lx.player is LxWick and (Lx.player as LxWick).is_gliding()
 	for i: int in range(_hazards.size() - 1, -1, -1):
@@ -245,45 +256,35 @@ func draw_ground(ci: CanvasItem, origin_world: Vector2) -> void:
 		var el: float = float(inv["elapsed"])
 		var wd: float = float(inv["warn_dur"])
 		var u: float = clampf(el / maxf(wd, 0.05), 0.0, 1.0)
-		var d_col: Color = LxPalette.color(str(inv["danger_key"]), "coral")
+		var d_col: Color = LxTellFx._dc(LxPalette.color(str(inv["danger_key"]), "wine")) # Round 2 (D4L): danger is wine
 		var s_col: Color = LxPalette.color(str(inv["safe_key"]), "lime")
 		var active_now: bool = el >= wd
 		var fill_a: float = (0.34 if fred else 0.48) if active_now else lerpf(0.08, 0.22, u)
 		var r_local := Rect2((ar.position + off).round(), ar.size.round())
 		ci.draw_rect(r_local, Color(d_col, fill_a), true)
-		ci.draw_rect(r_local, PAL["cream"] as Color if active_now else d_col, false, 2.0)
+		ci.draw_rect(r_local, PAL["cream"] as Color if active_now else PAL["rose"] as Color, false, 1.0)
 		for sv: Variant in (inv["safes"] as Array):
 			var sc: Vector2 = ((sv as Vector2) + off).round()
 			var sr: float = roundf(float(inv["safe_r"]))
-			ci.draw_circle(sc, sr, Color(PAL["night"] as Color, 0.72))
-			ci.draw_circle(sc, sr - 1.5, Color(s_col, 0.22))
-			ci.draw_arc(sc, sr + 1.0, 0.0, TAU, 24, PAL["void"] as Color, 3.0)
-			ci.draw_arc(sc, sr, 0.0, TAU, 24, PAL["cream"] as Color if u > 0.72 else s_col, 2.0)
-			# Greyscale-legible sanctuary cross & inward notches marking the safe zone
-			ci.draw_rect(Rect2(sc + Vector2(-3.0, 0.0), Vector2(7.0, 1.0)), PAL["cream"] as Color)
-			ci.draw_rect(Rect2(sc + Vector2(0.0, -3.0), Vector2(1.0, 7.0)), PAL["cream"] as Color)
-			for ni: int in range(4):
-				var nd: Vector2 = Vector2.from_angle(float(ni) * (PI * 0.5))
-				ci.draw_line((sc + nd * (sr - 4.0)).round(), (sc + nd * (sr + 1.0)).round(), PAL["cream"] as Color, 1.0)
-			if not active_now:
-				ci.draw_arc(sc, maxf(3.0, roundf(sr * lerpf(1.35, 1.0, u))), 0.0, TAU, 20, PAL["gold"] as Color, 1.0)
+			# The safe spot: a dark pool with a thin rim (cream once it holds), no cross or notches (D3_CLEAN)
+			ci.draw_circle(sc, sr, Color(PAL["night"] as Color, 0.6))
+			ci.draw_circle(sc, sr - 1.5, Color(s_col, 0.16))
+			LxTellFx.arc(ci, sc, sr, 0.0, TAU, PAL["cream"] as Color if u > 0.72 else s_col, 1.0, 2.0)
 
 	# 2. Lingering hazards
 	for h: Dictionary in _hazards:
 		var frac: float = clampf(float(h["ttl"]) / maxf(float(h["max_ttl"]), 0.05), 0.0, 1.0)
-		var col: Color = LxPalette.color(str(h["fill"]), "coral")
-		var rim: Color = PAL["apricot"] as Color if (fred or int(_clock * 10.0) % 2 == 0) else (PAL["gold"] as Color)
+		var col: Color = LxTellFx._dc(LxPalette.color(str(h["fill"]), "wine")) # Round 2 (D4L): wine with a rose rim
+		var rim: Color = PAL["rose"] as Color # steady: a lingering hazard never strobes
 		if str(h["kind"]) == "circle":
 			var hc: Vector2 = ((h["pos"] as Vector2) + off).round()
 			var hr: float = roundf(float(h["radius"]))
-			ci.draw_circle(hc, hr, Color(col, 0.34 * frac))
-			ci.draw_arc(hc, hr + 1.0, 0.0, TAU, 20, Color(PAL["void"] as Color, 0.72 * frac), 2.0)
-			ci.draw_arc(hc, hr, 0.0, TAU, 20, Color(rim, 0.80 * frac), 1.0)
+			ci.draw_circle(hc, hr, Color(col, 0.24 * frac))
+			LxTellFx.arc(ci, hc, hr, 0.0, TAU, rim, 0.85 * frac, 2.0)
 		else:
 			var hr2: Rect2 = h["rect"] as Rect2
 			var rl := Rect2((hr2.position + off).round(), hr2.size.round())
-			ci.draw_rect(rl, Color(col, 0.34 * frac), true)
-			ci.draw_rect(rl.grow(1.0), Color(PAL["void"] as Color, 0.72 * frac), false, 2.0)
+			ci.draw_rect(rl, Color(col, 0.24 * frac), true)
 			ci.draw_rect(rl, Color(rim, 0.80 * frac), false, 1.0)
 
 	# 3. Telegraphed decals (via LxBossTelegraphFx)
@@ -292,27 +293,44 @@ func draw_ground(ci: CanvasItem, origin_world: Vector2) -> void:
 		var kind: String = str(d["kind"])
 		var fk: String = str(d["fill"])
 		var rk: String = str(d["rim"])
+		var clear_r: float = _body_clear(d["pos"] as Vector2) # D4H: no danger fill over the boss's own body when it is the source
 		match kind:
 			"ring":
-				LxBossTelegraphFx.draw_ground_danger_ring(ci, (d["pos"] as Vector2) + off, float(d["radius"]), u, _clock, fk, rk)
+				LxBossTelegraphFx.draw_ground_danger_ring(ci, (d["pos"] as Vector2) + off, float(d["radius"]), u, _clock, fk, rk, clear_r * 0.8)
 			"lane":
-				LxBossTelegraphFx.draw_ground_danger_lane(ci, (d["pos"] as Vector2) + off, (d["to"] as Vector2) + off, float(d["half_w"]), u, _clock, fk, rk)
+				LxBossTelegraphFx.draw_ground_danger_lane(ci, (d["pos"] as Vector2) + off, (d["to"] as Vector2) + off, float(d["half_w"]), u, _clock, fk, rk, clear_r)
 			"sector":
-				LxBossTelegraphFx.draw_ground_danger_sector(ci, (d["pos"] as Vector2) + off, float(d["ang0"]), float(d["ang1"]), float(d["radius"]), u, _clock, fk, rk)
+				LxBossTelegraphFx.draw_ground_danger_sector(ci, (d["pos"] as Vector2) + off, float(d["ang0"]), float(d["ang1"]), float(d["radius"]), u, _clock, fk, rk, clear_r)
 			"summon":
 				LxBossTelegraphFx.draw_ground_summon_ring(ci, (d["pos"] as Vector2) + off, float(d["radius"]), u, _clock, fk)
 			"rect":
-				var rr: Rect2 = d["rect"] as Rect2
-				var rl := Rect2((rr.position + off).round(), rr.size.round())
-				var c_fill: Color = LxPalette.color(fk, "coral")
-				var c_rim: Color = LxPalette.color(rk, "gold")
-				ci.draw_rect(rl, Color(c_fill, lerpf(0.14, 0.28, u)), true)
-				ci.draw_rect(rl.grow(1.0), PAL["void"] as Color, false, 2.0)
-				ci.draw_rect(rl, PAL["cream"] as Color if u > 0.78 else c_rim, false, 1.0)
-				var inset_x: float = roundf(rl.size.x * 0.42 * u)
-				var inset_y: float = roundf(rl.size.y * 0.42 * u)
-				var inner_r := Rect2(rl.position + Vector2(inset_x, inset_y), Vector2(maxf(2.0, rl.size.x - inset_x * 2.0), maxf(2.0, rl.size.y - inset_y * 2.0)))
-				ci.draw_rect(inner_r, PAL["cream"] as Color if u > 0.78 else c_rim, false, 1.0)
+				LxBossTelegraphFx.draw_ground_danger_rect(ci, Rect2((d["rect"] as Rect2).position + off, (d["rect"] as Rect2).size), u, fk)
+
+	# 4. Decals that just went off: the same shape solid, fading (D4H: the strike reads)
+	for sd: Dictionary in _struck:
+		var a: float = 1.0 - clampf(float(sd["t"]) / STRUCK_SECS, 0.0, 1.0)
+		var sc: Color = LxPalette.color(str(sd["fill"]), "coral")
+		var sp: Vector2 = (sd["pos"] as Vector2) + off
+		match str(sd["kind"]):
+			"ring":
+				LxTellFx.strike_ring(ci, sp, float(sd["radius"]), a, 0.0, sc)
+			"lane":
+				LxTellFx.strike_lane(ci, sp, (sd["to"] as Vector2) + off, float(sd["half_w"]), a, 0.0, sc)
+			"sector":
+				LxTellFx.strike_sector(ci, sp, float(sd["radius"]), float(sd["ang0"]), float(sd["ang1"]), a, 0.0, sc)
+			"rect":
+				var sr: Rect2 = Rect2((sd["rect"] as Rect2).position + off, (sd["rect"] as Rect2).size)
+				var horiz: bool = sr.size.x >= sr.size.y
+				var ra: Vector2 = Vector2(sr.position.x, sr.get_center().y) if horiz else Vector2(sr.get_center().x, sr.position.y)
+				var rb: Vector2 = Vector2(sr.end.x, sr.get_center().y) if horiz else Vector2(sr.get_center().x, sr.end.y)
+				LxTellFx.strike_lane(ci, ra, rb, (sr.size.y if horiz else sr.size.x) * 0.5, a, 0.0, sc)
+
+
+## The boss's body radius when a decal starts where the boss stands (its own lunge, sweep or slam), else 0.
+func _body_clear(at: Vector2) -> float:
+	if boss == null or not is_instance_valid(boss) or boss.pos.distance_to(at) > 6.0:
+		return 0.0
+	return roundf(clampf(boss.body_radius, 4.0, 16.0))
 
 
 func _point_in_decal(p: Vector2, d: Dictionary) -> bool:

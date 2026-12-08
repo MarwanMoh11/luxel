@@ -142,6 +142,8 @@ func _eval_atom(raw_atom: String, island: int, region: String) -> bool:
 		return true
 	if atom == "false":
 		return false
+	if atom == "demo": # the Bell Isle demo build (`-- demo` or the demo export): room JSON can tell the demo apart
+		return LxDemo.active()
 	if atom.begins_with("!flag:"):
 		return not _check_flag(atom.substr(6).strip_edges())
 	if atom.begins_with("flag:"):

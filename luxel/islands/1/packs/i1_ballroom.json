@@ -1,0 +1,321 @@
+{
+  "pack_id": "i1_ballroom",
+  "owner": "manor_r11 rebuild",
+  "comment": "Room-owned toys of the Grand Ballroom (1:manor_r11): the four pillars that carry the Chandelier's guy chains and the sconces it snuffs (the Dawn bell relights them), and the Stolen Clapper that rolls out of the wreck. The boss is luxel/bosses/chandelier. Review: docs/fullgame/level_qa/manor_r11_review.md. D4J (docs/fullgame/compete/work/D4J_CHANDELIER.md): the wax waltzer (her second minion, rises from her un-doused wax pools) and the fight's sound ids (placeholders until CHANDELIER-ART's d4j_chand_*.ogg land: set each entry's id to its file).",
+  "interactables": {
+    "mb_pillar": "res://luxel/islands/1/ballroom/mb_pillar.gd",
+    "mb_clapper": "res://luxel/islands/1/ballroom/mb_clapper.gd",
+    "mb_relight": "res://luxel/islands/1/ballroom/mb_relight.gd"
+  },
+  "strings": {
+    "ISL1_MB_CLAPPER": "THE STOLEN CLAPPER",
+    "PROMPT_MB_CLAPPER": "TAKE THE CLAPPER",
+    "CHAND_DO_WAR": "SHOOT THE RED BELL",
+    "CHAND_DO_DUSK": "SHOOT THE BLUE BELL",
+    "CHAND_DO_DAWN": "SHOOT THE GOLD BELL",
+    "CHAND_DO_KING": "SHOOT ALL THREE BELLS QUICKLY",
+    "CHAND_DO_CHAIN": "SHOOT THE GLOWING CHAINS",
+    "CHAND_DO_TEAR": "GET CLEAR: SHE TEARS THE CHAIN",
+    "CHAND_DO_HEART": "SHOOT HER HEART",
+    "CHAND_BROKEN_FMT": "BROKEN %d/%d"
+  },
+  "enemies": {
+    "wax_waltzer": {
+      "script": "res://luxel/enemies/wax_waltzer/brain.gd",
+      "data": {
+        "max_hp": 1.5,
+        "body_radius": 7.0,
+        "routine_speed": 64.0,
+        "leash_radius": 200.0,
+        "notice_radius": 160.0,
+        "tell_time": 0.6,
+        "recover_time": 0.9,
+        "shard_drop": 1,
+        "attack_damage": 1.0,
+        "is_boss": false
+      }
+    }
+  },
+  "sfx": {
+    "d4j_chand_link_crack1": {
+      "id": "d4j_chand_link_crack1",
+      "pitch": 1.0,
+      "db": -2.0
+    },
+    "d4j_chand_link_crack2": {
+      "id": "d4j_chand_link_crack2",
+      "pitch": 1.0,
+      "db": -2.0
+    },
+    "d4j_chand_link_crack3": {
+      "id": "d4j_chand_link_crack3",
+      "pitch": 1.0,
+      "db": -1.5
+    },
+    "d4j_chand_link_through": {
+      "id": "d4j_chand_link_through",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_bead_drip": {
+      "id": "d4j_chand_bead_drip",
+      "pitch": 1.0,
+      "db": -4.0
+    },
+    "d4j_chand_bead_seal": {
+      "id": "d4j_chand_bead_seal",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_bead_pop": {
+      "id": "d4j_chand_bead_pop",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_slack": {
+      "id": "d4j_chand_slack",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_brake": {
+      "id": "d4j_chand_brake",
+      "pitch": 1.0,
+      "db": -0.5
+    },
+    "d4j_chand_strain": {
+      "id": "d4j_chand_strain",
+      "pitch": 1.0,
+      "db": -0.5
+    },
+    "d4j_chand_tear": {
+      "id": "d4j_chand_tear",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_band_war": {
+      "id": "d4j_chand_band_war",
+      "pitch": 1.0,
+      "db": -1.5
+    },
+    "d4j_chand_band_dawn": {
+      "id": "d4j_chand_band_dawn",
+      "pitch": 1.0,
+      "db": -1.5
+    },
+    "d4j_chand_band_dusk": {
+      "id": "d4j_chand_band_dusk",
+      "pitch": 1.0,
+      "db": -3.0
+    },
+    "d4j_chand_chord": {
+      "id": "d4j_chand_chord",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_drink": {
+      "id": "d4j_chand_drink",
+      "pitch": 1.0,
+      "db": -1.5
+    },
+    "d4j_chand_lean": {
+      "id": "d4j_chand_lean",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_candle_roll": {
+      "id": "d4j_chand_candle_roll",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_crystal_fall": {
+      "id": "d4j_chand_crystal_fall",
+      "pitch": 1.0,
+      "db": -0.5
+    },
+    "d4j_chand_pool": {
+      "id": "d4j_chand_pool",
+      "pitch": 1.0,
+      "db": -1.5
+    },
+    "d4j_chand_pool_rise": {
+      "id": "d4j_chand_pool_rise",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_douse": {
+      "id": "d4j_chand_douse",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_waltzer_bow": {
+      "id": "d4j_chand_waltzer_bow",
+      "pitch": 1.0,
+      "db": -3.0
+    },
+    "d4j_chand_waltzer_twirl": {
+      "id": "d4j_chand_waltzer_twirl",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_waltzer_melt": {
+      "id": "d4j_chand_waltzer_melt",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_chand_tink": {
+      "id": "shield_clang",
+      "pitch": 1.6,
+      "db": -7.0
+    },
+    "d4j_chand_clamp": {
+      "id": "door_locked",
+      "pitch": 0.85,
+      "db": -5.0
+    },
+    "d4j_chand_heat": {
+      "id": "d4j_chand_bead_seal",
+      "pitch": 1.35,
+      "db": -8.0
+    },
+    "d4j_chand_pool_close": {
+      "id": "star_snuff",
+      "pitch": 1.2,
+      "db": -11.0
+    },
+    "d4j_chand_pool_open": {
+      "id": "e4_bloom",
+      "pitch": 1.15,
+      "db": -11.0
+    },
+    "d4j_fin_war": {
+      "id": "e4_lamp_note",
+      "pitch": 0.5,
+      "db": -2.0
+    },
+    "d4j_fin_dawn": {
+      "id": "e4_lamp_note",
+      "pitch": 0.63,
+      "db": -2.0
+    },
+    "d4j_fin_dusk": {
+      "id": "e4_lamp_note",
+      "pitch": 0.749,
+      "db": -2.0
+    },
+    "d4j_fin_d2": {
+      "id": "e4_lamp_note",
+      "pitch": 1.0,
+      "db": -1.0
+    },
+    "d4j_fin_solve": {
+      "id": "e4_solve",
+      "pitch": 1.0,
+      "db": 0.0
+    },
+    "d4j_fin_arp": {
+      "id": "e4_chest_arp",
+      "pitch": 1.0,
+      "db": -2.0
+    },
+    "d4j_fin_down1": {
+      "id": "e4_lamp_note",
+      "pitch": 0.749,
+      "db": -7.0
+    },
+    "d4j_fin_down2": {
+      "id": "e4_lamp_note",
+      "pitch": 0.63,
+      "db": -8.0
+    },
+    "d4j_fin_down3": {
+      "id": "e4_lamp_note",
+      "pitch": 0.5,
+      "db": -9.0
+    },
+    "d4j_heart_1": {
+      "id": "e4_lamp_note",
+      "pitch": 1.0,
+      "db": -3.0
+    },
+    "d4j_heart_2": {
+      "id": "e4_lamp_note",
+      "pitch": 1.1225,
+      "db": -3.0
+    },
+    "d4j_heart_3": {
+      "id": "e4_lamp_note",
+      "pitch": 1.1892,
+      "db": -3.0
+    },
+    "d4j_heart_4": {
+      "id": "e4_lamp_note",
+      "pitch": 1.3348,
+      "db": -3.0
+    },
+    "d4j_heart_5": {
+      "id": "e4_lamp_note",
+      "pitch": 1.4983,
+      "db": -3.0
+    },
+    "d4j_heart_6": {
+      "id": "e4_lamp_note",
+      "pitch": 1.5874,
+      "db": -3.0
+    },
+    "d4j_heart_7": {
+      "id": "e4_lamp_note",
+      "pitch": 1.8877,
+      "db": -3.0
+    },
+    "d4j_heart_8": {
+      "id": "e4_lamp_note",
+      "pitch": 2.0,
+      "db": -3.0
+    },
+    "d4j_ball_latch": {
+      "id": "e4_door_thunk",
+      "pitch": 0.72,
+      "db": 0.0
+    },
+    "d4j_ball_n1": {
+      "id": "e4_lamp_note",
+      "pitch": 0.5,
+      "db": -3.0
+    },
+    "d4j_ball_n2": {
+      "id": "e4_lamp_note",
+      "pitch": 0.5946,
+      "db": -4.0
+    },
+    "d4j_ball_n3": {
+      "id": "e4_lamp_note",
+      "pitch": 0.7492,
+      "db": -4.0
+    },
+    "d4j_ball_n4": {
+      "id": "e4_lamp_note",
+      "pitch": 1.0,
+      "db": -3.0
+    },
+    "d4j_ball_n5": {
+      "id": "e4_lamp_note",
+      "pitch": 0.9439,
+      "db": -6.0
+    },
+    "d4j_ball_chain": {
+      "id": "prism_chain",
+      "pitch": 0.6,
+      "db": -4.0
+    },
+    "d4j_ball_bow": {
+      "id": "d4j_chand_waltzer_bow",
+      "pitch": 0.85,
+      "db": -2.0
+    },
+    "d4j_ball_taut": {
+      "id": "harbor_creak",
+      "pitch": 0.8,
+      "db": -3.0
+    }
+  }
+}

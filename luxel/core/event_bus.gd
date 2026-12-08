@@ -35,6 +35,7 @@ signal room_changed(island_id: int, room_id: String)
 
 signal narration_requested(string_id: String, style: String, duration: float)
 signal prompt_requested(string_id: String, action_id: String, duration: float)
+signal objective_changed(text_id: String)
 
 signal shard_collected(amount: int)
 signal ember_piece_collected(total_pieces: int)

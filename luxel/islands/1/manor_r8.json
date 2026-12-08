@@ -42,8 +42,8 @@
       ],
       "to_region": "manor_r9",
       "to_spawn": [
-        296,
-        120
+        320,
+        184
       ],
       "locked_door_id": "door_r8_study"
     }
@@ -61,91 +61,111 @@
       }
     },
     {
-      "id": "hearth_r8_fire",
-      "kind": "brazier",
+      "id": "hearth_r8",
+      "kind": "mn_hearth",
       "pos": [
-        104,
-        88
+        168,
+        66
       ],
       "props": {
-        "lit": true
+        "fire": [
+          168,
+          64
+        ],
+        "home": [
+          168,
+          72
+        ],
+        "reach": 260,
+        "pool": 150,
+        "screened_flag": "manor_r8_fire_screened"
       }
     },
     {
-      "id": "block_r8_screen",
-      "kind": "push_block",
+      "id": "screen_r8",
+      "kind": "mn_fire_screen",
       "pos": [
-        128,
-        136
+        280,
+        168
       ],
       "props": {
         "variant": "stone",
         "size": [
           16,
           16
+        ],
+        "home": [
+          168,
+          72
         ]
       }
     },
     {
-      "id": "gate_r8_hearth",
+      "id": "gate_r8_east",
       "kind": "shadow_gate",
       "pos": [
-        152,
-        88
+        296,
+        128
       ],
       "props": {
         "size": [
           16,
-          48
+          32
         ],
-        "threshold": 0.22
+        "threshold": 0.22,
+        "unlock_flag": "manor_balcony_key"
       }
     },
     {
-      "id": "hook_r8_pillar",
+      "id": "gate_r8_closet",
+      "kind": "shadow_gate",
+      "pos": [
+        152,
+        80
+      ],
+      "props": {
+        "size": [
+          16,
+          32
+        ],
+        "threshold": 0.22,
+        "unlock_flag": "manor_balcony_key"
+      }
+    },
+    {
+      "id": "hook_r8_lamp",
       "kind": "lantern_hook",
       "pos": [
-        112,
-        224
+        72,
+        184
       ],
       "props": {
-        "light_radius": 72
-      }
-    },
-    {
-      "id": "bell_r8_dusk",
-      "kind": "bell",
-      "pos": [
-        248,
-        176
-      ],
-      "props": {
-        "tone": "dusk",
-        "wave_radius": 220
+        "light_radius": 64
       }
     },
     {
       "id": "clue_r8_steward",
-      "kind": "lore_stone",
+      "kind": "mn_steward_coat",
       "pos": [
-        216,
-        72
+        132,
+        58
       ],
       "props": {
         "string_id": "ISL1_CLUE_STEWARD",
-        "icon": "scroll"
+        "icon": "scroll",
+        "persist": true
       }
     },
     {
       "id": "manor_balcony_key",
       "kind": "wick_key",
       "pos": [
-        280,
+        104,
         72
       ],
       "props": {
         "dungeon_id": "manor",
-        "key_kind": "keepers_flame",
+        "key_kind": "wick_key",
         "flag_id": "manor_balcony_key"
       }
     },
@@ -157,9 +177,9 @@
         24
       ],
       "props": {
-        "door_kind": "boss_key",
+        "door_kind": "wick_key",
         "dungeon_id": "manor",
-        "key_kind": "keepers_flame",
+        "key_kind": "wick_key",
         "size": [
           32,
           16
@@ -167,11 +187,95 @@
       }
     },
     {
-      "id": "lamp_r8_south_w",
+      "id": "solid_r8_desk",
+      "kind": "solid",
+      "pos": [
+        72,
+        132
+      ],
+      "props": {
+        "size": [
+          34,
+          10
+        ]
+      }
+    },
+    {
+      "id": "solid_r8_chair_w",
+      "kind": "solid",
+      "pos": [
+        136,
+        142
+      ],
+      "props": {
+        "size": [
+          16,
+          10
+        ]
+      }
+    },
+    {
+      "id": "solid_r8_chair_e",
+      "kind": "solid",
+      "pos": [
+        200,
+        142
+      ],
+      "props": {
+        "size": [
+          16,
+          10
+        ]
+      }
+    },
+    {
+      "id": "solid_r8_globe",
+      "kind": "solid",
+      "pos": [
+        40,
+        200
+      ],
+      "props": {
+        "size": [
+          10,
+          6
+        ]
+      }
+    },
+    {
+      "id": "solid_r8_wardrobe",
+      "kind": "solid",
+      "pos": [
+        112,
+        40
+      ],
+      "props": {
+        "size": [
+          28,
+          10
+        ]
+      }
+    },
+    {
+      "id": "solid_r8_table",
+      "kind": "solid",
+      "pos": [
+        104,
+        82
+      ],
+      "props": {
+        "size": [
+          10,
+          6
+        ]
+      }
+    },
+    {
+      "id": "lamp_r8_hall_w",
       "kind": "road_lamp",
       "pos": [
-        160,
-        248
+        184,
+        232
       ],
       "props": {
         "zone": "mn_study",
@@ -179,11 +283,11 @@
       }
     },
     {
-      "id": "lamp_r8_south_e",
+      "id": "lamp_r8_hall_e",
       "kind": "road_lamp",
       "pos": [
-        256,
-        248
+        232,
+        232
       ],
       "props": {
         "zone": "mn_study",
@@ -191,11 +295,11 @@
       }
     },
     {
-      "id": "lamp_r8_ne",
+      "id": "lamp_r8_wing",
       "kind": "road_lamp",
       "pos": [
-        368,
-        72
+        376,
+        120
       ],
       "props": {
         "zone": "mn_study",
@@ -203,108 +307,52 @@
       }
     },
     {
-      "id": "lamp_r8_se",
-      "kind": "road_lamp",
+      "id": "cue_r8_hook",
+      "kind": "mn_link_cue",
       "pos": [
-        352,
+        72,
         184
       ],
       "props": {
-        "zone": "mn_study",
-        "lit": true
-      }
+        "from_id": "hook_r8_lamp",
+        "to_id": "gate_r8_east",
+        "size": [
+          16,
+          32
+        ],
+        "trigger": "open:gate_r8_east",
+        "while": "hook_r8_lamp.hooked",
+        "tone": "ice",
+        "path": [
+          [
+            72,
+            128
+          ]
+        ]
+      },
+      "purpose": "D4I: the lantern hung on the reading-lamp hook takes Wick's light off the east moon gate; when it opens, a moon spark runs from the hook to it (blind review 3.4). D4M PUZZLE2: the fuse runs along the floor (path), lights it as it goes, and the opening keeps a glow and an edge badge until Wick has seen it."
     }
   ],
   "enemies": [
     {
-      "id": "butler_r8",
-      "kind": "lamp_butler",
+      "id": "firedog_r8_rug",
+      "kind": "firedog",
       "pos": [
         168,
-        144
+        136
       ],
       "zone": "mn_study",
-      "route": [
-        [
-          152,
-          144
-        ],
-        [
-          224,
-          144
-        ]
-      ]
-    },
-    {
-      "id": "moth_r8",
-      "kind": "toll_moth",
-      "pos": [
-        344,
-        216
-      ],
-      "zone": "mn_study"
-    },
-    {
-      "id": "eye_r8_vault",
-      "kind": "portrait_eye",
-      "pos": [
-        328,
-        172
-      ],
-      "zone": "mn_study",
-      "facing": 3.14
+      "purpose": "The house's first firedog lies on the rug in front of the great hearth, the hottest floor in the Manor, between the two wingbacks. The hearth keeps it red-hot and so does Wick's own lantern, so bolts glance; the room teaches the answer on the way to its puzzle: hang the lantern on the reading-lamp hook (the Ki step), stand in the east wingback's shadow, dash out of the ring as it locks, and its bound lands in the dark and quenches (dash, recall or zip through it then). Pushing the fire screen moves a shadow: where the screen stands changes the fight. 75+ px from both arrivals, 52 px off the screen's road."
     }
   ],
-  "decor": [
-    {
-      "kind": "rug",
-      "rect": [
-        176,
-        48,
-        144,
-        56
-      ],
-      "style": "ornate"
-    },
-    {
-      "kind": "stain",
-      "pos": [
-        104,
-        88
-      ],
-      "radius": 24,
-      "style": "ash"
-    },
-    {
-      "kind": "circle",
-      "pos": [
-        248,
-        176
-      ],
-      "radius": 22,
-      "style": "clock"
-    },
-    {
-      "kind": "light_shaft",
-      "pos": [
-        280,
-        72
-      ],
-      "size": [
-        36,
-        48
-      ],
-      "tint": "warm",
-      "shear": 0.25
-    }
-  ],
+  "decor": [],
   "scenery": [
     {
-      "sheet": "theme_manor",
-      "prop": "hearth_fireplace",
+      "sheet": "manor_study",
+      "prop": "great_hearth",
       "pos": [
-        68,
-        72
+        168,
+        64
       ],
       "layer": "sort",
       "flip_x": false,
@@ -312,11 +360,119 @@
       "phase": 0.0
     },
     {
-      "sheet": "theme_manor",
-      "prop": "gilded_portrait_c",
+      "sheet": "manor_study",
+      "prop": "steward_portrait",
+      "pos": [
+        168,
+        36
+      ],
+      "layer": "over",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "fire_irons",
+      "pos": [
+        200,
+        63
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "coal_scuttle",
       "pos": [
         216,
-        40
+        63
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "wingback_l",
+      "pos": [
+        136,
+        148
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "wingback_r",
+      "pos": [
+        200,
+        148
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "writing_desk",
+      "pos": [
+        72,
+        138
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "globe",
+      "pos": [
+        40,
+        204
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "wardrobe",
+      "pos": [
+        112,
+        46
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_study",
+      "prop": "side_table",
+      "pos": [
+        104,
+        86
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": true,
+      "phase": 0.0
+    },
+    {
+      "sheet": "manor_gallery",
+      "prop": "bookcase_b",
+      "pos": [
+        320,
+        64
       ],
       "layer": "sort",
       "flip_x": false,
@@ -327,8 +483,8 @@
       "sheet": "theme_manor",
       "prop": "tall_grandfather_clock",
       "pos": [
-        304,
-        40
+        376,
+        64
       ],
       "layer": "sort",
       "flip_x": false,
@@ -337,10 +493,10 @@
     },
     {
       "sheet": "theme_manor",
-      "prop": "mahogany_table",
+      "prop": "wall_curtain_drape",
       "pos": [
-        272,
-        216
+        44,
+        112
       ],
       "layer": "sort",
       "flip_x": false,
@@ -349,39 +505,15 @@
     },
     {
       "sheet": "theme_manor",
-      "prop": "velvet_settee",
+      "prop": "tall_grandfather_clock",
       "pos": [
-        152,
-        216
+        88,
+        112
       ],
       "layer": "sort",
       "flip_x": false,
       "shadow": true,
-      "phase": 0.0
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "manor_candelabra",
-      "pos": [
-        376,
-        160
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.35
-    },
-    {
-      "sheet": "theme_manor",
-      "prop": "brass_lamp_sconce",
-      "pos": [
-        112,
-        48
-      ],
-      "layer": "sort",
-      "flip_x": false,
-      "shadow": true,
-      "phase": 0.1
+      "phase": 0.6
     }
   ],
   "events": [
@@ -397,14 +529,15 @@
     }
   ],
   "design": {
-    "idea": "Push the iron fire-screen between the roaring fireplace and the Shadow Hearth to cast shadow, slip dark through the gate to uncover Clue #3 (the Coral Steward's smoking gun), and claim the Balcony Key.",
+    "idea": "The Fireplace Study: the great hearth's light fills the room and keeps every moon gate shut; the iron fire screen casts the only shadow. Ki: push the screen into the firelight by the east door and its shadow opens it. Sho: through the door, the inglenook's side door shows the steward's closet beside the fire, shut in its full glare. Ten: nothing fits between that door and the fire, and the screen is back in the study holding the east door open. Ketsu: push it through the door in its own shadow, round into the inglenook and onto the clean patch of hearthstone in front of the fire: the whole study falls dark and the closet opens.",
     "kind": "puzzle",
     "beat": "ten",
-    "teaches": "Physical push-blocks cast real light shadows that unlock Shadow Gates when combined with Shutter Hood darkness.",
-    "decisions": 9,
-    "expert_s": 60,
+    "teaches": "A fire screen's shadow opens a moon gate, and a fire can be screened at its source: in front of the fire the screen's shadow is the whole room.",
+    "aha": "Put the fire screen back where it stood, on the clean patch of hearthstone in front of the fire: the study goes dark and the closet beside the fire opens.",
+    "decisions": 5,
+    "expert_s": 85,
     "reward": "clue_steward+manor_balcony_key",
-    "why": "Delivers the smoking-gun Clue #3 and the Balcony Key unlocking the Whodunit Verdict Balustrade.",
+    "why": "Delivers the smoking-gun Clue #3 (the Coral Steward's coat) and the Balcony Key that opens the way to the Whispering Balustrade.",
     "exit": "exit_r8_north",
     "start": {
       "flags": [
@@ -414,37 +547,82 @@
     "solution": [
       {
         "op": "clear",
-        "timeout": 50.0
-      },
-      {
-        "op": "recall"
-      },
-      {
-        "op": "push",
-        "target": "block_r8_screen",
-        "to": [
-          128,
-          88
-        ]
-      },
-      {
-        "op": "interact",
-        "target": "hook_r8_pillar"
-      },
-      {
-        "op": "wait_until",
-        "interactable": "gate_r8_hearth",
-        "prop": "opened",
-        "value": true,
-        "timeout": 4.0
+        "zone": "mn_study",
+        "timeout": 60.0
       },
       {
         "op": "goto",
         "to": [
-          216,
-          90
+          72,
+          200
         ],
-        "tol": 4.0
+        "tol": 6.0
+      },
+      {
+        "op": "interact",
+        "target": "hook_r8_lamp"
+      },
+      {
+        "op": "push",
+        "target": "screen_r8",
+        "to": [
+          280,
+          120
+        ],
+        "if_var": "!flag:manor_r8_fire_screened"
+      },
+      {
+        "op": "wait_until",
+        "interactable": "gate_r8_east",
+        "prop": "opened",
+        "value": true,
+        "timeout": 3.0,
+        "if_var": "!flag:manor_r8_fire_screened"
+      },
+      {
+        "op": "push",
+        "target": "screen_r8",
+        "to": [
+          320,
+          120
+        ],
+        "timeout": 16.0,
+        "if_var": "!flag:manor_r8_fire_screened"
+      },
+      {
+        "op": "push",
+        "target": "screen_r8",
+        "to": [
+          320,
+          72
+        ],
+        "timeout": 16.0,
+        "if_var": "!flag:manor_r8_fire_screened"
+      },
+      {
+        "op": "push",
+        "target": "screen_r8",
+        "to": [
+          168,
+          72
+        ],
+        "timeout": 20.0,
+        "if_var": "!flag:manor_r8_fire_screened"
+      },
+      {
+        "op": "wait_until",
+        "interactable": "gate_r8_closet",
+        "prop": "opened",
+        "value": true,
+        "timeout": 3.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          136,
+          80
+        ],
+        "tol": 5.0
       },
       {
         "op": "interact",
@@ -490,9 +668,10 @@
   "theme": "manor",
   "music": "isl1_manor",
   "ambience": [
-    "night_breeze",
+    "kiln_embers",
     "clockwork_tick"
   ],
   "triggers": [],
-  "layers": []
+  "layers": [],
+  "is_2x2_room": true
 }

@@ -1,0 +1,22 @@
+{
+  "pack_id": "i1_verdict",
+  "owner": "manor_r9 rebuild",
+  "comment": "Room-owned toys of the Whispering Balustrade (1:manor_r9): the servants' bell-pulls (pulled by hand only; a wrong one drops a trapdoor), the evidence cases (the found clue's object under glass, or a dust sheet), and the cut rope on the newel. The portraits stay the shared lying_portrait with look=verdict (drawn by verdict/mv_portrait_draw.gd). Review: docs/fullgame/level_qa/manor_r9_review.md.",
+  "interactables": {
+    "mv_bellpull": "res://luxel/islands/1/verdict/mv_bellpull.gd",
+    "mv_evidence": "res://luxel/islands/1/verdict/mv_evidence.gd",
+    "mv_rope_stub": "res://luxel/islands/1/verdict/mv_rope_stub.gd"
+  },
+  "strings": {
+    "PROMPT_MV_ACCUSE": "ACCUSE",
+    "PROMPT_MV_ACCUSE_BUTLER": "ACCUSE THE BUTLER",
+    "PROMPT_MV_ACCUSE_CHOIR": "ACCUSE THE CHOIRMASTER",
+    "PROMPT_MV_ACCUSE_STEWARD": "ACCUSE THE STEWARD",
+    "ISL1_MV_CARD_BUTLER_1": "GLOVES",
+    "ISL1_MV_CARD_BUTLER_2": "SPOTLESS",
+    "ISL1_MV_CARD_CHOIR_1": "FORK",
+    "ISL1_MV_CARD_CHOIR_2": "TOO FRAIL",
+    "ISL1_MV_CARD_STEWARD_1": "CORAL HEM",
+    "ISL1_MV_CARD_STEWARD_2": "BRASS DUST"
+  }
+}

@@ -1,0 +1,28 @@
+{
+ "note": "D4J gear floor (tools/epic/themes/valet_dial_gears.py): frame i of a ring = the ring turned i * period / frames radians clockwise; draw centred on the dial (the frame's middle pixel corner).",
+ "period_deg": 30.0,
+ "outer": {
+  "x": 0,
+  "y": 0,
+  "size": 208,
+  "cols": 9,
+  "frames": 54
+ },
+ "inner": {
+  "x": 0,
+  "y": 1248,
+  "size": 128,
+  "cols": 14,
+  "frames": 32
+ },
+ "pinion": {
+  "x": 0,
+  "y": 1632,
+  "size": 16,
+  "frames": 10,
+  "teeth": 6,
+  "r": 63.0,
+  "count": 4,
+  "pitch_r": 6.3
+ }
+}

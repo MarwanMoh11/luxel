@@ -93,7 +93,10 @@ func on_ring(tone: String, dir: Vector2) -> void:
 	if state == State.DEAD:
 		return
 	var t: String = tone.strip_edges().to_lower()
-	if t == "dusk":
+	if t == "dawn":
+		# D4C: the light bell stuns, the Darkness bell doesn't (Marwan, 2026-12-04)
+		if dir.length_squared() > 0.01:
+			facing = (-dir).angle()
 		_release_token()
 		dusk_frozen_t = 2.0
 		state = State.STAGGER
@@ -104,7 +107,7 @@ func on_ring(tone: String, dir: Vector2) -> void:
 			_damage_shield(shield_max)
 		elif state == State.ROUTINE or state == State.RETURN:
 			_enter_notice()
-	elif t == "dawn" and dir.length_squared() > 0.01:
+	elif t == "dusk" and dir.length_squared() > 0.01: # a glance toward the chime
 		facing = (-dir).angle()
 		if state == State.ROUTINE:
 			pause_t = 0.8

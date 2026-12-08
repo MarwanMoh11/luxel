@@ -1,5 +1,6 @@
 class_name LxOptionsMenu
 extends Node2D
+const LxUiJuiceRef := preload("res://luxel/ui/ui_juice.gd")
 ## Options menu (SWARM_SPEC 3.9): Audio, Display, Controls, and Assist.
 ## Assist NEVER includes aim assist. All values persist via Lx.save.settings.
 
@@ -56,11 +57,12 @@ func _rows_for_tab(tab: int) -> Array[String]:
 		Tab.AUDIO:
 			return ["master_vol", "music_vol", "sfx_vol", "ambience_vol", "mute_unfocus"]
 		Tab.DISPLAY:
+			if LxTouchOptions.on(): return LxTouchOptions.DISPLAY_ROWS
 			if OS.has_feature("web"):
 				return ["screen_shake", "flash_reduction", "cursor_size", "cursor_color", "next_light_cue"]
 			return ["fullscreen", "window_scale", "screen_shake", "flash_reduction", "cursor_size", "cursor_color", "next_light_cue"]
 		Tab.CONTROLS:
-			return ["rebind", "hold_fire", "hold_beam", "reset_controls"]
+			return LxTouchOptions.CONTROL_ROWS if LxTouchOptions.on() else LxTouchOptions.KBM_CONTROL_ROWS
 		Tab.ASSIST:
 			return ["assist_damage_mult", "assist_tell_scale", "assist_game_speed", "hard_mode"]
 		_:
@@ -68,6 +70,7 @@ func _rows_for_tab(tab: int) -> Array[String]:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
 	if not visible:
 		return
 	if event is InputEventMouseMotion:
@@ -292,13 +295,9 @@ func _adjust_row(row_id: String, dir: int) -> void:
 			var spd: float = snappedf(clampf(float(cfg.get(row_id, 1.0)) + float(dir) * 0.05, 0.7, 1.0), 0.05)
 			cfg[row_id] = spd
 		"hard_mode":
-			var nh: bool = not bool(cfg.get("hard_mode", false))
-			cfg["hard_mode"] = nh
-			if Lx.state != null:
-				if nh: Lx.state.story_flags["mode_hard"] = true
-				else: Lx.state.story_flags.erase("mode_hard")
+			LxPipHints.toggle_hard(cfg)
 		_:
-			return
+			if not LxTouchOptions.adjust(cfg, row_id, dir): return
 	_apply_and_save(cfg)
 	if row_id == "sfx_vol" and Lx.audio != null:
 		Lx.audio.play_sfx("shard_pickup", Vector2.ZERO, false, false)
@@ -374,10 +373,10 @@ func _draw() -> void:
 	var rows: Array[String] = _rows_for_tab(current_tab)
 	for i: int in range(rows.size()):
 		_draw_row(i, rows[i], cfg)
-	if current_tab == Tab.ASSIST and (bool(cfg.get("hard_mode", false)) or (_row_idx < rows.size() and rows[_row_idx] == "hard_mode")):
-		LxPixelFont.draw_centered(self, LxStrings.text("OPT_HARD_NOTE"), 160.0, 126.0, LxPalette.PAL["coral"] if bool(cfg.get("hard_mode", false)) else LxPalette.PAL["stone"], 1)
+	if current_tab == Tab.ASSIST and (LxPipHints.hard_shown(cfg) or (_row_idx < rows.size() and rows[_row_idx] == "hard_mode")):
+		LxPixelFont.draw_centered(self, LxStrings.text("OPT_HARD_NOTE"), 160.0, 126.0, LxPalette.PAL["coral"] if LxPipHints.hard_shown(cfg) else LxPalette.PAL["stone"], 1)
 
-	LxPixelFont.draw_left(self, LxStrings.text("OPT_HINT"), Vector2(26.0, PANEL_RECT.end.y - 10.0), LxPalette.PAL["stone"], 1)
+	LxPixelFont.draw_left(self, LxTouchUi.hint("OPT_HINT"), Vector2(26.0, PANEL_RECT.end.y - 10.0), LxPalette.PAL["stone"], 1)
 	var br: Rect2 = _back_btn_rect()
 	LxPixelFont.draw_panel(self, br, "plum" if _hover_back else "night", "gold" if _hover_back else "mauve", "void")
 	LxPixelFont.draw_centered(self, LxStrings.text("OPT_BACK"), br.get_center().x, br.position.y + 3.0, LxPalette.PAL["gold"] if _hover_back else LxPalette.PAL["cream"], 1)
@@ -439,7 +438,7 @@ func _draw_row(idx: int, row_id: String, cfg: Dictionary) -> void:
 		LxHudOverlays.draw_sold_badge(self, Vector2(r.end.x - 6.0, r.position.y + 2.0), 0, false, true)
 		return
 	if not val_txt.is_empty():
-		var vcol: Color = (LxPalette.PAL["gold"] if sel else LxPalette.PAL["coral"]) if (row_id == "hard_mode" and bool(cfg.get("hard_mode", false))) else val_col
+		var vcol: Color = (LxPalette.PAL["gold"] if sel else LxPalette.PAL["coral"]) if (row_id == "hard_mode" and LxPipHints.hard_shown(cfg)) else val_col
 		LxPixelFont.draw_right(self, val_txt, r.end.x - 8.0, r.position.y + 4.0, vcol, 1)
 
 	if row_id in ["master_vol", "music_vol", "sfx_vol", "ambience_vol", "screen_shake", "assist_game_speed"]:
@@ -512,15 +511,16 @@ func _row_label(row_id: String) -> String:
 		"assist_tell_scale": return LxStrings.text("OPT_ASSIST_TELLS")
 		"assist_game_speed": return LxStrings.text("OPT_ASSIST_SPEED")
 		"hard_mode": return LxStrings.text("OPT_HARD_MODE")
-		_: return LxStrings.text("OPT_BACK")
+		_: return LxTouchOptions.label(row_id) if LxTouchOptions.has(row_id) else LxStrings.text("OPT_BACK")
 
 
 func _row_value_text(row_id: String, cfg: Dictionary) -> String:
 	match row_id:
 		"master_vol", "music_vol", "sfx_vol", "ambience_vol":
 			return LxStrings.fmt("FMT_PCT", [roundi(float(cfg.get(row_id, 1.0)) * 100.0)])
-		"mute_unfocus", "fullscreen", "flash_reduction", "hard_mode":
+		"mute_unfocus", "fullscreen", "flash_reduction":
 			return LxStrings.text("OPT_ON" if bool(cfg.get(row_id, false)) else "OPT_OFF")
+		"hard_mode": return LxStrings.text("OPT_ON" if LxPipHints.hard_shown(cfg) else "OPT_OFF")
 		"next_light_cue":
 			return LxStrings.text("OPT_ON" if LxUiNav.is_next_light_cue_enabled() else "OPT_OFF")
 		"window_scale":
@@ -551,7 +551,7 @@ func _row_value_text(row_id: String, cfg: Dictionary) -> String:
 		"assist_game_speed":
 			return LxStrings.fmt("FMT_PCT", [roundi(float(cfg.get(row_id, 1.0)) * 100.0)])
 		_:
-			return ""
+			return LxTouchOptions.value(cfg, row_id)
 
 
 func _hold_label(cfg: Dictionary, action_id: String) -> String:
@@ -586,8 +586,7 @@ func _closest_step(v: float, steps: Array[float]) -> int:
 
 
 func _play_ui_sfx(sfx_id: String) -> void:
-	if Lx.audio != null:
-		Lx.audio.play_sfx(sfx_id, Vector2.ZERO, false, true)
+	LxUiJuiceRef.ui_sfx(sfx_id, self) # scale-walked cursor, quiet layers, a settle on open (D4B_E1)
 
 
 static func _key_just(event: InputEvent, kc: Key) -> bool:

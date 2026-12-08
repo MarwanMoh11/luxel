@@ -1,0 +1,47 @@
+{
+  "steps": [
+    {
+      "id": "hood",
+      "when": "flag:manor_miniboss_done && !flag:item_shutter_hood",
+      "act": "go",
+      "target": "code:reward_drop",
+      "intro": true,
+      "pace": 0.6
+    },
+    {
+      "id": "lift",
+      "when": "flag:manor_miniboss_done && !it:door_r5_lift.opened",
+      "act": "shoot",
+      "from": [120, 100],
+      "target": "sw_r5_lift",
+      "lead": true,
+      "pace": 0.7
+    },
+    {
+      "id": "out",
+      "when": "flag:manor_miniboss_done",
+      "act": "go",
+      "target": "exit:exit_r5_lift",
+      "lead": true,
+      "pace": 1.2
+    }
+  ],
+  "moments": [
+    {
+      "id": "hood_won",
+      "do": "dance",
+      "when": "flag:item_shutter_hood",
+      "target": "altar_shutter_hood",
+      "col": "gold",
+      "edge": true
+    },
+    {
+      "id": "lamp_rest",
+      "do": "perch",
+      "when": "flag:manor_miniboss_done && flag:item_shutter_hood && it:lamp_r5_ne.lit",
+      "target": "lamp_r5_ne",
+      "near": 110,
+      "hold": 3.0
+    }
+  ]
+}

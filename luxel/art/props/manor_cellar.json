@@ -1,0 +1,237 @@
+{
+ "id": "manor_cellar",
+ "name": "Coal-Chute Cellar",
+ "version": 1,
+ "palette": {
+  "void": "#0d0b1e",
+  "night": "#211a3b",
+  "dusk": "#3d2c5c",
+  "plum": "#6a3d6f",
+  "wine": "#a0466a",
+  "coral": "#e2725b",
+  "apricot": "#f5a96a",
+  "gold": "#ffd98c",
+  "cream": "#fff4dc",
+  "pine": "#1d3d4c",
+  "teal": "#2b6b68",
+  "jade": "#4c9e78",
+  "lime": "#a3cf7d",
+  "deep": "#263873",
+  "blue": "#3e6db0",
+  "sky": "#78a9da",
+  "ice": "#c7e5ef",
+  "mauve": "#8a6e91",
+  "stone": "#c2a7ae",
+  "rose": "#ec9fa8"
+ },
+ "sheet": "manor_cellar.png",
+ "sheet_size": [
+  192,
+  194
+ ],
+ "props": {
+  "firebox": {
+   "frame": [
+    24,
+    36
+   ],
+   "anchor": [
+    12,
+    35
+   ],
+   "frames": 4,
+   "ms": [
+    130.0,
+    130.0,
+    130.0,
+    130.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     0,
+     24,
+     36
+    ],
+    [
+     24,
+     0,
+     24,
+     36
+    ],
+    [
+     48,
+     0,
+     24,
+     36
+    ],
+    [
+     72,
+     0,
+     24,
+     36
+    ]
+   ]
+  },
+  "boiler": {
+   "frame": [
+    48,
+    32
+   ],
+   "anchor": [
+    24,
+    31
+   ],
+   "frames": 4,
+   "ms": [
+    1400.0,
+    90.0,
+    120.0,
+    90.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     36,
+     48,
+     32
+    ],
+    [
+     48,
+     36,
+     48,
+     32
+    ],
+    [
+     96,
+     36,
+     48,
+     32
+    ],
+    [
+     144,
+     36,
+     48,
+     32
+    ]
+   ]
+  },
+  "coal_heap": {
+   "frame": [
+    46,
+    18
+   ],
+   "anchor": [
+    23,
+    17
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     68,
+     46,
+     18
+    ]
+   ]
+  },
+  "chute": {
+   "frame": [
+    32,
+    20
+   ],
+   "anchor": [
+    16,
+    19
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     86,
+     32,
+     20
+    ]
+   ]
+  },
+  "coal_bunker": {
+   "frame": [
+    32,
+    24
+   ],
+   "anchor": [
+    16,
+    23
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     106,
+     32,
+     24
+    ]
+   ]
+  },
+  "lift_cage": {
+   "frame": [
+    42,
+    36
+   ],
+   "anchor": [
+    21,
+    35
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     130,
+     42,
+     36
+    ]
+   ]
+  },
+  "shovel_rack": {
+   "frame": [
+    18,
+    28
+   ],
+   "anchor": [
+    9,
+    27
+   ],
+   "frames": 1,
+   "ms": [
+    1000.0
+   ],
+   "loop": true,
+   "rects": [
+    [
+     0,
+     166,
+     18,
+     28
+    ]
+   ]
+  }
+ }
+}

@@ -1,7 +1,8 @@
 class_name LxIsland1Rule
 extends RefCounted
 ## Island 1 (Bell Isle) Rule Engine:
-## - Ring waves (Dawn/Dusk/War): universal Dusk 2.0 s motion freeze on toys/enemies, War crack shatter, Dawn relight.
+## - Ring waves (Dawn/Dusk/War): Dawn stuns foes 2.0 s (light dazzles the dark: LxDuskStunRule, D4C 2026-12-04) and
+##   relights; Dusk freezes moving toys 2.0 s and douses fire (never a foe); War cracks.
 ## - Town Bell Evening / Midnight state (`island:1/bell_hour`), 1.2 s visual shift, ghost-stone shimmer, patrol & Grave Hand hooks.
 ## - Echo Clapper (`item_echo_clapper`) tracking & HUD indicator.
 ## - Shutter Hood (`item_shutter_hood`) stealth: `light_scale = 0.18` when lantern is out, cone visibility API,
@@ -18,7 +19,8 @@ const HOUR_MIDNIGHT: String = "midnight"
 const FLAG_ECHO_CLAPPER: String = "item_echo_clapper"
 const FLAG_SHUTTER_HOOD: String = "item_shutter_hood"
 const SHUTTER_LIGHT_SCALE: float = 0.18
-const DUSK_FREEZE_S: float = 2.0
+const DUSK_FREEZE_S: float = 2.0 # Dusk's freeze on moving toys
+const LIGHT_STUN_S: float = 2.0 # Dawn's stun on a foe (Marwan, 2026-12-04: "the light bell is the one that stuns them")
 const HOUR_TRANSITION_S: float = 1.2
 const CLOSE_HEAR_RADIUS: float = 34.0
 
@@ -261,6 +263,8 @@ func freeze_motion_toy(obj: Object, secs: float = DUSK_FREEZE_S) -> bool:
 		var cur: Dictionary = _frozen[oid] as Dictionary
 		cur["left"] = maxf(float(cur["left"]), secs)
 		cur["max_t"] = maxf(float(cur["max_t"]), secs)
+		if obj is LxEnemyBrain:
+			LxDuskStunRule.stun(obj as LxEnemyBrain, float(cur["left"]))
 		return true
 	var k: String = str(obj.get("kind")) if obj.get("kind") != null else ""
 	if k in ["spinner", "conveyor", "moving_platform", "mover_wall"]:
@@ -283,10 +287,7 @@ func freeze_motion_toy(obj: Object, secs: float = DUSK_FREEZE_S) -> bool:
 		var eb: LxEnemyBrain = obj as LxEnemyBrain
 		var orig_r: float = eb.routine_speed
 		eb.routine_speed = 0.0
-		eb.cooldown = maxf(eb.cooldown, secs)
-		if eb.state in [LxEnemyBrain.State.TELL, LxEnemyBrain.State.POSITION, LxEnemyBrain.State.NOTICE]:
-			eb.state = LxEnemyBrain.State.STAGGER
-			eb.state_timer = maxf(eb.state_timer, secs)
+		LxDuskStunRule.stun(eb, secs) # stuns at any moment, mid-attack too; dazzled by the light (D4C)
 		_frozen[oid] = {"obj": eb, "kind": "enemy", "left": secs, "max_t": secs, "orig_speed": orig_r}
 		return true
 	return false
@@ -332,15 +333,19 @@ func _tick_frozen(dt: float) -> bool:
 		if float(ent["left"]) <= 0.0:
 			_restore_frozen_entry(ent)
 			done_ids.append(oid)
+		elif str(ent["kind"]) == "enemy" and obj is LxEnemyBrain:
+			LxDuskStunRule.keep(obj as LxEnemyBrain, float(ent["left"]))
+			LxDuskStun.hold(obj as LxEnemyBrain, float(ent["left"]), float(ent["max_t"]))
 	for oid: int in done_ids:
 		_frozen.erase(oid)
 	return true
 
 
 func _restore_frozen_entry(ent: Dictionary) -> void:
-	var obj: Object = ent.get("obj", null) as Object
-	if obj == null or not is_instance_valid(obj):
+	var raw: Variant = ent.get("obj", null)
+	if not is_instance_valid(raw):
 		return
+	var obj: Object = raw as Object
 	var k: String = str(ent.get("kind", ""))
 	if k in ["spinner", "conveyor", "moving_platform", "mover_wall"]:
 		obj.set("speed", float(ent.get("orig_speed", 0.0)))
@@ -349,6 +354,7 @@ func _restore_frozen_entry(ent: Dictionary) -> void:
 		obj.set("target_angle", float(ent.get("orig_target", obj.get("angle"))))
 	elif k == "enemy" and obj is LxEnemyBrain:
 		(obj as LxEnemyBrain).routine_speed = float(ent.get("orig_speed", 36.0))
+		LxDuskStunRule.thaw(obj as LxEnemyBrain) # the dazzle wears off; a held foe thaws into a short recovery
 
 
 func _restore_all_frozen() -> void:
@@ -456,8 +462,6 @@ func _on_room_notified(event: String, data: Dictionary) -> void:
 				else:
 					it_b.set("lit", false)
 					it_b.queue_redraw()
-		elif not handled and target is LxEnemyBrain:
-			freeze_motion_toy(target, DUSK_FREEZE_S)
 	elif tone == "war":
 		if tkind == "cracked_wall" and target is LxInteractable:
 			var cw: LxInteractable = target as LxInteractable
@@ -476,6 +480,8 @@ func _on_room_notified(event: String, data: Dictionary) -> void:
 			var it_d: LxInteractable = target as LxInteractable
 			if it_d.get("lit") != true and bool(it_d.props.get("dawn_relight", false)):
 				it_d.on_hit(LxHit.make(LxHit.SOURCE_BEAM, 1.0, dir, origin))
+		elif not handled and target is LxEnemyBrain:
+			freeze_motion_toy(target, LIGHT_STUN_S) # the light bell stuns the dark at any moment, mid-attack too
 
 
 # ---- Helpers & Mounting ----
@@ -541,6 +547,7 @@ func _mount_nodes(region: LxRegionLoader) -> void:
 
 func _unmount_nodes() -> void:
 	if _fx != null and is_instance_valid(_fx):
+		_fx.name = "Island1RuleOverlayGone"  # a same-frame remount keeps the name the bells look up
 		_fx.queue_free()
 	_fx = null
 

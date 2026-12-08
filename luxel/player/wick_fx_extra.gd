@@ -85,12 +85,17 @@ static func draw_bolts(wick: LxWick, off: Vector2) -> void:
 		wick.draw_line(tail_end, mid_end, Color(c_tail, 0.88), 1.0)
 		wick.draw_rect(Rect2(tail_end, Vector2.ONE), c_tail)
 		wick.draw_line(mid_end, bp, c_body, 2.0)
-		# Punchy 4x2 glowing core along bolt axis + bright 2x2 cream leading head
+		# Punchy glowing core along the bolt axis + bright cream leading head. D4_W1 bolt weight: a plain bolt is a
+		# slug, 5x3 core with a 1 px dark keel under it and a 3x2 head, so it reads as having mass (no bigger glow).
 		var horiz: bool = absf(bdir.x) >= absf(bdir.y)
-		var core_sz := Vector2(4.0, 2.0) if horiz else Vector2(2.0, 4.0)
-		var core_pos: Vector2 = (bp - bdir * 1.0 - core_sz * 0.5).round()
+		var plain: bool = not (is_blue or b.is_pierce or b.is_counter or has_bt)
+		var core_sz := (Vector2(5.0, 3.0) if horiz else Vector2(3.0, 5.0)) if plain else (Vector2(4.0, 2.0) if horiz else Vector2(2.0, 4.0))
+		var core_pos: Vector2 = (bp - bdir * (1.5 if plain else 1.0) - core_sz * 0.5).round()
+		if plain:
+			wick.draw_rect(Rect2(core_pos + Vector2(0.0, core_sz.y), Vector2(core_sz.x, 1.0)), Color(LxWick.PAL_NIGHT, 0.8))
 		wick.draw_rect(Rect2(core_pos, core_sz), c_body)
-		wick.draw_rect(Rect2(bp - Vector2.ONE, Vector2(2.0, 2.0)), LxWick.PAL_CREAM)
+		var head_sz := (Vector2(3.0, 2.0) if horiz else Vector2(2.0, 3.0)) if plain else Vector2(2.0, 2.0)
+		wick.draw_rect(Rect2((bp - head_sz * 0.5).round(), head_sz), LxWick.PAL_CREAM)
 		wick.draw_rect(Rect2((bp + bdir).round(), Vector2.ONE), LxWick.PAL_CREAM)
 		if is_blue:
 			var arm: float = 4.0 if b.bounce_count >= 2 else 3.0

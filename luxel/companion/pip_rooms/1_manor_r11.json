@@ -1,0 +1,104 @@
+{
+  "steps": [
+    {
+      "id": "ballroom",
+      "when": "foe:chandelier_r11 && !flag:manor_cleared",
+      "act": "go",
+      "target": "bell_r11_war",
+      "lead": true,
+      "pace": 1.2
+    },
+    {
+      "id": "clapper",
+      "when": "flag:manor_cleared && !flag:manor_clapper",
+      "act": "go",
+      "target": "clapper_r11",
+      "pace": 0.4
+    },
+    {
+      "id": "terrace",
+      "when": "flag:manor_cleared && flag:manor_clapper",
+      "act": "go",
+      "target": "exit:exit_r11_terrace",
+      "intro": true,
+      "lead": true,
+      "pace": 1.5
+    }
+  ],
+  "moments": [
+    {
+      "id": "dread",
+      "do": "fear",
+      "when": "foe:chandelier_r11 && foe:chandelier_r11.boss_state<2 && !flag:manor_cleared",
+      "target": "foe:chandelier_r11",
+      "near": 220,
+      "hold": 1.8
+    },
+    {
+      "id": "clapper_rolls",
+      "do": "notice",
+      "when": "flag:manor_cleared && !flag:manor_clapper",
+      "target": "clapper_r11"
+    },
+    {
+      "id": "war_song",
+      "do": "dance",
+      "when": "flag:manor_cleared && it:bell_r11_war._swing_t>0",
+      "target": "bell_r11_war",
+      "edge": true,
+      "once": false,
+      "cooldown": 40,
+      "col": "coral"
+    },
+    {
+      "id": "dawn_song",
+      "do": "dance",
+      "when": "flag:manor_cleared && it:bell_r11_dawn._swing_t>0",
+      "target": "bell_r11_dawn",
+      "edge": true,
+      "once": false,
+      "cooldown": 40,
+      "col": "gold"
+    },
+    {
+      "id": "sconce",
+      "do": "perch",
+      "when": "flag:manor_clapper && it:pillar_r11_nw.lit",
+      "target": "pillar_r11_nw",
+      "near": 110,
+      "hold": 3.0
+    },
+    {
+      "id": "snap_to_3",
+      "do": "cheer",
+      "fight": true,
+      "edge": "live",
+      "hold": 1.0,
+      "when": "foe:chandelier_r11.corners_left<4"
+    },
+    {
+      "id": "snap_to_2",
+      "do": "cheer",
+      "fight": true,
+      "edge": "live",
+      "hold": 1.0,
+      "when": "foe:chandelier_r11.corners_left<3"
+    },
+    {
+      "id": "snap_to_1",
+      "do": "cheer",
+      "fight": true,
+      "edge": "live",
+      "hold": 1.0,
+      "when": "foe:chandelier_r11.corners_left<2"
+    },
+    {
+      "id": "king_falls",
+      "do": "cheer",
+      "fight": true,
+      "edge": "live",
+      "hold": 1.4,
+      "when": "foe:chandelier_r11.chord_done"
+    }
+  ]
+}
