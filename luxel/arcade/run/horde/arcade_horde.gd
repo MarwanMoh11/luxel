@@ -10,6 +10,7 @@ const KINDS := preload("res://luxel/arcade/run/horde/horde_kinds.gd")
 const HASH := preload("res://luxel/arcade/run/horde/horde_hash.gd")
 const DRAW := preload("res://luxel/arcade/run/horde/horde_draw.gd")
 const SPAWNS := preload("res://luxel/arcade/run/horde/horde_spawns.gd")
+const FLOW := preload("res://luxel/arcade/run/horde/horde_flow.gd")
 const ELITES := preload("res://luxel/arcade/run/horde/elites.gd")
 const BOSSES := preload("res://luxel/arcade/run/horde/bosses.gd")
 const TARGETS := preload("res://luxel/arcade/run/horde/arcade_targets.gd")
@@ -26,6 +27,7 @@ const TIDE := 128 ## THE GLOAM TIDE's cinders: drawn in the gloam twin
 const SLOWED := 256 ## slow_to is ahead of the clock (MILKY WAY)
 const PUSHED := 512 ## push is not zero yet
 const FAR_T := 1024 ## a walker far from Wick: far_from holds when it went far
+const TURN := 2048 ## a walker a prop stopped: it takes the way round (horde_flow.gd), until the line to Wick is clear
 
 const CAP_DESKTOP := 600
 const CAP_WEB := 400
@@ -36,6 +38,7 @@ const SEP_CHECKS := 12 ## candidates one foe looks at a pass, from a start that 
 const OFF_MARGIN := 64.0
 const FAR := 380.0 ## px from Wick: a walker this far for FAR_TIME s is moved ahead of him (recycle)
 const FAR_TIME := 3.0
+const TURN_TIME := 0.2 ## s between its looks for a clear line
 const STREAM_GONE := 300.0 ## px from Wick, moving away: a stream flyer leaves the field (no kill)
 const SHOVE_R := 44.0 ## a hit on Wick pushes swarm foes this close away at SHOVE px/s (INTEGRATE: was 30 / 160)
 const SHOVE := 230.0
@@ -59,6 +62,7 @@ var speed_mult := 1.0
 var hash: HASH
 var draw: DRAW
 var spawns: SPAWNS
+var flow: FLOW
 var elites: ELITES
 var bosses_mod: BOSSES
 
@@ -76,6 +80,7 @@ var flash_to := PackedFloat32Array() ## clock its hit flash ends
 var frozen_to := PackedFloat32Array()
 var slow_to := PackedFloat32Array()
 var far_from := PackedFloat32Array() ## clock it went past FAR (FAR_T)
+var turn_to := PackedFloat32Array() ## clock of its next look for a clear line (TURN)
 var seed := PackedByteArray() ## frame offset and look
 var slot_of := PackedInt32Array() ## uid -> slot + 1 (0 = gone)
 var next_uid := 1
@@ -92,7 +97,7 @@ var _near := PackedInt32Array()
 
 func setup(r) -> void:
 	run = r
-	cap = CAP_WEB if OS.has_feature("web") else CAP_DESKTOP
+	cap = CAP_WEB if OS.has_feature("web") or OS.has_feature("mobile") else CAP_DESKTOP
 	var room := CAP_DESKTOP + 160 # events may spawn past the cap (a ring or a swarm in full)
 	pos.resize(room) # packed arrays are values: each resized by name
 	vel.resize(room)
@@ -107,6 +112,7 @@ func setup(r) -> void:
 	frozen_to.resize(room)
 	slow_to.resize(room)
 	far_from.resize(room)
+	turn_to.resize(room)
 	seed.resize(room)
 	slot_of.resize(4096)
 	for k in KINDS.KINDS.size():
@@ -118,6 +124,8 @@ func setup(r) -> void:
 	hash.setup(run.island.map_size, room)
 	spawns = SPAWNS.new()
 	spawns.setup(self) # builds the walk grid _move reads
+	flow = FLOW.new()
+	flow.setup(spawns)
 	elites = ELITES.new()
 	elites.setup(self)
 	bosses_mod = BOSSES.new()
@@ -139,6 +147,7 @@ func reset() -> void:
 	slot_of.fill(0)
 	_swarm_kills.clear()
 	_speed_m = -1.0
+	flow.reset()
 	elites.reset()
 	bosses_mod.reset()
 
@@ -222,6 +231,7 @@ func step(dt: float) -> void:
 		_speed_m = m
 		for k in _speed.size():
 			_speed[k] = KINDS.speed_at(k, m, speed_mult)
+	flow.step(run.wick_feet())
 	_move(dt)
 	var t2 := Time.get_ticks_usec()
 	hash.build(pos, n)
@@ -267,7 +277,7 @@ func _move(dt: float) -> void:
 		if off and f & STREAM == 0:
 			if (i + odd) & 1: # off screen: seek every other step, twice as far
 				if f & FLYER == 0:
-					f = _far(i, f, p, feet, far2, now)
+					f = spawns.far(i, f, p, feet, far2, now)
 				flags[i] = f
 				continue
 			step_dt = dt * 2.0
@@ -286,6 +296,14 @@ func _move(dt: float) -> void:
 			v = d * (spd / l) if l > 0.5 else Vector2.ZERO
 			if f & FLYER:
 				v += Vector2(-v.y, v.x) * (WOBBLE / maxf(spd, 1.0) * sin((now - born[i]) * 5.0 + float(seed[i]) * 0.1))
+			elif f & TURN:
+				if now >= turn_to[i]:
+					turn_to[i] = now + TURN_TIME
+					if flow.clear(p, feet):
+						f &= ~TURN
+				if f & TURN:
+					var way: Vector2 = flow.heading(p)
+					v = way * spd if way != Vector2.ZERO else v
 			vel[i] = v
 		var np := p + v * step_dt + sep[i]
 		if f & PUSHED:
@@ -312,28 +330,14 @@ func _move(dt: float) -> void:
 			var gy := int(np.y * inv)
 			if np.x < 0.0 or np.y < 0.0 or gx >= wc or gy >= wr or walk[gy * wc + gx] != 0:
 				np = spawns.slide(p, np)
-			f = _far(i, f, np, feet, far2, now)
+				if f & TURN == 0 and p.distance_squared_to(np) < spd * spd * step_dt * step_dt * 0.5:
+					f |= TURN
+					turn_to[i] = now + TURN_TIME
 		pos[i] = np
+		if f & FLYER == 0:
+			f = spawns.far(i, f, np, feet, far2, now) # may move it
 		flags[i] = f
 	sep.fill(Vector2.ZERO)
-
-
-## A walker far behind for FAR_TIME s is moved to a point just off screen ahead of Wick (the pressure never leaks).
-## Returns its flags.
-func _far(i: int, f: int, p: Vector2, feet: Vector2, far2: float, now: float) -> int:
-	if p.distance_squared_to(feet) < far2:
-		return f & ~FAR_T
-	if f & FAR_T == 0:
-		far_from[i] = now
-		return f | FAR_T
-	if now - far_from[i] < FAR_TIME:
-		return f
-	var q: Vector2 = spawns.ahead_point()
-	if q != Vector2.INF:
-		pos[i] = q
-		push[i] = Vector2.ZERO
-		return f & ~(FAR_T | PUSHED)
-	return f
 
 
 ## Pairs closer than their radii (walkers with walkers, flyers with flyers) push apart. Each live cell of `parity`
@@ -449,6 +453,7 @@ func _move_slot(from: int, to: int) -> void:
 	frozen_to[to] = frozen_to[from]
 	slow_to[to] = slow_to[from]
 	far_from[to] = far_from[from]
+	turn_to[to] = turn_to[from]
 	seed[to] = seed[from]
 	slot_of[uid[to]] = to + 1
 

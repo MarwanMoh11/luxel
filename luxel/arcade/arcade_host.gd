@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Runs LUXEL ARCADE over the game without touching its state: the main scene is put to sleep (process disabled,
-## its layers hidden, its sounds paused where they are), the arcade plays in its own 320x180 SubViewport (its own
+## its layers hidden, its sounds paused where they are), the arcade plays in its own SubViewport the size of the real view
+## (320x180; wider on a phone, LxView: the cards keep their 320 layout, centred by LxView.centre_layer) (its own
 ## World2D, physics space and camera, so the jam's island never meets Bell Isle), and on leaving everything is put
 ## back as it was: the title, or Wick on the islet with the night exactly where he left it.
 ## Every key, pad and mouse event is taken here first and handed to the arcade (arcade_game.gd handle_event), so
@@ -8,7 +9,6 @@ extends CanvasLayer
 
 const GAME := preload("res://luxel/arcade/arcade_game.gd")
 const TOUCH := preload("res://luxel/arcade/arcade_touch.gd")
-const VIEW := Vector2i(320, 180)
 const LAYER := 120
 const FADE_IN := 0.35
 
@@ -42,6 +42,7 @@ func _ready() -> void:
 	name = "LuxelArcade"
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_meta(LxCinematic.NATIVE, true) # covers the real screen itself: wide mode never centres this layer
 	_suspend_main()
 	_bg = ColorRect.new()
 	_bg.color = LxPalette.PAL["void"]
@@ -53,7 +54,7 @@ func _ready() -> void:
 	_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_container)
 	_viewport = SubViewport.new()
-	_viewport.size = VIEW
+	_viewport.size = Vector2i(LxView.size())
 	_viewport.snap_2d_transforms_to_pixel = true
 	_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	_viewport.gui_disable_input = true
@@ -87,14 +88,15 @@ func close() -> void:
 	queue_free()
 
 
-## The arcade's 320x180 screen's top-left on the real screen (arcade_touch.gd maps fingers through it).
+## The top-left of the cards' centred 320x180 layout on the real screen (fingers and the mouse map through it).
 func origin() -> Vector2:
-	return _container.position if _container != null else Vector2.ZERO
+	return _container.position + Vector2(LxView.pad(), 0.0) if _container != null else Vector2.ZERO
 
 
 func _process(_delta: float) -> void:
-	if offset != Vector2.ZERO: # wide mode centres every new layer (LxView.centre_layer); this one fills the real screen
-		offset = Vector2.ZERO
+	LxView.refresh(get_window()) # the UI root that polls it sleeps while the arcade is open (a phone turned round)
+	if _container.size != LxView.size():
+		_fit()
 
 
 func _fit() -> void:
@@ -102,8 +104,8 @@ func _fit() -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	_bg.position = Vector2.ZERO
 	_bg.size = size
-	_container.size = Vector2(VIEW)
-	_container.position = ((size - Vector2(VIEW)) * 0.5).floor()
+	_container.size = LxView.size()
+	_container.position = ((size - LxView.size()) * 0.5).floor()
 
 
 func _input(event: InputEvent) -> void:
@@ -114,9 +116,9 @@ func _input(event: InputEvent) -> void:
 		return
 	var mouse: Vector2
 	if event is InputEventMouse:
-		mouse = (event as InputEventMouse).position - _container.position
+		mouse = (event as InputEventMouse).position - origin()
 	else:
-		mouse = get_viewport().get_mouse_position() - _container.position
+		mouse = get_viewport().get_mouse_position() - origin()
 	game.call("handle_event", event, mouse)
 	get_viewport().set_input_as_handled()
 

@@ -9,7 +9,7 @@ extends RefCounted
 
 const KINDS := preload("res://luxel/arcade/run/horde/horde_kinds.gd")
 
-const RING_MIN := 200.0 ## px from Wick (the view's half-diagonal is 184)
+const RING_MIN := 200.0 ## px from Wick (the 320 view's half-diagonal is 184; + LxView.pad() on a phone)
 const RING_MAX := 240.0
 const EDGE_IN := 10.0 ## px past the view's edge a pack's anchor stands, at least ...
 const EDGE_OUT := 34.0 ## ... and at most
@@ -82,7 +82,7 @@ func edge_point(walker := true) -> Vector2:
 			return p
 	var feet: Vector2 = run.wick_feet()
 	for t in RING_TRIES:
-		var p := feet + Vector2.from_angle(randf() * TAU) * randf_range(RING_MIN, RING_MAX)
+		var p := feet + Vector2.from_angle(randf() * TAU) * (randf_range(RING_MIN, RING_MAX) + LxView.pad())
 		if _ok(p, walker):
 			return p
 	return Vector2.INF
@@ -103,6 +103,24 @@ func ahead_point() -> Vector2:
 		if _ok(p, true):
 			return p
 	return edge_point(true)
+
+
+## A walker far behind for FAR_TIME s is moved to a point just off screen ahead of Wick (the pressure never leaks).
+## Returns its flags.
+func far(i: int, f: int, p: Vector2, feet: Vector2, far2: float, now: float) -> int:
+	if p.distance_squared_to(feet) < far2:
+		return f & ~horde.FAR_T
+	if f & horde.FAR_T == 0:
+		horde.far_from[i] = now
+		return f | horde.FAR_T
+	if now - horde.far_from[i] < horde.FAR_TIME:
+		return f
+	var q: Vector2 = ahead_point()
+	if q != Vector2.INF:
+		horde.pos[i] = q
+		horde.push[i] = Vector2.ZERO
+		return f & ~(horde.FAR_T | horde.PUSHED)
+	return f
 
 
 func _ok(p: Vector2, walker: bool) -> bool:
@@ -164,11 +182,14 @@ func stream(k: int, count: int, side := -1, hp_x := 1.0) -> int:
 
 
 ## RING: `count` foes on a circle of `radius` round Wick, closing in; a point on blocked ground steps inward up to
-## INWARD_TRIES times, else that foe is skipped.
+## INWARD_TRIES times, else that foe is skipped. A ring meant to start off screen (RING_MIN or more) starts as far out
+## as the wider phone view needs.
 func ring(k: int, count: int, radius := RING_MIN, hp_x := 1.0, extra := 0) -> int:
 	var feet: Vector2 = run.wick_feet()
 	var walker := not KINDS.flyer(k)
 	var a0 := randf() * TAU
+	if radius >= RING_MIN:
+		radius += LxView.pad()
 	var made := 0
 	for j in count:
 		var dir := Vector2.from_angle(a0 + TAU * float(j) / float(count))

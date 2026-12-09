@@ -2,16 +2,19 @@ extends RefCounted
 ## XP gems on the floor (JUICE, ARCADE_VS_SPEC.md 5.1), as packed arrays (no object per gem): a kill leaves one where
 ## the foe fell, its tier by value (spark 1-2, glow 3-9, flame 10-49, star 50+). Past `cap` gems the OLDEST lying gem's
 ## value goes into the HOARD (one wine gem, made at that gem's spot the first time), which pays it all at once; the
-## new gem lies where its foe fell, so the gems round the fight stay worth walking to (INTEGRATE). Inside the pickup
-## radius (16 px x magnet) a gem flies to the lantern, 40 px/s rising at 900 px/s^2 to 320, and is taken 6 px from
-## it: its light feeds the level-ups (prog.add_light) and the jam's chime ladder rings. A vacuum calls every gem in,
+## new gem lies where its foe fell, so the gems round the fight stay worth walking to (INTEGRATE). A gem hops out
+## of its foe and floats. Inside the pickup radius (PICK_R x magnet) it kicks away from Wick, then rushes to the lantern
+## (KICK px/s outward, turned round at 900 px/s^2, to 320; Vampire Survivors' pull) and is taken 6 px from it: its light feeds the level-ups (prog.add_light) and the jam's chime ladder rings. A vacuum calls every gem in,
 ## staggered by distance over VACUUM_SPREAD s. Steps in world seconds only; draws in the pickups' painters.
 
 const ART := preload("res://luxel/arcade/run/pickups/pickup_art.gd")
 const CAP_DESKTOP := 240
 const CAP_WEB := 160
-const PICK_R := 16.0 ## px from Wick's body, x the magnet stat
-const FLY_START := 40.0
+const PICK_R := 40.0 ## px from Wick's body, x the magnet stat (16 until 2026-12-09: he had to stand on them)
+const KICK := 110.0 ## px/s away from Wick as the pull takes hold (about 7 px)
+const HOP := 0.28 ## s a new gem takes to hop out of its foe
+const HOP_H := 9.0
+const TRAIL := ["sky", "lime", "gold", "rose", "rose"] ## per tier (ART.Kind SPARK..HOARD): its streak flying in
 const FLY_ACCEL := 900.0
 const FLY_MAX := 320.0
 const TAKE_R := 6.0 ## px from the lantern
@@ -159,23 +162,23 @@ func step(dt: float) -> void:
 		if s == ST_LIE:
 			if body.distance_squared_to(pos[i]) <= r2:
 				state[i] = ST_FLY
-				speed[i] = FLY_START
+				speed[i] = -KICK
 		elif s == ST_WAIT:
 			speed[i] -= dt
 			if speed[i] <= 0.0:
 				state[i] = ST_FLY
-				speed[i] = FLY_START
+				speed[i] = -KICK
 		if state[i] == ST_FLY:
 			var v := minf(speed[i] + FLY_ACCEL * dt, FLY_MAX)
 			speed[i] = v
 			var d := target - pos[i]
 			var dist := d.length()
-			if dist <= TAKE_R + v * dt:
+			if v > 0.0 and dist <= TAKE_R + v * dt:
 				var gv := val[i]
 				_swap_remove(i)
 				_take(gv, false)
 				continue
-			pos[i] += d / dist * v * dt
+			pos[i] += d / maxf(dist, 0.01) * v * dt
 		i += 1
 	if hoard_on:
 		_step_hoard(dt, body, target, r2)
@@ -184,17 +187,17 @@ func step(dt: float) -> void:
 func _step_hoard(dt: float, body: Vector2, target: Vector2, r2: float) -> void:
 	if hoard_state == ST_LIE and body.distance_squared_to(hoard_pos) <= r2:
 		hoard_state = ST_FLY
-		hoard_speed = FLY_START
+		hoard_speed = -KICK
 	elif hoard_state == ST_WAIT:
 		hoard_speed -= dt
 		if hoard_speed <= 0.0:
 			hoard_state = ST_FLY
-			hoard_speed = FLY_START
+			hoard_speed = -KICK
 	if hoard_state != ST_FLY:
 		return
 	hoard_speed = minf(hoard_speed + FLY_ACCEL * dt, FLY_MAX)
 	var d := target - hoard_pos
-	if d.length() <= TAKE_R + hoard_speed * dt:
+	if hoard_speed > 0.0 and d.length() <= TAKE_R + hoard_speed * dt:
 		hoard_on = false
 		var v := hoard_val
 		hoard_val = 0.0
@@ -249,13 +252,37 @@ func _stat(id: String, dflt: float) -> float:
 ## Lying and waiting gems (GROUND layer) or flying ones (ABOVE), inside `rect`.
 func draw(ci: CanvasItem, rect: Rect2, flying: bool) -> void:
 	var t: float = run.anim_time
+	var now: float = run.run_time
+	var target: Vector2 = run.lantern()
+	var shade: Color = LxPalette.PAL["void"]
+	shade.a = 0.45
 	for i in pos.size():
 		if (state[i] == ST_FLY) != flying:
 			continue
 		var p := pos[i]
 		if not rect.has_point(p):
 			continue
-		var f := int(t / TWINKLE + float(i % 7) * 0.37) % 2
-		art.draw(ci, tier(val[i]), f, p)
+		var ph := born[i] * 3.7 + p.x * 0.11 if not flying else 0.0 # its own beat (slots move, so never by index)
+		var k := tier(val[i])
+		if flying:
+			_trail(ci, p, target, speed[i], k)
+		else:
+			ci.draw_rect(Rect2(p.round() + Vector2(-2, 3), Vector2(4, 1)), shade)
+			var hop := (now - born[i]) / HOP
+			p.y -= HOP_H * 4.0 * hop * (1.0 - hop) if hop < 1.0 else 1.0 + sin(t * 4.0 + ph)
+		art.draw(ci, k, int(t / TWINKLE + ph) % 2, p)
 	if hoard_on and (hoard_state == ST_FLY) == flying and rect.has_point(hoard_pos):
+		if flying:
+			_trail(ci, hoard_pos, target, hoard_speed, ART.Kind.HOARD)
 		art.draw(ci, ART.Kind.HOARD, int(t / (TWINKLE * 0.5)) % 2, hoard_pos)
+
+
+## The streak behind a gem rushing in, longer the faster it flies.
+func _trail(ci: CanvasItem, p: Vector2, target: Vector2, v: float, k: int) -> void:
+	if v <= 40.0:
+		return
+	var back := target.direction_to(p) * minf(v * 0.02, 6.0)
+	var c: Color = LxPalette.PAL[TRAIL[k]]
+	ci.draw_rect(Rect2((p + back - Vector2.ONE).round(), Vector2(3, 3)), c)
+	ci.draw_rect(Rect2((p + back * 2.0 - Vector2.ONE).round(), Vector2(2, 2)), c)
+	ci.draw_rect(Rect2((p + back * 3.0).round(), Vector2.ONE), c)

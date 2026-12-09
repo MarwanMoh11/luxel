@@ -12,6 +12,9 @@ const SWARM := preload("res://luxel/arcade/run/horde/horde_kinds.gd")
 const MAX_SHORT := 40 ## swarm foes a step may add toward min_alive
 const REFILL_S := 8.0 ## s to refill the whole min_alive from nothing (INTEGRATE: an unbounded refill fed a strong build
 ## 85,000 kills and level 87 in a night; this keeps the top-up to min_alive / REFILL_S foes a second)
+const REFILL_LATE := 4.0 ## ... and from REFILL_FROM to REFILL_TO minutes it falls to this (a full build clears the late swarm)
+const REFILL_FROM := 5.0
+const REFILL_TO := 10.0
 const PACK := Vector2i(3, 8)
 const WEB_SCALE := 0.7 ## min_alive and per_tick on the web
 const MOONLESS_ALIVE := 1.25
@@ -107,7 +110,7 @@ func _steady(dt: float) -> void:
 	var want := int(float(r["min_alive"]) * _alive_x)
 	var alive: int = horde.count()
 	if alive < want:
-		_refill = minf(_refill + dt * float(want) / REFILL_S, float(MAX_SHORT))
+		_refill = minf(_refill + dt * float(want) / remap(clampf(time() / 60.0, REFILL_FROM, REFILL_TO), REFILL_FROM, REFILL_TO, REFILL_S, REFILL_LATE), float(MAX_SHORT))
 		var short := mini(want - alive, int(_refill))
 		if short < mini(PACK.x, want - alive): # gather a pack's worth first
 			return

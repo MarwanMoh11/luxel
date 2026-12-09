@@ -15,7 +15,7 @@ const CINDER := 5
 
 ## hp (x10), speed px/s, radius px, gem xp, knockback taken, flyer, look, the jam looks, centre height, score points.
 const KINDS: Array[Dictionary] = [
-	{"hp": 8, "speed": 40.0, "r": 3.0, "xp": 1.0, "knock": 1.0, "flyer": false, "look": "code", "cy": 3.0, "points": 5},
+	{"hp": 8, "speed": 40.0, "r": 3.0, "xp": 1.0, "knock": 1.0, "flyer": false, "look": "code", "cy": 4.0, "points": 5},
 	{"hp": 20, "speed": 32.0, "r": 5.0, "xp": 1.0, "knock": 1.0, "flyer": false, "look": "snuffer",
 		"looks": ["tin", "soot"], "cy": 8.0, "points": 10},
 	{"hp": 6, "speed": 75.0, "r": 3.0, "xp": 1.0, "knock": 0.5, "flyer": true, "look": "code", "cy": 9.0, "points": 5},
@@ -26,8 +26,10 @@ const KINDS: Array[Dictionary] = [
 ]
 const SNUFF_LATE_XP := 2.0 ## a snuff's gem from LATE_XP_AT s on
 const LATE_XP_AT := 240.0
-const HP_LINEAR := 0.10 ## hp x (1 + HP_LINEAR m + HP_SQUARE m^2), m = minutes on the clock (INTEGRATE: was 0.15 /
-const HP_SQUARE := 0.012 ## 0.025, x5.0 at 10:00, which outgrew every build but the luckiest: now x3.2 at 10:00, x4.8 at 14:00)
+const HP_LINEAR := 0.05 ## hp x (1 + HP_LINEAR m + HP_SQUARE m^2), m = minutes on the clock: x1.7 at 4:00, x4.5 at 10:00,
+const HP_SQUARE := 0.03 ## x7.6 at 14:00 (0.10 / 0.012 was tuned while invisible walls held half the swarm back)
+const EARLY_SLOW := 0.12 ## the swarm walks this much slower at 0:00, none by EARLY_MIN minutes
+const EARLY_MIN := 4.0
 const SPEED_PER_MIN := 0.03 ## speed x (1 + this m), at most SPEED_MAX (INTEGRATE: was 0.01 / 1.15; a weak build
 const SPEED_MAX := 1.3 ## out-walked a full field of 600 for minutes; now the late swarm closes in)
 
@@ -37,8 +39,8 @@ const KEYS := {"v": "void", "n": "night", "d": "dusk", "p": "plum", "w": "wine",
 	"g": "gold", "e": "cream", "i": "ice", "s": "sky", "m": "mauve", "t": "stone", "r": "rose", "b": "blue"}
 const PIXELS := {
 	"mite": [
-		[".pppp.", "pvvvvp", "vivviv", "vvvvvv", ".v..v."],
-		["......", ".pppp.", "pivvip", "vvvvvv", "v.vv.v"],
+		[".rmmmmr.", "mmvvvvmm", "mvevvevm", "mvevvevm", "mvvvvvvm", ".mvvvvm.", ".v.vv.v."],
+		["........", ".rmmmmr.", "mmvvvvmm", "mvevvevm", "mvevvevm", "mvvvvvvm", "v.v..v.v"],
 	],
 	"moth": [
 		["m.....m", "mmtrtmm", ".mtttm.", "..ttt..", "...v..."],
@@ -72,7 +74,8 @@ static func hp_at(k: int, m: float, mult := 1.0) -> int:
 
 ## The kind's speed at `m` minutes (x `mult`).
 static func speed_at(k: int, m: float, mult := 1.0) -> float:
-	return float(KINDS[k]["speed"]) * minf(1.0 + SPEED_PER_MIN * m, SPEED_MAX) * mult
+	return float(KINDS[k]["speed"]) * minf(1.0 + SPEED_PER_MIN * m, SPEED_MAX) * mult \
+		* (1.0 - EARLY_SLOW * maxf(1.0 - m / EARLY_MIN, 0.0))
 
 
 ## The gem a kill of kind `k` drops at clock `t` s.

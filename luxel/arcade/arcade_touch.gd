@@ -153,7 +153,7 @@ func _origin() -> Vector2:
 
 
 func _pause_pos() -> Vector2:
-	return Vector2(_screen().x - LxView.safe_r - 11.0, LxView.safe_t + 11.0)
+	return Vector2(_screen().x - LxView.safe_r - 11.0, LxView.safe_t + 15.0) # under the XP gauge
 
 
 func _dash_pos() -> Vector2:

@@ -1,6 +1,6 @@
 extends RefCounted
 ## The arcade's view: a copy of the jam's scripts/game/run/view.gd (the Display autoload is gone: the arcade draws
-## at a fixed 320x180 in its own SubViewport, so no margin), minus the finale's top layer, plus the dash trail.
+## at LxView.size() in its own SubViewport, 320x180 or wider on a phone, so no margin), minus the finale's top layer, plus the dash trail.
 ## Camera follow and clamp, pans, painter layers, rim and physics queries, edge points, light pools, HUD warn
 ## points (ported from low_settings_island.gd). Drawing is split so actors y-sort with the props: ground effects,
 ## shadows (shade.gdshader) and trails go under the island's Sort layer, Wick (his body node) and every walker
@@ -9,9 +9,8 @@ extends RefCounted
 
 const SHADE := preload("res://scripts/cast/shade.gdshader")
 const LIGHT := preload("res://luxel/arcade/run/arcade_light.gd")
-const VIEW := Vector2(320, 180)
 const FEET_RADIUS := 4.0 # Wick's walk collider, as the map's walker
-const SPAWN_RINGS: Array[float] = [200.0, 240.0, 170.0] # px from Wick; the view's half-diagonal is 184
+const SPAWN_RINGS: Array[float] = [200.0, 240.0, 170.0] # px from Wick; the 320 view's half-diagonal is 184 (+ LxView.pad() on a phone)
 const WALK_LAYER := 1
 const SHOT_LAYER := 2
 const ROUGH_SPEED := 0.55 # speed factor on rough ground (Island.ROUGH_LAYER), Wick and walkers alike
@@ -24,6 +23,7 @@ const LIGHT_POOLS := preload("res://scripts/world/light_pools.gd") ## the map's 
 const CELL := 4 ## px: open()'s lookup grid over the map
 const CELL_LAYERS := 7 ## the physics layers the grid knows: walk, shots, rough
 const CELL_INSIDE := 128 ## grid bit: the cell and 1 px around it are inside the rim
+const CELL_LAND := 32 ## grid bit: the cell's centre is inside the rim (blocked_fast)
 const CELL_EDGE := 64 ## grid bit while building: a rim edge comes within 1 px of the cell
 ## Draw slots for the VS streams' layers (add_layer): GROUND under every actor (gems, coins, chests, telegraphs),
 ## SWARM over the walkers and under the island's Over layer (the batched swarm), ABOVE over shots and shards
@@ -39,6 +39,8 @@ var above: Node2D ## flyers, hazards, shots, impacts, shards
 var shake := 0.0 ## seconds of screen shake left
 var eyes_hidden := false ## the ending draws its own eyes (run.hide_eyes)
 var wick_painters: Array[Callable] = [] ## func(ci: CanvasItem, feet: Vector2): drawn over Wick (META's hats)
+
+var syncs: Array[Callable] = [] ## called at the end of every sync: the camera and every actor node stand where they draw
 
 var _soil: Array[Dictionary] = [] # kicked-up flecks: {pos, vel, t, c}
 var _under: Array[Node2D] = []
@@ -151,10 +153,11 @@ func follow_wick() -> void:
 	_pan_len = 0.4
 
 
-## Camera on its aim, nodes on their ground points, every layer redrawn. The 320x180 view stays inside the map.
+## Camera on its aim, nodes on their ground points, every layer redrawn. The view stays inside the map.
 func sync() -> void:
 	var island: Island = run.island
-	var top := (_centre - VIEW / 2).round().clamp(Vector2.ZERO, island.map_size - VIEW)
+	var size := LxView.size()
+	var top := (_centre - size / 2).round().clamp(Vector2.ZERO, island.map_size - size)
 	var jolt := Vector2(randi_range(-SHAKE_PX, SHAKE_PX), randi_range(-SHAKE_PX, SHAKE_PX)) if shake > 0.0 else Vector2.ZERO
 	_origin = top + jolt
 	if camera.position != _origin:
@@ -169,6 +172,8 @@ func sync() -> void:
 		_place(e)
 	for r in run.remnants:
 		_place(r)
+	for f in syncs:
+		f.call()
 
 
 ## World position of the game screen's top-left pixel (the camera, shake included).
@@ -201,15 +206,16 @@ func add_layer(slot: int, painter: Callable) -> Node2D:
 
 
 ## The swarm's walk test: true if `p` may be blocked, from the grid alone (no physics query, no polygon test): off the
-## grid, a cell a rim edge comes near or outside the rim, or a cell a collider on `mask` comes within 1 px of.
-## Stricter than open() near edges and props, so a swarm foe never walks where open() would say no.
+## grid, a cell whose centre is outside the rim, or one a collider on `mask` comes within 1 px of. Never by
+## CELL_INSIDE: that bit is also off along the helper lines _build_cells draws across the island (open() asks the polygon
+## there), which as walls cut the island into strips the swarm couldn't leave (2026-12-09).
 func blocked_fast(p: Vector2, mask := WALK_LAYER) -> bool:
 	var x := floori(p.x / CELL)
 	var y := floori(p.y / CELL)
 	if x < 0 or y < 0 or x >= _cols or y >= _rows:
 		return true
 	var cell := _cells[y * _cols + x]
-	return cell & CELL_INSIDE == 0 or cell & mask != 0
+	return cell & CELL_LAND == 0 or cell & mask != 0
 
 
 ## True if `p` is on the island (unless `rim` is false) and clear of colliders on physics `mask`
@@ -281,12 +287,14 @@ func _build_cells() -> void:
 			if _cells[k] & CELL_EDGE:
 				_cells[k] &= ~CELL_EDGE
 				fresh = true
+				if Geometry2D.is_point_in_polygon((Vector2(x, y) + Vector2(0.5, 0.5)) * CELL, _rim):
+					_cells[k] |= CELL_LAND
 				continue
 			if fresh:
 				inside = Geometry2D.is_point_in_polygon((Vector2(x, y) + Vector2(0.5, 0.5)) * CELL, _rim)
 				fresh = false
 			if inside:
-				_cells[k] |= CELL_INSIDE
+				_cells[k] |= CELL_INSIDE | CELL_LAND
 
 
 ## Sets `bits` on every grid cell that convex polygon `points` (or a segment, as two points) comes within 1 px of.
@@ -337,19 +345,18 @@ func kick_soil(feet: Vector2) -> void:
 
 ## A walkable point on the island just outside the view, so enemies walk in from off-screen ground.
 func edge_point() -> Vector2:
-	var reach := 1.0
 	var feet: Vector2 = run.wick_feet()
 	for ring in SPAWN_RINGS:
 		for i in 8:
-			var p := feet + Vector2.from_angle(randf() * TAU) * ring * reach
+			var p := feet + Vector2.from_angle(randf() * TAU) * (ring + LxView.pad())
 			if open(p, WALK_LAYER):
 				return p
 	return run.island.spawn
 
 
-## The visible world rectangle (the 320x180 game screen).
+## The visible world rectangle (the whole game screen).
 func view_rect() -> Rect2:
-	return Rect2(_origin, VIEW)
+	return Rect2(_origin, LxView.size())
 
 
 func _place(b) -> void:

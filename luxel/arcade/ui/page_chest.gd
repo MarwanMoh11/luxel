@@ -326,7 +326,7 @@ func _draw_sweep(ci: Node2D) -> void:
 	if _sweep < 0.0:
 		return
 	var u := _sweep / SWEEP_SECS
-	var x := roundf(-40.0 + 400.0 * u)
+	var x := roundf(lerpf(LxView.left_x(ci) - 40.0, LxView.right_x(ci) + 40.0, u))
 	if LxHudFx.flash_reduced():
 		ci.draw_rect(Rect2(x, 0, 2, 180), c("gold"))
 		return

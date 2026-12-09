@@ -1,5 +1,5 @@
 extends Node2D
-## The arcade's play HUD (320x180, the arcade's own canvas; JUICE, ARCADE_VS_SPEC.md 5.5): the lantern's gauge
+## The arcade's play HUD (a 320x180 layout; on a phone its corners move to the real, safe edges: _l, _r, _b; JUICE, ARCADE_VS_SPEC.md 5.5): the lantern's gauge
 ## along the top (cream while a level-up waits), hearts (and TIN WARD's ring when charged), the level, the clock large
 ## and centred, the night's kills and gold rolling up, the minute boss's bar, the score rolling up, the combo and its
 ## draining bar, the weapon and passive slots with their level bars (a gold corner when an evolution is ready), the
@@ -7,6 +7,8 @@ extends Node2D
 ## for threats off screen: owls locking on, magpies, and in gold elites, bosses and chests. Last Light palette only.
 
 const VIEW := Vector2(320.0, 180.0)
+const TOUCH := preload("res://luxel/arcade/arcade_touch.gd")
+const PAUSE_W := 20.0 # px the touch pause button takes in the top right corner
 const ICONS := preload("res://luxel/arcade/ui/item_icons.gd")
 const ROLL_RATE := 9.0 # a rolling counter closes this fraction of its gap per second (and at least 1 a frame)
 const POP_LIFE := 0.9
@@ -14,6 +16,8 @@ const BANNER_LIFE := 2.6
 const WARN_LIFE := 0.2
 const HEART_ROWS: Array[String] = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
 const SLOT_W := 10
+const GAUGE_H := 5.0 # px, over a 1 px void line
+const TOP := 2.0 # px everything under the gauge sits lower than 5.5 says (the gauge was 3 px)
 const BOSS_NAME_Y := 30.0 # 5.5 says y 21 / 27; moved under the kills and gold row (y 18), which it would cover
 const BOSS_BAR_Y := 36.0
 const BOSS_BAR_W := 120.0
@@ -31,7 +35,13 @@ var _flash := 0.0 # s of the hurt flash left
 var _mult_pulse := 0.0
 var _gold_pulse := 0.0
 var _last_mult := 1
+var _fill := 0.0 # the gauge's gold, catching up with the light taken (the gap shows cream)
+var _fill_level := 0
+var _xp_pulse := 0.0
 var _chests := PackedVector2Array()
+var _l := 0.0 # the left group's shift to the safe left edge
+var _r := 320.0 # the right group's edge (left of II on touch)
+var _b := 0.0 # the bottom group's lift over the safe bottom edge
 
 
 func setup(r) -> void:
@@ -39,6 +49,7 @@ func setup(r) -> void:
 	run.popped.connect(_on_pop)
 	run.hurt.connect(func(_hp: int) -> void: _flash = 0.25)
 	if run.events != null:
+		run.events.xp_gained.connect(func(_v: float) -> void: _xp_pulse = 0.14)
 		run.events.banner.connect(banner)
 		run.events.gold_changed.connect(func(_t: int, d: int) -> void: _gold_pulse = 0.25 if d > 0 else _gold_pulse)
 
@@ -54,6 +65,8 @@ func reset(best_score: int) -> void:
 	_best_said = false
 	_flash = 0.0
 	_last_mult = 1
+	_fill = 0.0
+	_xp_pulse = 0.0
 
 
 ## An off-screen threat at world `pos` (owl locking on, magpie): an edge pip for a moment.
@@ -100,6 +113,12 @@ func _process(delta: float) -> void:
 		_flash = maxf(_flash - delta, 0.0)
 		_mult_pulse = maxf(_mult_pulse - delta, 0.0)
 		_gold_pulse = maxf(_gold_pulse - delta, 0.0)
+		_xp_pulse = maxf(_xp_pulse - delta, 0.0)
+		var f: float = clampf(run.prog.fill(), 0.0, 1.0)
+		if int(run.prog.level) != _fill_level or f < _fill: # a new level: the gauge starts over
+			_fill_level = int(run.prog.level)
+			_fill = 0.0
+		_fill = minf(f, _fill + maxf((f - _fill) * 7.0, 0.05) * delta)
 	var m: int = run.multiplier()
 	if m > _last_mult:
 		_mult_pulse = 0.35
@@ -118,12 +137,16 @@ func _gold() -> int:
 func _draw() -> void:
 	if run == null or not run.started:
 		return
+	_l = LxView.hud_left()
+	_r = VIEW.x + LxView.hud_right() - (PAUSE_W if TOUCH.touchy() else 0.0)
+	_b = LxView.safe_b
 	_draw_gauge()
 	_draw_hearts()
 	_draw_counts()
 	_draw_boss()
 	_draw_score()
 	_draw_combo()
+	draw_set_transform(Vector2.ZERO)
 	_draw_slots()
 	_draw_dash()
 	_draw_pops()
@@ -132,7 +155,7 @@ func _draw() -> void:
 	if _flash > 0.0 and not LxHudFx.flash_reduced():
 		var c: Color = LxPalette.PAL["coral"]
 		c.a = 0.35 * _flash / 0.25
-		draw_rect(Rect2(Vector2.ZERO, VIEW), c, false, 2.0)
+		draw_rect(LxView.screen_rect(self), c, false, 2.0)
 
 
 func _c(name: String) -> Color:
@@ -140,16 +163,24 @@ func _c(name: String) -> Color:
 
 
 func _draw_gauge() -> void:
-	draw_rect(Rect2(0, 0, VIEW.x, 4), _c("void"))
-	draw_rect(Rect2(0, 0, VIEW.x, 3), _c("dusk"))
-	var f: float = clampf(run.prog.fill(), 0.0, 1.0)
-	var w := roundf(VIEW.x * f)
+	var x0 := LxView.left_x(self)
+	var full := LxView.width()
+	draw_rect(Rect2(x0, 0, full, GAUGE_H + 1.0), _c("void"))
+	draw_rect(Rect2(x0, 0, full, GAUGE_H), _c("dusk"))
+	var got := roundf(full * clampf(run.prog.fill(), 0.0, 1.0))
+	var w := minf(roundf(full * _fill), got)
+	if got > w: # just taken
+		draw_rect(Rect2(x0 + w, 0, got - w, GAUGE_H), _c("cream"))
 	if w > 0.0:
-		draw_rect(Rect2(0, 0, w, 3), _c("gold"))
-		draw_rect(Rect2(0, 0, w, 1), _c("cream"))
+		draw_rect(Rect2(x0, 0, w, GAUGE_H), _c("gold"))
+		draw_rect(Rect2(x0, 0, w, 1), _c("cream"))
+		draw_rect(Rect2(x0, GAUGE_H - 1.0, w, 1), _c("apricot"))
+	if got > 0.0 and _xp_pulse > 0.0: # the tip glints with every gem
+		draw_rect(Rect2(x0 + got - 1.0, 0, 3, GAUGE_H + 1.0), _c("cream"))
 	if run.levelup_pending() and fmod(run.anim_time, 0.2) < 0.1:
-		draw_rect(Rect2(0, 0, VIEW.x, 3), _c("cream"))
-	LxPixelFont.draw(self, LxStrings.fmt("ARCADE_HUD_LEVEL", [run.prog.level]), Vector2(4, 15), _c("apricot"))
+		draw_rect(Rect2(x0, 0, full, GAUGE_H), _c("cream"))
+	draw_set_transform(Vector2(0.0, TOP))
+	LxPixelFont.draw(self, LxStrings.fmt("ARCADE_HUD_LEVEL", [run.prog.level]), Vector2(_l + 4, 15), _c("apricot"))
 	var t: String = LxStrings.format_time(run.run_time)
 	LxPixelFont.draw_centered(self, t, VIEW.x * 0.5, 5.0, _c("cream"), 2)
 
@@ -159,12 +190,12 @@ func _draw_hearts() -> void:
 	var n := int(p.max_hp)
 	for i in n:
 		var full: bool = i < int(p.hp)
-		var at := Vector2(4 + i * 9, 6)
+		var at := Vector2(_l + 4 + i * 9, 6)
 		_heart(at, _c("coral") if full else _c("dusk"), _c("night"))
 		if full:
 			draw_rect(Rect2(at + Vector2(1, 1), Vector2(1, 1)), _c("rose"))
 	if p.has_method("ward_ready") and p.ward_ready():
-		var c := Vector2(4 + n * 9 + 3, 9)
+		var c := Vector2(_l + 4 + n * 9 + 3, 9)
 		draw_arc(c, 3.0, 0.0, TAU, 12, _c("ice"), 1.0)
 		draw_rect(Rect2(c - Vector2(0, 1), Vector2(1, 2)), _c("sky"))
 
@@ -217,7 +248,7 @@ func _draw_boss() -> void:
 
 
 func _draw_score() -> void:
-	LxPixelFont.draw_right(self, str(int(shown_score)), VIEW.x - 4.0, 6.0, _c("cream"), 2)
+	LxPixelFont.draw_right(self, str(int(shown_score)), _r - 4.0, 6.0, _c("cream"), 2)
 
 
 func _draw_combo() -> void:
@@ -226,12 +257,12 @@ func _draw_combo() -> void:
 	var m: int = run.multiplier()
 	var colour := "lime" if m < 4 else "gold" if m < 7 else "cream"
 	var sc := 2 if _mult_pulse <= 0.0 or LxHudFx.flash_reduced() else 3
-	LxPixelFont.draw_right(self, "x%d" % m, VIEW.x - 4.0, 19.0, _c(colour), sc)
-	LxPixelFont.draw_right(self, LxStrings.fmt("ARCADE_HUD_COMBO", [run.combo]), VIEW.x - 4.0, 19.0 + 6.0 * sc, _c("stone"))
+	LxPixelFont.draw_right(self, "x%d" % m, _r - 4.0, 19.0, _c(colour), sc)
+	LxPixelFont.draw_right(self, LxStrings.fmt("ARCADE_HUD_COMBO", [run.combo]), _r - 4.0, 19.0 + 6.0 * sc, _c("stone"))
 	var u: float = clampf(run.combo_t / maxf(run.combo_window(), 0.01), 0.0, 1.0)
 	var y := 26.0 + 6.0 * sc
-	draw_rect(Rect2(VIEW.x - 44.0, y, 40.0, 2.0), _c("dusk"))
-	draw_rect(Rect2(VIEW.x - 44.0, y, roundf(40.0 * u), 2.0), _c(colour if u > 0.3 else "coral"))
+	draw_rect(Rect2(_r - 44.0, y, 40.0, 2.0), _c("dusk"))
+	draw_rect(Rect2(_r - 44.0, y, roundf(40.0 * u), 2.0), _c(colour if u > 0.3 else "coral"))
 
 
 ## Weapons at (4, 159), passives at (4, 170): a 9x9 picture each, a 1 px level bar under it (y 168 / 179).
@@ -246,7 +277,7 @@ func _draw_slots() -> void:
 		var i := wi if weapon else pi
 		if i >= 6:
 			continue
-		var at := Vector2(4 + i * SLOT_W, 159 if weapon else 170)
+		var at := Vector2(_l + 4 + i * SLOT_W, (159 if weapon else 170) - _b)
 		draw_rect(Rect2(at - Vector2.ONE, Vector2(11, 11)), _c("void"))
 		ICONS.draw_small(self, str(s.get("icon", s.get("id", ""))), at)
 		var lv := int(s.get("level", 0))
@@ -267,7 +298,7 @@ func _draw_slots() -> void:
 func _draw_dash() -> void:
 	var p = run.player
 	var r: float = p.dash_ready()
-	var at := Vector2(70, 171)
+	var at := Vector2(_l + 70, 171 - _b)
 	var ink := "gold" if r >= 1.0 else "mauve"
 	LxPixelFont.draw(self, LxStrings.text("ARCADE_HUD_DASH"), at, _c(ink))
 	draw_rect(Rect2(at + Vector2(20, 1), Vector2(22, 3)), _c("dusk"))
@@ -275,7 +306,7 @@ func _draw_dash() -> void:
 
 
 func _draw_pops() -> void:
-	var o: Vector2 = run.view.origin()
+	var o: Vector2 = run.view.origin() - Vector2(LxView.left_x(self), 0.0)
 	for p: Dictionary in _pops:
 		var u: float = float(p["t"]) / POP_LIFE
 		var at: Vector2 = (p["pos"] as Vector2) - o + Vector2(0, -10.0 * u)
@@ -284,7 +315,7 @@ func _draw_pops() -> void:
 
 
 func _draw_warns() -> void:
-	var o: Vector2 = run.view.origin()
+	var o: Vector2 = run.view.origin() - Vector2(LxView.left_x(self), 0.0)
 	for w: Dictionary in _warns:
 		_pip((w["pos"] as Vector2) - o, "coral" if w["kind"] == "owl" else "sky", false)
 	var rect: Rect2 = run.view_rect()
@@ -305,7 +336,8 @@ func _pip(p: Vector2, colour: String, big: bool) -> void:
 	var d := p - centre
 	if d.length() < 1.0:
 		return
-	var k := minf((centre.x - 6.0) / maxf(absf(d.x), 0.01), (centre.y - 6.0) / maxf(absf(d.y), 0.01))
+	var half_x := LxView.width() * 0.5 - maxf(LxView.safe_l, LxView.safe_r)
+	var k := minf((half_x - 6.0) / maxf(absf(d.x), 0.01), (centre.y - 6.0) / maxf(absf(d.y), 0.01))
 	var at: Vector2 = (centre + d * minf(k, 1.0)).round()
 	var h := 3 if big else 2
 	draw_rect(Rect2(at - Vector2(h, h), Vector2(h * 2 + 1, h * 2 + 1)), _c("night"))

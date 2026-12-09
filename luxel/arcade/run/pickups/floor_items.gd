@@ -8,7 +8,8 @@ extends RefCounted
 
 const ART := preload("res://luxel/arcade/run/pickups/pickup_art.gd")
 const K := ART.Kind
-const TOUCH_R := 9.0
+const GEMS := preload("res://luxel/arcade/run/pickups/gems.gd")
+const TOUCH_R := 14.0
 const LIFE := 60.0
 const BLINK := 5.0
 const FLY_START := 60.0
@@ -77,7 +78,7 @@ func chests(out: PackedVector2Array) -> void:
 func step(dt: float) -> void:
 	var body: Vector2 = run.player.body_centre()
 	var target: Vector2 = run.lantern()
-	var mag := 16.0 * float(run.build.stats.get("magnet", 1.0)) if run.build != null else 16.0
+	var mag := GEMS.PICK_R * (float(run.build.stats.get("magnet", 1.0)) if run.build != null else 1.0)
 	var mag2 := mag * mag
 	var touch2 := TOUCH_R * TOUCH_R
 	var i := 0

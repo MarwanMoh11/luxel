@@ -6,7 +6,6 @@ extends Node2D
 
 enum Mode { NONE, START, PICK, PAUSE, OVER, CHEST }
 
-const VIEW := Vector2(320.0, 180.0)
 const PAGES := {
 	Mode.START: preload("res://luxel/arcade/ui/page_start.gd"),
 	Mode.PICK: preload("res://luxel/arcade/ui/page_pick.gd"),
@@ -93,10 +92,11 @@ func c(name: String) -> Color:
 	return LxPalette.PAL[name]
 
 
+## Darkens the whole real screen (wider than the 320 layout on a phone).
 func dim(a: float) -> void:
 	var col := c("void")
 	col.a = a
-	draw_rect(Rect2(Vector2.ZERO, VIEW), col)
+	draw_rect(LxView.screen_rect(self), col)
 
 
 func blink() -> bool:

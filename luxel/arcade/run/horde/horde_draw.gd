@@ -1,7 +1,7 @@
 extends RefCounted
-## The swarm's drawing (ARCADE_VS_SPEC.md 2.5): one SWARM layer (over the walkers, under the island's canopy) with
-## every visible swarm foe as one draw_texture_rect_region call, y-sorted by a counting sort over the visible rows
-## (walkers, then flyers), plus the death pops; one GROUND layer of shade rects under the walkers (shade.gdshader,
+## The swarm's drawing (ARCADE_VS_SPEC.md 2.5): every visible swarm foe as one draw_texture_rect_region call, y-sorted
+## by a counting sort over the visible rows with the props, Wick and the walking brains: the rows are cut into bands,
+## each a node in the island's y-sorted Sort layer (sync_bands), plus the death pops; one GROUND layer of shade rects under the walkers (shade.gdshader,
 ## like the view's shadows). The code-drawn kinds are baked at setup into one palette-only atlas: per kind 2 frames
 ## x 5 twins (plain, flash = all cream, elite = a 1 px gold rim, ice = frozen, gloam = THE GLOAM TIDE's cold
 ## cinders). The Snuffer and the husk draw the jam's Snuffer hop clips (rimmed body, flash; frozen = the flash sheet
@@ -38,9 +38,8 @@ var r_t := PackedFloat32Array()
 var r_seed := PackedByteArray()
 var r_next := 0
 var atlas: ImageTexture
-var swarm_layer: Node2D
 var ground_layer: Node2D
-var last_us := 0 ## microseconds the last SWARM paint took (the stress harness reads it)
+var last_us := 0 ## microseconds the last frame's sort and band paints took (the stress harness reads it)
 var last_ground_us := 0
 var drawn := 0 ## foes drawn in the last paint
 var _code_size := {} # kind index -> Vector2 (the frame size without the rim)
@@ -54,7 +53,13 @@ var _cy := PackedFloat32Array() # per kind
 var _count := PackedInt32Array()
 var _vis := PackedInt32Array()
 var _rows := PackedInt32Array()
-var _order := PackedInt32Array()
+var _order := PackedInt32Array() # foe slots (or -1 - pop) by row
+var _order_row := PackedInt32Array()
+var _prop_y := PackedInt32Array() # every prop in Sort: its foot's y, and its picture's box
+var _prop_box: Array[Rect2] = []
+var _cut := PackedByteArray() # per visible row: something else stands there
+var _bands: Array[Node2D] = [] # a pool; the first _band_from.size() - 1 are in use
+var _band_from := PackedInt32Array() # per band in use: its first index in _order (and the end)
 
 
 func setup(h) -> void:
@@ -75,12 +80,18 @@ func setup(h) -> void:
 	var cream: Color = LxPalette.PAL["cream"]
 	var ice: Color = LxPalette.PAL["ice"]
 	_ice_mod = Color(ice.r / cream.r, ice.g / cream.g, ice.b / cream.b) # cream flash x this = ice
-	_count.resize(ROWS * 2 + 1)
+	_count.resize(ROWS + 1)
 	ground_layer = run.view.add_layer(run.view.Slot.GROUND, _paint_ground)
 	var shade := ShaderMaterial.new()
 	shade.shader = SHADE
 	ground_layer.material = shade
-	swarm_layer = run.view.add_layer(run.view.Slot.SWARM, _paint_swarm)
+	for prop: Node in run.island.get_node("Sort").get_children():
+		if prop is Sprite2D: # props never move
+			var sp := prop as Sprite2D
+			_prop_y.append(ceili(sp.position.y))
+			_prop_box.append(Rect2(sp.position + sp.get_rect().position, sp.get_rect().size))
+	_cut.resize(ROWS)
+	run.view.syncs.append(sync_bands)
 
 
 ## The code kinds' atlas: rows kind * TWINS + twin, columns the frames; every pixel a palette colour.
@@ -179,125 +190,187 @@ func _look(k: int, s: int) -> int:
 
 # ---- Painters -----------------------------------------------------------------------------------------------------
 
-## Every visible swarm foe, y-sorted (walkers by their feet, then flyers), then the death pops.
-func _paint_swarm(ci: Node2D) -> void:
+## Sorts every visible foe and death pop by its feet's row and cuts the rows into bands wherever something else in the
+## island's Sort layer stands (a prop's foot, Wick, a walking brain). A band's node stands at its cut in Sort, so its
+## foes draw over what is behind them and under what is in front. Runs after every view sync (view.syncs).
+func sync_bands() -> void:
 	var t0 := Time.get_ticks_usec()
 	var h = horde
-	var n: int = h.n
 	var rect: Rect2 = run.view_rect().grow(MARGIN)
-	var top := rect.position.y
+	var top := int(rect.position.y)
 	_count.fill(0)
 	_vis.clear()
 	_rows.clear()
 	var pos: PackedVector2Array = h.pos
 	var flags: PackedInt32Array = h.flags
-	for i in n:
-		var f := flags[i]
-		if f & h.DEAD:
+	for i in int(h.n):
+		if flags[i] & h.DEAD:
 			continue
 		var p := pos[i]
 		if not rect.has_point(p):
 			continue
-		var row := clampi(int(p.y - top), 0, ROWS - 1)
-		if f & h.FLYER:
-			row += ROWS
+		var row := clampi(roundi(p.y) - top, 0, ROWS - 1)
 		_count[row + 1] += 1
 		_vis.append(i)
 		_rows.append(row)
+	drawn = _vis.size()
+	for j in POP_CAP: # a pop is in the list as -1 - j
+		if r_t[j] < 9.0 and rect.has_point(r_pos[j]):
+			var row := clampi(roundi(r_pos[j].y) - top, 0, ROWS - 1)
+			_count[row + 1] += 1
+			_vis.append(-1 - j)
+			_rows.append(row)
 	var total := _vis.size()
-	for r in ROWS * 2:
+	for r in ROWS:
 		_count[r + 1] += _count[r]
 	_order.resize(total)
+	_order_row.resize(total)
 	for j in total:
 		var r := _rows[j]
 		_order[_count[r]] = _vis[j]
+		_order_row[_count[r]] = r
 		_count[r] += 1
-	drawn = total
-	var kind: PackedInt32Array = h.kind
-	var flash_to: PackedFloat32Array = h.flash_to
-	var born: PackedFloat32Array = h.born
-	var now: float = h.clock
-	var seeds: PackedByteArray = h.seed
-	var vel: PackedVector2Array = h.vel
+	_mark_cuts(rect, top)
+	var used := 0
+	var cut := 0 # the row of the last cut at or above the foe
+	var r := 0
+	_band_from.clear()
 	for j in total:
-		var i := _order[j]
-		var k := kind[i]
-		var f := flags[i]
-		var feet := pos[i].round()
-		if _is_code[k]:
-			var twin := PLAIN
-			if f & h.FROZEN:
-				twin = ICE
-			elif flash_to[i] > now:
-				twin = FLASH
-			elif f & h.TIDE:
-				twin = GLOAM
-			elif f & h.ELITE_TINT:
-				twin = ELITE
-			var fr := int((now - born[i]) * _fps[k] + float(seeds[i]) * 0.05) & 1
-			var at := (feet - Vector2(CELL * 0.5, CELL * 0.5 + _cy[k])).round()
-			ci.draw_texture_rect_region(atlas, Rect2(at, Vector2(CELL, CELL)),
-				Rect2(fr * CELL, (k * TWINS + twin) * CELL, CELL, CELL))
-		else:
-			var v := vel[i]
-			var d := 0 if absf(v.x) > absf(v.y) * 0.7 else (1 if v.y >= 0.0 else 2)
-			var clip: Dictionary = _clips[_look(k, seeds[i]) * 3 + d]
-			var size: Vector2 = clip["size"]
-			var anchor: Vector2 = clip["anchor"]
-			var fr := int((now - born[i]) * HOP_FPS + float(seeds[i]) * 0.05) % int(clip["frames"])
-			var mirror := d == 0 and v.x < 0.0
-			var left := feet.x - ((size.x - anchor.x) if mirror else anchor.x)
-			var dest := Rect2(Vector2(left, feet.y - anchor.y), size)
-			if mirror:
-				dest.size.x = -size.x
-			var src := Rect2(fr * size.x, 0.0, size.x, size.y)
-			if f & h.FROZEN:
-				ci.draw_texture_rect_region(clip["flash"], dest, src, _ice_mod)
-			elif flash_to[i] > now:
-				ci.draw_texture_rect_region(clip["flash"], dest, src)
-			else:
-				ci.draw_texture_rect_region(clip["body"], dest, src)
-	_paint_pops(ci, rect)
+		var fresh := j == 0
+		while r <= _order_row[j]:
+			if _cut[r]:
+				cut = r
+				fresh = true
+			r += 1
+		if fresh:
+			if used >= _bands.size():
+				_add_band()
+			var node := _bands[used]
+			node.position = Vector2(0.0, top + cut)
+			node.visible = true
+			node.queue_redraw()
+			_band_from.append(j)
+			used += 1
+	_band_from.append(total)
+	for k in range(used, _bands.size()):
+		_bands[k].visible = false
 	last_us = Time.get_ticks_usec() - t0
 
 
-## The death pops: the Snuffer's pop clip, or a code kind's 2-frame burst of 4 palette pixels.
-func _paint_pops(ci: Node2D, rect: Rect2) -> void:
-	var pal: Dictionary = LxPalette.PAL
-	for j in POP_CAP:
-		var t: float = r_t[j]
-		if t >= 9.0:
-			continue
-		var k: int = r_kind[j]
-		var p: Vector2 = r_pos[j]
-		if not rect.has_point(p):
-			continue
-		if KINDS.KINDS[k]["look"] == "code":
-			if t >= KINDS.POP_TIME:
-				continue
-			var cols: Array = KINDS.POP_COLOURS[KINDS.IDS[k]]
-			var c := (p - Vector2(0.0, float(KINDS.KINDS[k]["cy"]))).round()
-			var spread := 1.0 if t < KINDS.POP_TIME * 0.5 else 3.0
-			for q in 4:
-				var dir: Vector2 = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)][q]
-				ci.draw_rect(Rect2((c + dir * spread).round(), Vector2.ONE), pal[cols[q]])
+## _cut[row] = 1 where a prop, Wick or a walking brain stands in view.
+func _mark_cuts(rect: Rect2, top: int) -> void:
+	_cut.fill(0)
+	for k in _prop_y.size():
+		var row := _prop_y[k] - top
+		if row >= 0 and row < ROWS and _prop_box[k].intersects(rect):
+			_cut[row] = 1
+	var row := ceili(run.view.body.position.y) - top
+	if row >= 0 and row < ROWS:
+		_cut[row] = 1
+	for e in run.enemies:
+		if e.node != null and not e.flyer():
+			row = ceili(e.node.position.y) - top
+			if row >= 0 and row < ROWS:
+				_cut[row] = 1
+
+
+func _add_band() -> void:
+	var node := Node2D.new()
+	node.draw.connect(_paint_band.bind(_bands.size()))
+	run.island.add_actor(node) # after the props: on equal feet a foe is in front
+	_bands.append(node)
+
+
+func _paint_band(k: int) -> void:
+	if k + 1 >= _band_from.size():
+		return
+	var t0 := Time.get_ticks_usec()
+	var ci := _bands[k]
+	ci.draw_set_transform(-ci.position)
+	for j in range(_band_from[k], _band_from[k + 1]):
+		var i := _order[j]
+		if i < 0:
+			_paint_pop(ci, -1 - i)
 		else:
-			var clip: Dictionary = _pop_clips[_look(k, r_seed[j])]
-			var ms := t * 1000.0
-			if ms >= float(clip["total"]):
-				continue
-			var fr := 0
-			var acc := 0.0
-			var lens: PackedFloat32Array = clip["ms"]
-			for q in lens.size():
-				acc += lens[q]
-				if ms < acc:
-					fr = q
-					break
-			var size: Vector2 = clip["size"]
-			var anchor: Vector2 = clip["anchor"]
-			var feet := p.round()
-			ci.draw_texture_rect_region(clip["body"], Rect2(feet - anchor, size), Rect2(fr * size.x, 0.0, size.x, size.y))
+			_paint_foe(ci, i)
+	last_us += Time.get_ticks_usec() - t0
+
+
+func _paint_foe(ci: Node2D, i: int) -> void:
+	var h = horde
+	var now: float = h.clock
+	var k: int = h.kind[i]
+	var f: int = h.flags[i]
+	var feet: Vector2 = h.pos[i].round()
+	var sd: int = h.seed[i]
+	var age: float = now - h.born[i]
+	var flash: bool = h.flash_to[i] > now
+	if _is_code[k]:
+		var twin := PLAIN
+		if f & h.FROZEN:
+			twin = ICE
+		elif flash:
+			twin = FLASH
+		elif f & h.TIDE:
+			twin = GLOAM
+		elif f & h.ELITE_TINT:
+			twin = ELITE
+		var fr := int(age * _fps[k] + float(sd) * 0.05) & 1
+		var at := (feet - Vector2(CELL * 0.5, CELL * 0.5 + _cy[k])).round()
+		ci.draw_texture_rect_region(atlas, Rect2(at, Vector2(CELL, CELL)),
+			Rect2(fr * CELL, (k * TWINS + twin) * CELL, CELL, CELL))
+		return
+	var v: Vector2 = h.vel[i]
+	var d := 0 if absf(v.x) > absf(v.y) * 0.7 else (1 if v.y >= 0.0 else 2)
+	var clip: Dictionary = _clips[_look(k, sd) * 3 + d]
+	var size: Vector2 = clip["size"]
+	var anchor: Vector2 = clip["anchor"]
+	var fr := int(age * HOP_FPS + float(sd) * 0.05) % int(clip["frames"])
+	var mirror := d == 0 and v.x < 0.0
+	var left := feet.x - ((size.x - anchor.x) if mirror else anchor.x)
+	var dest := Rect2(Vector2(left, feet.y - anchor.y), size)
+	if mirror:
+		dest.size.x = -size.x
+	var src := Rect2(fr * size.x, 0.0, size.x, size.y)
+	if f & h.FROZEN:
+		ci.draw_texture_rect_region(clip["flash"], dest, src, _ice_mod)
+	elif flash:
+		ci.draw_texture_rect_region(clip["flash"], dest, src)
+	else:
+		ci.draw_texture_rect_region(clip["body"], dest, src)
+
+
+## Death pop `j`: the Snuffer's pop clip, or a code kind's 2-frame burst of 4 palette pixels.
+func _paint_pop(ci: Node2D, j: int) -> void:
+	var pal: Dictionary = LxPalette.PAL
+	var t: float = r_t[j]
+	var k: int = r_kind[j]
+	var p: Vector2 = r_pos[j]
+	if KINDS.KINDS[k]["look"] == "code":
+		if t >= KINDS.POP_TIME:
+			return
+		var cols: Array = KINDS.POP_COLOURS[KINDS.IDS[k]]
+		var c := (p - Vector2(0.0, float(KINDS.KINDS[k]["cy"]))).round()
+		var spread := 1.0 if t < KINDS.POP_TIME * 0.5 else 3.0
+		for q in 4:
+			var dir: Vector2 = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)][q]
+			ci.draw_rect(Rect2((c + dir * spread).round(), Vector2.ONE), pal[cols[q]])
+		return
+	var clip: Dictionary = _pop_clips[_look(k, r_seed[j])]
+	var ms := t * 1000.0
+	if ms >= float(clip["total"]):
+		return
+	var fr := 0
+	var acc := 0.0
+	var lens: PackedFloat32Array = clip["ms"]
+	for q in lens.size():
+		acc += lens[q]
+		if ms < acc:
+			fr = q
+			break
+	var size: Vector2 = clip["size"]
+	ci.draw_texture_rect_region(clip["body"], Rect2(p.round() - (clip["anchor"] as Vector2), size),
+		Rect2(fr * size.x, 0.0, size.x, size.y))
 
 
 ## A shade rect under every visible walker (the layer's shade shader darkens the ground under it).
@@ -315,6 +388,6 @@ func _paint_ground(ci: Node2D) -> void:
 		var p := pos[i]
 		if not rect.has_point(p):
 			continue
-		var w := 3.0 if kind[i] == KINDS.MITE else 5.0
+		var w := 5.0
 		ci.draw_rect(Rect2((p + Vector2(-floorf(w * 0.5), 0.0)).round(), Vector2(w, 1.0)), Color.WHITE)
 	last_ground_us = Time.get_ticks_usec() - t0
