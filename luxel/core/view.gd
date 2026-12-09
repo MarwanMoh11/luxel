@@ -20,6 +20,8 @@ static var safe_b: float = 0.0
 static var sim_safe_px: Rect2i = Rect2i()
 ## Tests: a fake window size in screen pixels (ZERO = the real window), e.g. an iPhone's 2868x1320.
 static var sim_win_px: Vector2i = Vector2i.ZERO
+## While a cutscene draws the canvas S times bigger (LxCinematic), screen layers are scaled by S: S here, else 1.
+static var layer_k: float = 1.0
 static var _hooked: bool = false
 static var _last_pad: float = 0.0
 static var _last_win: Vector2i = Vector2i.ZERO
@@ -45,10 +47,13 @@ static func pad() -> float:
 
 ## The whole visible screen in `ci`'s local coordinates (works in CanvasLayers with an offset and in the world).
 static func screen_rect(ci: CanvasItem) -> Rect2:
-	var o: Vector2 = Vector2.ZERO
-	if ci != null and ci.is_inside_tree():
-		o = ci.get_global_transform_with_canvas().origin
-	return Rect2(-o.x, -o.y, w, BASE_H)
+	if ci == null or not ci.is_inside_tree():
+		return Rect2(0.0, 0.0, w, BASE_H)
+	var t: Transform2D = ci.get_global_transform_with_canvas()
+	var sc: Vector2 = t.get_scale().abs()
+	var tl: Vector2 = t.affine_inverse() * Vector2.ZERO
+	# the canvas is (w, 180) * layer_k; in this node's units that is / its scale (1 outside a cutscene)
+	return Rect2(tl, Vector2(w, BASE_H) * layer_k / Vector2(maxf(0.001, sc.x), maxf(0.001, sc.y)))
 
 
 ## HUD corner groups, as x shifts inside the centred UI layer: left-anchored elements move by hud_left(),
@@ -144,9 +149,9 @@ static func refresh(win: Window) -> void:
 static func centre_layer(l: CanvasLayer) -> void:
 	if not wide or l == null or not is_instance_valid(l) or l.follow_viewport_enabled:
 		return
-	if l is LxDarknessLayer or l is LxSoldFx:
+	if l is LxDarknessLayer or l is LxSoldFx or l.has_meta(&"lx_cine_native"): # these cover the real view themselves
 		return
-	l.offset.x = pad()
+	l.offset.x = pad() * layer_k
 
 
 static func apply_size(win: Window, ws: Vector2i, safe: Rect2i) -> void:

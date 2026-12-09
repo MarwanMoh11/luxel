@@ -1,0 +1,19 @@
+{
+  "pack_id": "i1_arcade_horde",
+  "owner": "HORDE (arcade VS overhaul, 2026-12-08)",
+  "comment": "LUXEL ARCADE horde strings: the minute bosses, the dawn and THE LAST DARK (luxel/arcade/run/horde/, run/arcade_director.gd). Notes: docs/fullgame/arcade/HORDE.md.",
+  "strings": {
+    "ARCADE_H_BOSS_TOAD": "THE GREAT TOAD",
+    "ARCADE_H_BOSS_MOTHER": "THE SPORE MOTHER",
+    "ARCADE_H_BOSS_PARLIAMENT": "THE PARLIAMENT",
+    "ARCADE_H_BOSS_KING": "THE MAGPIE KING",
+    "ARCADE_H_BOSS_TIDE": "THE GLOAM TIDE",
+    "ARCADE_H_BOSS_SUB": "BRING IT DOWN FOR A CHEST",
+    "ARCADE_H_BOSS_DOWN": "IS DOWN - TAKE THE CHEST",
+    "ARCADE_H_TIDE_END": "THE TIDE EBBS",
+    "ARCADE_H_DAWN": "DAWN",
+    "ARCADE_H_DAWN_SUB": "YOU OUTLASTED THE NIGHT",
+    "ARCADE_H_LAST_DARK": "THE LAST DARK",
+    "ARCADE_H_LAST_DARK_SUB": "NO DAWN TONIGHT. RUN."
+  }
+}

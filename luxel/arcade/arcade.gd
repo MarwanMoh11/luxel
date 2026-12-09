@@ -6,14 +6,23 @@ extends RefCounted
 ## The record (best score, time, combo, runs) lives in the same file: user://luxel1/arcade.cfg, debug runs
 ## user://luxel1/debug_arcade.cfg (as LxSaveService keeps debug slots apart), checks may point `path_override`
 ## anywhere.
+## Save format v2 (ARCADE_VS_SPEC.md 4.5, owned by META): [arcade] unlocked + the bests + runs + version, [meta] gold,
+## [ranks] the stall, [ach] achievements, [life] lifetime counts, [opts] the start card's choices. A file without
+## `version` is v1 and migrates on load (_migrate): it never touches `unlocked` or the bests. The META code
+## (meta/arcade_meta.gd) reads and writes the other sections through value() / put() / flush().
 
 const DIR := "user://luxel1"
 const SECTION := "arcade"
+const VERSION := 2
+const OLD_LIGHT_PER_RUN := 10 # v1 -> v2: the OLD LIGHT gift, gold per night already played
+const OLD_LIGHT_MAX := 300
 const HOST_PATH := "res://luxel/arcade/arcade_host.gd" ## loaded only when the arcade opens: the title and the
 ## switch never depend on the arcade's code compiling
 
 static var host: Node = null ## the open arcade (arcade_host.gd), if any
+static var touch_move := Vector2.ZERO ## the touch stick (arcade_touch.gd), -1..1 each way; zero = none
 static var path_override := ""
+static var backup_overrides := false ## checks: also keep a .bak of a path_override file (off: no litter)
 static var _cfg: ConfigFile = null
 static var _cfg_path := ""
 static var _available := -1 # available() asked once: -1 = not yet
@@ -32,15 +41,88 @@ static func _load() -> ConfigFile:
 		return _cfg
 	_cfg = ConfigFile.new()
 	_cfg_path = p
-	if FileAccess.file_exists(p):
-		_cfg.load(p)
+	var existed := FileAccess.file_exists(p)
+	var read_ok := not existed or _cfg.load(p) == OK
+	if not read_ok:
+		# A file we can't read (cut short by a full disk, or damaged) is never written over: it is kept as .bad, and
+		# the last good copy (.bak, written by every save) stands in, so the unlock and the bests survive.
+		push_warning("LxArcade: %s unreadable, kept as .bad" % p)
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(p), ProjectSettings.globalize_path(p + ".bad"))
+		_cfg = ConfigFile.new()
+		if FileAccess.file_exists(p + ".bak"):
+			read_ok = _cfg.load(p + ".bak") == OK
+			if not read_ok:
+				_cfg = ConfigFile.new()
+	if not _cfg.has_section_key(SECTION, "version"):
+		_migrate(_cfg)
+		if existed and read_ok:
+			_save()
 	return _cfg
 
 
+## v1 (no `version`) -> v2. Keeps [arcade] as it is (unlocked, the bests, runs) and adds what v2 needs: the OLD LIGHT
+## gift (10 gold a night played, at most 300) and the achievements the old bests already earned. A fresh file only
+## gets the version.
+static func _migrate(cfg: ConfigFile) -> void:
+	cfg.set_value(SECTION, "version", VERSION)
+	var runs := int(cfg.get_value(SECTION, "runs", 0))
+	if not cfg.has_section_key("meta", "gold"):
+		cfg.set_value("meta", "gold", mini(OLD_LIGHT_PER_RUN * runs, OLD_LIGHT_MAX))
+		cfg.set_value("meta", "spent", 0)
+		cfg.set_value("meta", "gold_earned", 0)
+	var best_time := float(cfg.get_value(SECTION, "best_time", 0.0))
+	var earned := {"a_survive_5": best_time >= 300.0, "a_survive_10": best_time >= 600.0,
+		"a_level_20": int(cfg.get_value(SECTION, "best_level", 0)) >= 20,
+		"a_combo_500": int(cfg.get_value(SECTION, "best_combo", 0)) >= 500}
+	for id: String in earned:
+		if earned[id]:
+			cfg.set_value("ach", id, true)
+
+
+## A value of the save (META's sections: meta, ranks, ach, life, opts).
+static func value(section: String, key: String, default: Variant = null) -> Variant:
+	var cfg := _load()
+	return cfg.get_value(section, key) if cfg.has_section_key(section, key) else default
+
+
+## Sets a value in memory; flush() writes the file.
+static func put(section: String, key: String, v: Variant) -> void:
+	_load().set_value(section, key, v)
+
+
+## The keys of a section (empty if it has none).
+static func keys(section: String) -> PackedStringArray:
+	var cfg := _load()
+	return cfg.get_section_keys(section) if cfg.has_section(section) else PackedStringArray()
+
+
+## Drops a whole section (the stall's refund).
+static func clear(section: String) -> void:
+	var cfg := _load()
+	if cfg.has_section(section):
+		cfg.erase_section(section)
+
+
+static func flush() -> void:
+	_save()
+
+
+## Writes the file safely: to a .tmp first (a full disk leaves the old file whole), the old file is copied to .bak,
+## then the .tmp takes its place.
 static func _save() -> void:
 	var cfg := _load()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path().get_base_dir()))
-	cfg.save(path())
+	var p := path()
+	var abs_p := ProjectSettings.globalize_path(p)
+	DirAccess.make_dir_recursive_absolute(abs_p.get_base_dir())
+	if cfg.save(p + ".tmp") != OK:
+		DirAccess.remove_absolute(abs_p + ".tmp")
+		push_warning("LxArcade: couldn't write %s (disk full?): the old file is kept" % p)
+		return
+	if (path_override == "" or backup_overrides) and FileAccess.file_exists(p) and ConfigFile.new().load(p) == OK:
+		DirAccess.copy_absolute(abs_p, abs_p + ".bak")
+	if DirAccess.rename_absolute(abs_p + ".tmp", abs_p) != OK:
+		cfg.save(p) # a platform that can't rename over a file
+		DirAccess.remove_absolute(abs_p + ".tmp")
 
 
 ## Drops the cached file (checks that switch path_override or delete the file).
@@ -91,11 +173,10 @@ static func submit(summary: Dictionary) -> bool:
 	return new_best
 
 
-## True if this build can run the arcade: it needs the jam's island and cast (left out of the phone exports, and it
-## has no touch controls).
+## True if this build can run the arcade: it needs the jam's island and cast (phones play it with arcade_touch.gd).
 static func available() -> bool:
 	if _available < 0:
-		_available = int(not OS.has_feature("mobile") and ResourceLoader.exists("res://scenes/world/island.tscn"))
+		_available = int(ResourceLoader.exists("res://scenes/world/island.tscn"))
 	return _available == 1
 
 

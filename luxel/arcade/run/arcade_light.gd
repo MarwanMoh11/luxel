@@ -196,8 +196,11 @@ func wake_on() -> bool:
 	return run.prog.mult["speed"] > 1.0
 
 
-## Wick's lantern glow: brighter as more of the light's forms are on.
+## Wick's lantern glow: brighter as more of the light's forms are on (the VS build: weapons owned, evolutions).
 func glow_tier() -> int:
+	if _vs():
+		var owned: int = run.build.weapons.size() + 2 * run.build.evolved.size()
+		return 0 if owned <= 1 else 1 if owned < 5 else 2
 	var on := int(run.prog.shots > 1) + int(run.prog.pierce > 0) + int(moon_tier() > 0) + int(damage_tier() > 0)
 	on += int(flies() > 0) + int(wake_on())
 	return 0 if on == 0 else 1 if on < 4 else 2
@@ -444,20 +447,8 @@ func draw_shots(ci: CanvasItem, bullets: Array, near: bool) -> void:
 
 ## Fireflies orbiting Wick's feet: call with behind = true before Wick and false after.
 func draw_flies(ci: CanvasItem, feet: Vector2, behind: bool) -> void:
-	var n := fly_count()
-	if n == 0 or stage() >= 2:
-		return
-	var orbit: Array = orbits[str(n)]
-	for k in n:
-		var dart: Dictionary = run.combat.attacks.fly(k)
-		if not dart.is_empty():
-			if not behind: # away from Wick, stinging: always in front
-				var frame := 0 if run.still() else int(run.anim_time / 0.06) % 2
-				_sprite(ci, "dart", _dir_row(dart["vel"]), frame, dart["pos"].round())
-			continue
-		var o: Dictionary = orbit[k][_tick()]
-		if bool(o["behind"]) == behind:
-			_sprite(ci, "firefly", 0, int(o["frame"]), feet + Vector2(o["dx"], o["dy"]))
+	if _vs() and stage() < 2: # FIREFLIES draw their own (the jam's combat is gone from the arcade: INTEGRATE)
+		run.build.draw_flies(ci, feet, behind)
 
 
 ## Fly k of n's place on its orbit right now, from Wick's feet.
@@ -487,6 +478,11 @@ func draw_stream(ci: CanvasItem, emit: Vector2) -> void:
 
 
 # --- internals -----------------------------------------------------------------------------------------------
+
+## The VS build fires this night (its weapons draw their own looks; the jam's forms stay off).
+func _vs() -> bool:
+	return run.get("build") != null
+
 
 func _add(sheet: String, row: int, pos: Vector2, layer: int, at := "") -> void:
 	_put(sheets[sheet], row, pos, layer, Cohort.POS if at == "" else Cohort.EMIT if at == "emit" else Cohort.FEET)

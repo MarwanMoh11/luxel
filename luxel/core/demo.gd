@@ -364,9 +364,9 @@ static func card_summary() -> PackedStringArray:
 
 
 func draw_card(ci: CanvasItem) -> void:
-	var view: Vector2 = ci.get_viewport_rect().size
-	var cx: float = floorf(view.x * 0.5)
-	ci.draw_rect(Rect2(Vector2.ZERO, view), Color(LxPalette.color("void"), 1.0 if _opaque else 0.82))
+	var sr: Rect2 = LxView.screen_rect(ci)
+	var cx: float = floorf(sr.position.x + sr.size.x * 0.5)
+	ci.draw_rect(sr.grow(2.0), Color(LxPalette.color("void"), 1.0 if _opaque else 0.82))
 	var panel := Rect2(cx - 120.0, 22.0, 240.0, 136.0)
 	LxPixelFont.draw_panel(ci, panel, "dusk", "mauve", "night")
 	LxPixelFont.draw_centered(ci, LxStrings.text("DEMO_END_TITLE"), cx, 32.0, LxPalette.color("gold"), 2)

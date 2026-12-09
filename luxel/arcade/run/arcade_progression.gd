@@ -1,17 +1,17 @@
 extends RefCounted
-## The arcade's copy of the jam's scripts/game/run/progression.gd (no GAMER MODE; powers come from the picks,
-## arcade_powers.gd, through gain()).
-## Level, light, the need curve (design 7.3), power multipliers, shots, pierce, hearts.
-## Light comes from shards.gd; sale powers from run._apply_sale (design 9.1: damage, fire, speed and range compound,
-## hearts, shots and pierce add).
+## The arcade's level, light and XP curve (a copy of the jam's scripts/game/run/progression.gd, no GAMER MODE). XP
+## gems on the floor feed the light (pickups/gems.gd: prog.add_light); a full lantern adds a pending level-up that the
+## run turns into a pick. The jam's power multipliers, shots, pierce and hearts are kept at their base for the code
+## that still reads them (the light's forms, the player's hearts); the VS build's stat block does the rest.
 
-# Level curve: need(1) = XP_BASE (the tutorial's six Snuffers), then XP_BASE + XP_LINEAR n + XP_SQUARE n^2 (n = L - 1):
-# 6, 10, 14, 19, 23, 28, 32, 37 ... 96 at L 19. Fitted to design 5's menu table on run_check seeds 1-3 after the
-# forms began to hit hard (2026-10-20; was 1.2 / 0.33, which brought the menus early once kills got faster).
-const XP_BASE := 6.0
-const XP_LINEAR := 4.1
-const XP_SQUARE := 0.12 # the jam had 0.05: the arcade's nights run longer and every kill feeds the lantern
 const EPS := 0.000001
+# The VS curve (ARCADE_VS_SPEC.md 3.8) with a late cubic term (INTEGRATE): need(L) = round(VS_BASE + VS_LINEAR n +
+# VS_SQUARE n^2 + VS_CUBE n^3), n = L - 1: 4, 9, 15 ... 292 at L21, 685 at L31; ~22,000 light to L45, ~31,000 to L50
+# (the spec's square curve alone let a good night reach L68).
+const VS_BASE := 4.0
+const VS_LINEAR := 5.0
+const VS_SQUARE := 0.23
+const VS_CUBE := 0.012
 
 # Base stats (design 6); damage is an int x10 so small % powers count.
 const BASE_DAMAGE := 10
@@ -26,7 +26,7 @@ var run ## the Run (run.gd), duck-typed
 
 var level := 1
 var light := 0.0 ## light toward the next level
-var need := XP_BASE ## light the current level needs
+var need := VS_BASE ## light the current level needs
 var mult := {"damage": 1.0, "fire": 1.0, "speed": 1.0, "range": 1.0} ## compounded: x (1 + v) per sale
 var shots := 1 ## shots per volley
 var pierce := 0
@@ -55,11 +55,10 @@ func reset() -> void:
 	clock_fill = -1.0
 
 
-## Light needed to leave `lvl` (design 7.3).
+## Light needed to leave `lvl` (design 7.3; the VS curve once gems feed the levels).
 func need_for(lvl: int) -> float:
 	var n := float(maxi(lvl, 1) - 1)
-	var v := XP_BASE + XP_LINEAR * n + XP_SQUARE * n * n
-	return roundf(v)
+	return roundf(VS_BASE + VS_LINEAR * n + VS_SQUARE * n * n + VS_CUBE * n * n * n)
 
 
 ## Adds light; returns the level-ups gained (overflow carries over; each one also adds to `pending`).

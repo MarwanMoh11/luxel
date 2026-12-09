@@ -1,39 +1,53 @@
 extends Node2D
-## The arcade's play HUD (320x180, the arcade's own canvas): the lantern's gauge along the top, hearts, level, the
-## clock, the score rolling up, the combo and its multiplier with the chain's draining bar, the dash's readiness,
-## stage and foe banners, score pop-ups over the world, and edge pips for owls locking on and magpies off screen.
-## Every colour from the Last Light palette (LxPalette).
+## The arcade's play HUD (320x180, the arcade's own canvas; JUICE, ARCADE_VS_SPEC.md 5.5): the lantern's gauge
+## along the top (cream while a level-up waits), hearts (and TIN WARD's ring when charged), the level, the clock large
+## and centred, the night's kills and gold rolling up, the minute boss's bar, the score rolling up, the combo and its
+## draining bar, the weapon and passive slots with their level bars (a gold corner when an evolution is ready), the
+## dash's readiness, banners (events.banner: bosses, events, the dawn), score pop-ups over the world, and edge pips
+## for threats off screen: owls locking on, magpies, and in gold elites, bosses and chests. Last Light palette only.
 
 const VIEW := Vector2(320.0, 180.0)
-const ROLL_RATE := 9.0 # the shown score closes this fraction of the gap per second (and at least 1 a frame)
+const ICONS := preload("res://luxel/arcade/ui/item_icons.gd")
+const ROLL_RATE := 9.0 # a rolling counter closes this fraction of its gap per second (and at least 1 a frame)
 const POP_LIFE := 0.9
 const BANNER_LIFE := 2.6
 const WARN_LIFE := 0.2
 const HEART_ROWS: Array[String] = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
+const SLOT_W := 10
+const BOSS_NAME_Y := 30.0 # 5.5 says y 21 / 27; moved under the kills and gold row (y 18), which it would cover
+const BOSS_BAR_Y := 36.0
+const BOSS_BAR_W := 120.0
 
 var run ## arcade_run.gd
 var best := 0 ## the best score before this run (NEW BEST shows once it is passed)
 var shown_score := 0.0
+var shown_kills := 0.0
+var shown_gold := 0.0
 var _pops: Array[Dictionary] = [] # {text, pos (world), t, colour}
 var _banners: Array[Dictionary] = [] # {text, sub, t, colour}
 var _warns: Array[Dictionary] = [] # {pos (world), kind, t}
 var _best_said := false
 var _flash := 0.0 # s of the hurt flash left
 var _mult_pulse := 0.0
+var _gold_pulse := 0.0
 var _last_mult := 1
+var _chests := PackedVector2Array()
 
 
 func setup(r) -> void:
 	run = r
 	run.popped.connect(_on_pop)
-	run.stage_changed.connect(_on_stage)
-	run.debut.connect(_on_debut)
 	run.hurt.connect(func(_hp: int) -> void: _flash = 0.25)
+	if run.events != null:
+		run.events.banner.connect(banner)
+		run.events.gold_changed.connect(func(_t: int, d: int) -> void: _gold_pulse = 0.25 if d > 0 else _gold_pulse)
 
 
 func reset(best_score: int) -> void:
 	best = best_score
 	shown_score = 0.0
+	shown_kills = 0.0
+	shown_gold = 0.0
 	_pops.clear()
 	_banners.clear()
 	_warns.clear()
@@ -52,21 +66,27 @@ func warn(pos: Vector2, kind: String) -> void:
 	_warns.append({"pos": pos, "kind": kind, "t": 0.0})
 
 
-## A banner across the upper middle: `text` large, `sub` small under it.
+## A banner across the upper middle: `text` large, `sub` small under it, `colour` a palette name.
 func banner(text: String, sub: String, colour: String) -> void:
-	_banners.append({"text": text, "sub": sub, "t": 0.0, "colour": colour})
+	_banners.append({"text": text, "sub": sub, "t": 0.0, "colour": colour if LxPalette.PAL.has(colour) else "gold"})
+	if _banners.size() > 4:
+		_banners.pop_front()
+
+
+func _roll(shown: float, target: float, delta: float) -> float:
+	var gap := target - shown
+	if gap > 0.0:
+		return minf(target, shown + maxf(gap * ROLL_RATE * delta, 1.0))
+	return target
 
 
 func _process(delta: float) -> void:
 	if run == null:
 		return
-	var gap := float(run.score) - shown_score
-	if gap > 0.0:
-		shown_score = minf(float(run.score), shown_score + maxf(gap * ROLL_RATE * delta, 1.0))
-	else:
-		shown_score = float(run.score)
-	var frozen: bool = run.paused
-	if not frozen:
+	shown_score = _roll(shown_score, float(run.score), delta)
+	shown_kills = _roll(shown_kills, float(run.kills()), delta)
+	shown_gold = _roll(shown_gold, float(_gold()), delta)
+	if not run.paused:
 		for p: Dictionary in _pops:
 			p["t"] = float(p["t"]) + delta
 		_pops = _pops.filter(func(p: Dictionary) -> bool: return float(p["t"]) < POP_LIFE)
@@ -79,6 +99,7 @@ func _process(delta: float) -> void:
 		_warns = _warns.filter(func(w: Dictionary) -> bool: return float(w["t"]) < WARN_LIFE)
 		_flash = maxf(_flash - delta, 0.0)
 		_mult_pulse = maxf(_mult_pulse - delta, 0.0)
+		_gold_pulse = maxf(_gold_pulse - delta, 0.0)
 	var m: int = run.multiplier()
 	if m > _last_mult:
 		_mult_pulse = 0.35
@@ -90,13 +111,20 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _gold() -> int:
+	return 0 if run.pickups == null else int(run.pickups.gold)
+
+
 func _draw() -> void:
 	if run == null or not run.started:
 		return
 	_draw_gauge()
 	_draw_hearts()
+	_draw_counts()
+	_draw_boss()
 	_draw_score()
 	_draw_combo()
+	_draw_slots()
 	_draw_dash()
 	_draw_pops()
 	_draw_warns()
@@ -123,17 +151,22 @@ func _draw_gauge() -> void:
 		draw_rect(Rect2(0, 0, VIEW.x, 3), _c("cream"))
 	LxPixelFont.draw(self, LxStrings.fmt("ARCADE_HUD_LEVEL", [run.prog.level]), Vector2(4, 15), _c("apricot"))
 	var t: String = LxStrings.format_time(run.run_time)
-	LxPixelFont.draw_centered(self, t, VIEW.x * 0.5, 6.0, _c("cream"))
+	LxPixelFont.draw_centered(self, t, VIEW.x * 0.5, 5.0, _c("cream"), 2)
 
 
 func _draw_hearts() -> void:
 	var p = run.player
-	for i in int(p.max_hp):
+	var n := int(p.max_hp)
+	for i in n:
 		var full: bool = i < int(p.hp)
 		var at := Vector2(4 + i * 9, 6)
 		_heart(at, _c("coral") if full else _c("dusk"), _c("night"))
 		if full:
 			draw_rect(Rect2(at + Vector2(1, 1), Vector2(1, 1)), _c("rose"))
+	if p.has_method("ward_ready") and p.ward_ready():
+		var c := Vector2(4 + n * 9 + 3, 9)
+		draw_arc(c, 3.0, 0.0, TAU, 12, _c("ice"), 1.0)
+		draw_rect(Rect2(c - Vector2(0, 1), Vector2(1, 2)), _c("sky"))
 
 
 func _heart(at: Vector2, fill: Color, edge: Color) -> void:
@@ -146,9 +179,45 @@ func _heart(at: Vector2, fill: Color, edge: Color) -> void:
 				draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), edge)
 
 
+## Kills (right-aligned to x 156) and the night's gold (from x 164), y 18.
+func _draw_counts() -> void:
+	var k := str(int(shown_kills))
+	LxPixelFont.draw_right(self, k, 156.0, 18.0, _c("stone"))
+	var kx := 156.0 - LxPixelFont.width(k) - 5.0
+	draw_rect(Rect2(kx + 1, 18, 1, 1), _c("mauve"))
+	draw_rect(Rect2(kx, 19, 3, 1), _c("mauve"))
+	draw_rect(Rect2(kx, 20, 1, 1), _c("mauve"))
+	draw_rect(Rect2(kx + 2, 20, 1, 1), _c("mauve"))
+	var g := 164.0
+	draw_rect(Rect2(g, 18, 3, 3), _c("apricot"))
+	draw_rect(Rect2(g + 1, 18, 1, 3), _c("gold"))
+	draw_rect(Rect2(g, 19, 3, 1), _c("gold"))
+	draw_rect(Rect2(g + 1, 19, 1, 1), _c("cream"))
+	LxPixelFont.draw(self, str(int(shown_gold)), Vector2(g + 5, 18), _c("cream" if _gold_pulse > 0.0 else "gold"))
+
+
+func _draw_boss() -> void:
+	if run.horde == null:
+		return
+	var bars: Array = run.horde.bosses()
+	if bars.is_empty():
+		return
+	var b: Dictionary = bars[0]
+	var name_id := str(b.get("name", ""))
+	var label := LxStrings.text(name_id) if LxStrings.has_id(name_id) else name_id
+	LxPixelFont.draw_centered(self, label, VIEW.x * 0.5, BOSS_NAME_Y, _c("gold"))
+	var x := roundf((VIEW.x - BOSS_BAR_W) * 0.5)
+	var u := clampf(float(b.get("hp", 0)) / maxf(float(b.get("max_hp", 1)), 1.0), 0.0, 1.0)
+	draw_rect(Rect2(x - 1, BOSS_BAR_Y - 1, BOSS_BAR_W + 2, 5), _c("void"))
+	draw_rect(Rect2(x, BOSS_BAR_Y, BOSS_BAR_W, 3), _c("dusk"))
+	draw_rect(Rect2(x, BOSS_BAR_Y, roundf(BOSS_BAR_W * u), 3), _c("coral"))
+	draw_rect(Rect2(x, BOSS_BAR_Y, roundf(BOSS_BAR_W * u), 1), _c("apricot"))
+	if bars.size() > 1:
+		LxPixelFont.draw(self, "+%d" % (bars.size() - 1), Vector2(x + BOSS_BAR_W + 4, BOSS_BAR_Y - 1), _c("stone"))
+
+
 func _draw_score() -> void:
-	var s := str(int(shown_score))
-	LxPixelFont.draw_right(self, s, VIEW.x - 4.0, 6.0, _c("cream"), 2)
+	LxPixelFont.draw_right(self, str(int(shown_score)), VIEW.x - 4.0, 6.0, _c("cream"), 2)
 
 
 func _draw_combo() -> void:
@@ -165,10 +234,40 @@ func _draw_combo() -> void:
 	draw_rect(Rect2(VIEW.x - 44.0, y, roundf(40.0 * u), 2.0), _c(colour if u > 0.3 else "coral"))
 
 
+## Weapons at (4, 159), passives at (4, 170): a 9x9 picture each, a 1 px level bar under it (y 168 / 179).
+func _draw_slots() -> void:
+	if run.build == null:
+		return
+	var list: Array = run.build.slots()
+	var wi := 0
+	var pi := 0
+	for s: Dictionary in list:
+		var weapon := str(s.get("kind", "")) == "weapon"
+		var i := wi if weapon else pi
+		if i >= 6:
+			continue
+		var at := Vector2(4 + i * SLOT_W, 159 if weapon else 170)
+		draw_rect(Rect2(at - Vector2.ONE, Vector2(11, 11)), _c("void"))
+		ICONS.draw_small(self, str(s.get("icon", s.get("id", ""))), at)
+		var lv := int(s.get("level", 0))
+		var mx := maxi(int(s.get("max", 1)), 1)
+		var bar_y := at.y + 9.0
+		draw_rect(Rect2(at.x, bar_y, 9, 1), _c("dusk"))
+		draw_rect(Rect2(at.x, bar_y, roundf(9.0 * float(lv) / float(mx)), 1),
+			_c("gold" if bool(s.get("evolved", false)) else "cream" if lv >= mx else "lime"))
+		if bool(s.get("ready", false)) and fmod(run.anim_time, 0.6) < 0.45:
+			draw_rect(Rect2(at + Vector2(6, -1), Vector2(4, 1)), _c("gold"))
+			draw_rect(Rect2(at + Vector2(9, -1), Vector2(1, 4)), _c("gold"))
+		if weapon:
+			wi += 1
+		else:
+			pi += 1
+
+
 func _draw_dash() -> void:
 	var p = run.player
 	var r: float = p.dash_ready()
-	var at := Vector2(4, VIEW.y - 9)
+	var at := Vector2(70, 171)
 	var ink := "gold" if r >= 1.0 else "mauve"
 	LxPixelFont.draw(self, LxStrings.text("ARCADE_HUD_DASH"), at, _c(ink))
 	draw_rect(Rect2(at + Vector2(20, 1), Vector2(22, 3)), _c("dusk"))
@@ -186,16 +285,31 @@ func _draw_pops() -> void:
 
 func _draw_warns() -> void:
 	var o: Vector2 = run.view.origin()
-	var centre := VIEW * 0.5
 	for w: Dictionary in _warns:
-		var d: Vector2 = (w["pos"] as Vector2) - o - centre
-		if d.length() < 1.0:
+		_pip((w["pos"] as Vector2) - o, "coral" if w["kind"] == "owl" else "sky", false)
+	var rect: Rect2 = run.view_rect()
+	for e in run.enemies:
+		if e.dead or not (e.has_meta("lx_elite") or e.has_meta("lx_boss")) or rect.has_point(e.pos):
 			continue
-		var k := minf((centre.x - 6.0) / maxf(absf(d.x), 0.01), (centre.y - 6.0) / maxf(absf(d.y), 0.01))
-		var at: Vector2 = (centre + d * minf(k, 1.0)).round()
-		var c := _c("coral") if w["kind"] == "owl" else _c("sky")
-		draw_rect(Rect2(at - Vector2(2, 2), Vector2(5, 5)), _c("night"))
-		draw_rect(Rect2(at - Vector2(1, 1), Vector2(3, 3)), c)
+		_pip(e.pos - o, "gold", e.has_meta("lx_boss"))
+	if run.pickups != null:
+		run.pickups.items.chests(_chests)
+		for c in _chests:
+			if not rect.has_point(c):
+				_pip(c - o, "apricot", false)
+
+
+## An edge pip toward screen point `p` (off screen): `big` for a boss.
+func _pip(p: Vector2, colour: String, big: bool) -> void:
+	var centre := VIEW * 0.5
+	var d := p - centre
+	if d.length() < 1.0:
+		return
+	var k := minf((centre.x - 6.0) / maxf(absf(d.x), 0.01), (centre.y - 6.0) / maxf(absf(d.y), 0.01))
+	var at: Vector2 = (centre + d * minf(k, 1.0)).round()
+	var h := 3 if big else 2
+	draw_rect(Rect2(at - Vector2(h, h), Vector2(h * 2 + 1, h * 2 + 1)), _c("night"))
+	draw_rect(Rect2(at - Vector2(h - 1, h - 1), Vector2(h * 2 - 1, h * 2 - 1)), _c(colour))
 
 
 func _draw_banners() -> void:
@@ -215,13 +329,3 @@ func _on_pop(text: String, pos: Vector2, colour: String) -> void:
 	_pops.append({"text": text, "pos": pos, "t": 0.0, "colour": colour})
 	if _pops.size() > 24:
 		_pops.pop_front()
-
-
-func _on_stage(k: int) -> void:
-	banner(LxStrings.text("ARCADE_STAGE_%d" % mini(k, 4)), LxStrings.fmt("ARCADE_STAGE_BONUS", [k * run.STAGE_BONUS]), "coral")
-
-
-func _on_debut(id: String) -> void:
-	var key := "ARCADE_FOE_" + id.to_upper()
-	if LxStrings.has_id(key):
-		banner(LxStrings.text(key), "", "apricot")

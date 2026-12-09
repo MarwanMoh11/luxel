@@ -38,7 +38,7 @@ var _r_from: float = 1.0
 var _r_to: float = 1.0
 var _r_t: float = 0.0
 var _r_s: float = 0.0
-var _layers: Dictionary = {}    # CanvasLayer -> its own scale before the scene
+var _layers: Dictionary = {}    # CanvasLayer -> [its own scale, its offset] before the scene
 var _zr: int = 1                # the whole camera zoom the world is drawn at while big
 var _move_zr: int = 0           # the zoom a move draws at (the widest view it passes through); 0 = not moving
 var _k: float = 1.0             # the screen pass's magnification (1 = off)
@@ -168,7 +168,7 @@ func _fit(r: float) -> float:
 	var rmax: float = minf(r, 2.5)
 	if Lx.camera != null and is_instance_valid(Lx.camera):
 		var wb: Rect2 = Lx.camera.world_bounds
-		rmax = minf(rmax, minf(wb.size.x / LxView.BASE_W, wb.size.y / LxView.BASE_H)) # never past the map's edge
+		rmax = minf(rmax, minf(wb.size.x / LxView.width(), wb.size.y / LxView.BASE_H)) # never past the map's edge
 	if _mode() == "cam":
 		return maxf(1.0, rmax)
 	if not _big:
@@ -224,7 +224,7 @@ func _make_post() -> void:
 	var rect := ColorRect.new()
 	rect.material = _post_mat
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rect.size = Vector2(LxView.BASE_W * _s, LxView.BASE_H * _s)
+	rect.size = Vector2(LxView.width() * _s, LxView.BASE_H * _s)
 	_post.add_child(rect)
 	var ui: Node = Lx.ui if (Lx.ui != null and is_instance_valid(Lx.ui) and Lx.ui.get_parent() != null) else null
 	if ui != null:
@@ -244,17 +244,20 @@ static func _mode() -> String:
 
 func _go_big() -> void:
 	var win: Window = get_tree().root
-	if LxView.wide or DisplayServer.get_name() == "headless" or win == null or _mode() != "big":
+	# headless runs only when a test fakes a phone window (LxView.sim_win_px)
+	if (DisplayServer.get_name() == "headless" and LxView.sim_win_px == Vector2i.ZERO) or win == null or _mode() != "big":
 		return
 	if win.content_scale_mode != Window.CONTENT_SCALE_MODE_VIEWPORT or Lx.camera == null or not is_instance_valid(Lx.camera):
 		return
-	var ws: Vector2i = win.size
-	_s = maxi(1, mini(int(ws.x / LxView.BASE_W), int(ws.y / LxView.BASE_H)))
+	var ws: Vector2i = LxView.sim_win_px if LxView.sim_win_px != Vector2i.ZERO else win.size
+	# wide mode (phones): the canvas is the wide view (LxView.width() x 180) times S, still one whole step per pixel
+	_s = maxi(1, mini(int(ws.x / LxView.width()), int(ws.y / LxView.BASE_H)))
 	if _s < 2:
 		return
 	_big = true
 	_base_size = win.content_scale_size
-	win.content_scale_size = Vector2i(int(LxView.BASE_W) * _s, int(LxView.BASE_H) * _s)
+	win.content_scale_size = Vector2i(int(LxView.width()) * _s, int(LxView.BASE_H) * _s)
+	LxView.layer_k = float(_s)
 	Lx.camera.zoom = Vector2.ONE * float(_s)
 	_zr = _s; _k = 1.0
 	for n: Node in win.find_children("*", "CanvasLayer", true, false):
@@ -273,8 +276,12 @@ func _scale_layer(l: CanvasLayer) -> void:
 		return
 	if l.follow_viewport_enabled or l is LxDarknessLayer or l.has_meta(NATIVE):
 		return
-	_layers[l] = l.scale
+	var off0: Vector2 = l.offset
+	if LxView.wide and is_equal_approx(off0.x, LxView.pad() * float(_s)): # LxView centred it after the canvas grew
+		off0.x = LxView.pad()
+	_layers[l] = [l.scale, off0]
 	l.scale = l.scale * float(_s)
+	l.offset = off0 * float(_s) # wide mode's centring pad grows with the canvas
 
 
 func _go_small() -> void:
@@ -293,8 +300,10 @@ func _go_small() -> void:
 		get_tree().node_added.disconnect(_on_node_added)
 	for l: Variant in _layers.keys():
 		if is_instance_valid(l):
-			(l as CanvasLayer).scale = _layers[l] as Vector2
+			(l as CanvasLayer).scale = (_layers[l] as Array)[0] as Vector2
+			(l as CanvasLayer).offset = (_layers[l] as Array)[1] as Vector2
 	_layers.clear()
+	LxView.layer_k = 1.0
 	if Lx.camera != null and is_instance_valid(Lx.camera):
 		Lx.camera.zoom = Vector2.ONE
 

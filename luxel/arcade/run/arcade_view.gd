@@ -25,6 +25,10 @@ const CELL := 4 ## px: open()'s lookup grid over the map
 const CELL_LAYERS := 7 ## the physics layers the grid knows: walk, shots, rough
 const CELL_INSIDE := 128 ## grid bit: the cell and 1 px around it are inside the rim
 const CELL_EDGE := 64 ## grid bit while building: a rim edge comes within 1 px of the cell
+## Draw slots for the VS streams' layers (add_layer): GROUND under every actor (gems, coins, chests, telegraphs),
+## SWARM over the walkers and under the island's Over layer (the batched swarm), ABOVE over shots and shards
+## (weapon effects, damage numbers in the world).
+enum Slot { GROUND, SWARM, ABOVE }
 
 var run ## the Run (run.gd), duck-typed
 var camera: Camera2D
@@ -34,9 +38,11 @@ var body: CharacterBody2D ## Wick's feet on the walk layer; also the node that d
 var above: Node2D ## flyers, hazards, shots, impacts, shards
 var shake := 0.0 ## seconds of screen shake left
 var eyes_hidden := false ## the ending draws its own eyes (run.hide_eyes)
+var wick_painters: Array[Callable] = [] ## func(ci: CanvasItem, feet: Vector2): drawn over Wick (META's hats)
 
 var _soil: Array[Dictionary] = [] # kicked-up flecks: {pos, vel, t, c}
 var _under: Array[Node2D] = []
+var _extra: Array[Node2D] = [] # the streams' layers (add_layer), redrawn every sync
 var _rim := PackedVector2Array()
 var _query := PhysicsPointQueryParameters2D.new()
 var _space: PhysicsDirectSpaceState2D
@@ -157,6 +163,8 @@ func sync() -> void:
 	for layer in _under:
 		layer.queue_redraw()
 	above.queue_redraw()
+	for layer in _extra:
+		layer.queue_redraw()
 	for e in run.enemies:
 		_place(e)
 	for r in run.remnants:
@@ -171,6 +179,37 @@ func origin() -> Vector2:
 ## Wick's body node to `feet` (restart, intro).
 func place_wick(feet: Vector2) -> void:
 	body.position = feet
+
+
+## A new draw layer in `slot` (Slot) for a stream: `painter` is called with the layer node (world coordinates,
+## like every island layer) whenever it redraws, which is every sync. Layers in one slot draw in the order added.
+func add_layer(slot: int, painter: Callable) -> Node2D:
+	var island: Island = run.island
+	var layer := Node2D.new()
+	layer.draw.connect(painter.bind(layer))
+	match slot:
+		Slot.GROUND:
+			island.add_child(layer)
+			island.move_child(layer, island.get_node("Sort").get_index())
+		Slot.SWARM:
+			island.add_child(layer)
+			island.move_child(layer, island.get_node("Over").get_index())
+		_:
+			island.add_child(layer) # after Above (and any ABOVE layer added before)
+	_extra.append(layer)
+	return layer
+
+
+## The swarm's walk test: true if `p` may be blocked, from the grid alone (no physics query, no polygon test): off the
+## grid, a cell a rim edge comes near or outside the rim, or a cell a collider on `mask` comes within 1 px of.
+## Stricter than open() near edges and props, so a swarm foe never walks where open() would say no.
+func blocked_fast(p: Vector2, mask := WALK_LAYER) -> bool:
+	var x := floori(p.x / CELL)
+	var y := floori(p.y / CELL)
+	if x < 0 or y < 0 or x >= _cols or y >= _rows:
+		return true
+	var cell := _cells[y * _cols + x]
+	return cell & CELL_INSIDE == 0 or cell & mask != 0
 
 
 ## True if `p` is on the island (unless `rim` is false) and clear of colliders on physics `mask`
@@ -386,6 +425,8 @@ func _paint_wick() -> void:
 	if behind:
 		light.draw_layer(body, LIGHT.OVER_HERO, feet, emit)
 	run.wick.draw(body, feet)
+	for painter in wick_painters:
+		painter.call(body, feet)
 	if not behind:
 		light.draw_layer(body, LIGHT.OVER_HERO, feet, emit)
 	if flies:

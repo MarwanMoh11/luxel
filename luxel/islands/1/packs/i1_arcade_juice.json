@@ -1,0 +1,17 @@
+{
+  "pack_id": "i1_arcade_juice",
+  "owner": "JUICE (arcade VS overhaul, 2026-12-09)",
+  "comment": "LUXEL ARCADE juice strings: the floor pickups' callouts and the chest fanfare (luxel/arcade/run/pickups/, ui/page_chest.gd). Notes: docs/fullgame/arcade/JUICE.md.",
+  "strings": {
+    "ARCADE_J_VACUUM": "MOON PULL!",
+    "ARCADE_J_BOMB": "BELL BURST!",
+    "ARCADE_J_FREEZE": "STILL NIGHT!",
+    "ARCADE_J_CHEST": "A CHEST!",
+    "ARCADE_J_EVOLVED": "EVOLVED!",
+    "ARCADE_J_LEVEL": "LV %d TO %d",
+    "ARCADE_J_NEW": "NEW",
+    "ARCADE_J_GOLD": "+%d GOLD",
+    "ARCADE_J_TAKE": "SPACE: TAKE",
+    "ARCADE_J_SHOW": "SPACE: SHOW ALL"
+  }
+}

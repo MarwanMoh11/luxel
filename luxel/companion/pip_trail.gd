@@ -9,7 +9,9 @@ const LxCueFxRef := preload("res://luxel/ui/cue_fx.gd")
 const NODE_NAME: String = "PipTrail"
 const PAL: Dictionary = LxPalette.PAL
 const DROP_S: float = 0.38       # a seed falls from Pip to the ground
-const TAKE_R: float = 11.0       # Wick walks over it: it rises into his lantern
+const TAKE_R: float = 10.0       # a pulled seed this close to Wick is taken: it rises into his lantern
+const MAGNET_R: float = 84.0     # Marwan 2026-12-08: very forgiving: any seed this near flies to Wick
+const MAGNET_SPEED: float = 240.0 # px/s at the edge of the pull, x3 when it is close
 const TAKE_S: float = 0.42
 const PULSE_SPEED: float = 150.0 # px/s along the trail, toward the thief
 const PULSE_EVERY: float = 1.8
@@ -78,8 +80,16 @@ func _process(delta: float) -> void:
 					0.9 * (0.7 if LxHudFx.flash_reduced() else 1.0), 0.8)
 		if float(s["take_t"]) >= 0.0:
 			s["take_t"] = float(s["take_t"]) + delta
-		elif float(s["t"]) >= DROP_S and wpos.distance_to(s["pos"] as Vector2) <= TAKE_R:
-			s["take_t"] = 0.0
+		elif float(s["t"]) >= DROP_S and _fade_t < 0.0:
+			var cur: Vector2 = s.get("mag", s["pos"]) as Vector2
+			var to: Vector2 = wpos + Vector2(0.0, -6.0) # his lantern
+			var d: float = cur.distance_to(to)
+			if s.has("mag") or d <= MAGNET_R:
+				var sp: float = MAGNET_SPEED * (1.0 + 2.0 * (1.0 - clampf(d / MAGNET_R, 0.0, 1.0)))
+				cur = cur.move_toward(to, sp * delta)
+				s["mag"] = cur
+				if cur.distance_to(to) <= TAKE_R:
+					s["take_t"] = 0.0
 	if _fade_t >= 0.0:
 		_fade_t += delta
 		if _fade_t >= FADE_S + 0.4:
@@ -110,9 +120,8 @@ func _draw() -> void:
 
 
 # --- the seeds and the nest's stolen shinies (above the night) ------------------------------------------------
-# D4I LEGIBLE (blind review 5.1: "the dots are tiny and I only saw them by zooming"): each seed is a 5 px mote of
-# light with a dark drop and a glow on the ground, the pulse runs along the trail more often and burns wider, and a
-# landing seed lifts the night round it for a moment.
+# Each seed is a 3 px mote of light with a dark drop (Marwan 2026-12-08: much smaller than D4I's 5 px), a pulse runs
+# along the trail, a landing seed lifts the night round it, and any seed within MAGNET_R flies into Wick's lantern.
 
 func _draw_seeds() -> void:
 	draw_count += 1
@@ -139,12 +148,12 @@ func _draw_seeds() -> void:
 		var take_t: float = float(s["take_t"])
 		if take_t >= TAKE_S:
 			continue
-		var at: Vector2 = p
+		var at: Vector2 = s.get("mag", p) as Vector2
 		if t < DROP_S:
 			var u: float = t / DROP_S
 			at = (s["from"] as Vector2).lerp(p, u * u)
 		if take_t >= 0.0:
-			at = p + Vector2(0.0, -16.0 * take_t / TAKE_S)
+			at = (s.get("mag", p) as Vector2) + Vector2(0.0, -8.0 * take_t / TAKE_S)
 		var fade_u: float = 0.0
 		if _fade_t >= 0.0:
 			var my_t: float = _fade_t - float(i) / maxf(1.0, float(n)) * 0.9
@@ -163,22 +172,15 @@ func _draw_seeds() -> void:
 		var q: Vector2 = at.round()
 		if t >= DROP_S and take_t < 0.0:
 			# its glow on the ground: a short lit smear under it
-			draw_rect_on(Rect2(q + Vector2(-3.0, 3.0), Vector2(7.0, 1.0)), Color(PAL["teal"] as Color, 0.85))
-			draw_rect_on(Rect2(q + Vector2(-2.0, 4.0), Vector2(5.0, 1.0)), Color(PAL["teal"] as Color, 0.45))
+			draw_rect_on(Rect2(q + Vector2(-1.0, 2.0), Vector2(3.0, 1.0)), Color(PAL["teal"] as Color, 0.6))
 		# a dark drop round the mote so it reads on lit paving as well as on the night grass
-		draw_rect_on(Rect2(q + Vector2(-3.0, -1.0), Vector2(7.0, 3.0)), Color(PAL["void"] as Color, 0.55))
-		draw_rect_on(Rect2(q + Vector2(-1.0, -3.0), Vector2(3.0, 7.0)), Color(PAL["void"] as Color, 0.55))
-		draw_rect_on(Rect2(q + Vector2(-2.0, 0.0), Vector2(5.0, 1.0)), arm)
-		draw_rect_on(Rect2(q + Vector2(0.0, -2.0), Vector2(1.0, 5.0)), arm)
-		draw_rect_on(Rect2(q + Vector2(-1.0, -1.0), Vector2(3.0, 3.0)), arm)
+		draw_rect_on(Rect2(q + Vector2(-1.0, -1.0), Vector2(3.0, 3.0)), Color(PAL["void"] as Color, 0.5))
+		draw_rect_on(Rect2(q + Vector2(-1.0, 0.0), Vector2(3.0, 1.0)), arm)
+		draw_rect_on(Rect2(q + Vector2(0.0, -1.0), Vector2(1.0, 3.0)), arm)
 		draw_rect_on(Rect2(q, Vector2(1.0, 1.0)), core)
-		if hot:
-			draw_rect_on(Rect2(q + Vector2(-1.0, 0.0), Vector2(3.0, 1.0)), core)
-			draw_rect_on(Rect2(q + Vector2(0.0, -1.0), Vector2(1.0, 3.0)), core)
-			if not fred:
-				draw_rect_on(Rect2(q + Vector2(-4.0, 0.0), Vector2(1.0, 1.0)), PAL["lime"] as Color)
-				draw_rect_on(Rect2(q + Vector2(4.0, 0.0), Vector2(1.0, 1.0)), PAL["lime"] as Color)
-				draw_rect_on(Rect2(q + Vector2(0.0, -4.0), Vector2(1.0, 1.0)), PAL["lime"] as Color)
+		if hot and not fred:
+			draw_rect_on(Rect2(q + Vector2(-2.0, 0.0), Vector2(1.0, 1.0)), Color(PAL["lime"] as Color, 0.7))
+			draw_rect_on(Rect2(q + Vector2(2.0, 0.0), Vector2(1.0, 1.0)), Color(PAL["lime"] as Color, 0.7))
 	var cp: Vector2 = LxPipDemo.captive_pos()
 	if cp.is_finite() and _fade_t < 0.0:
 		_draw_pointer(cp, fred)

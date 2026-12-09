@@ -7,6 +7,7 @@ extends CanvasLayer
 ## no main-game node sees input while the arcade is open.
 
 const GAME := preload("res://luxel/arcade/arcade_game.gd")
+const TOUCH := preload("res://luxel/arcade/arcade_touch.gd")
 const VIEW := Vector2i(320, 180)
 const LAYER := 120
 const FADE_IN := 0.35
@@ -63,6 +64,9 @@ func _ready() -> void:
 	game.set("quiet", quiet)
 	_viewport.add_child(game)
 	game.connect("leave_requested", close)
+	var touch: Node2D = TOUCH.new()
+	touch.set("host", self)
+	add_child(touch)
 	_fit()
 	get_tree().root.size_changed.connect(_fit)
 	_container.modulate = Color(1, 1, 1, 0) # a short fade in from the night
@@ -75,6 +79,7 @@ func _ready() -> void:
 func close() -> void:
 	if LxArcade.host == self:
 		LxArcade.host = null
+	LxArcade.touch_move = Vector2.ZERO
 	if get_tree().root.size_changed.is_connected(_fit):
 		get_tree().root.size_changed.disconnect(_fit)
 	_resume_main()
@@ -82,7 +87,18 @@ func close() -> void:
 	queue_free()
 
 
+## The arcade's 320x180 screen's top-left on the real screen (arcade_touch.gd maps fingers through it).
+func origin() -> Vector2:
+	return _container.position if _container != null else Vector2.ZERO
+
+
+func _process(_delta: float) -> void:
+	if offset != Vector2.ZERO: # wide mode centres every new layer (LxView.centre_layer); this one fills the real screen
+		offset = Vector2.ZERO
+
+
 func _fit() -> void:
+	offset = Vector2.ZERO
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	_bg.position = Vector2.ZERO
 	_bg.size = size
@@ -92,6 +108,9 @@ func _fit() -> void:
 
 func _input(event: InputEvent) -> void:
 	if game == null:
+		return
+	if event is InputEventMouse and TOUCH.touchy():
+		get_viewport().set_input_as_handled() # a finger's copy as a mouse: arcade_touch.gd reads the finger itself
 		return
 	var mouse: Vector2
 	if event is InputEventMouse:

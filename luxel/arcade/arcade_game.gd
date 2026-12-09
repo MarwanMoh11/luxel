@@ -1,11 +1,13 @@
 extends Node2D
 ## The arcade's root inside its SubViewport (arcade_host.gd): the jam's Last Light island (scenes/world/island.tscn),
-## the arcade run, its sound, HUD and cards, and the flow between them: START -> PLAY <-> PICK / PAUSE -> OVER ->
-## again or leave. Input comes from the host (handle_event): keys, the pad and the mouse, never the main game's.
+## the arcade run, its sound, HUD and cards, and the flow between them: START -> PLAY <-> PICK / CHEST / PAUSE ->
+## OVER -> again or leave. Input comes from the host (handle_event) as words (arcade_input.gd): PLAY is handled here,
+## every card's keys by its page (ui/page_*.gd) through the screens host. Owned by INTEGRATE (ARCADE_VS_SPEC.md 6).
+## Pages call the public flow API below: start(), pause(), take(), skip_pick(), close_chest(), leave().
 
 signal leave_requested()
 
-enum Flow { START, PLAY, PICK, PAUSE, OVER }
+enum Flow { START, PLAY, PICK, PAUSE, OVER, CHEST }
 
 const ISLAND_SCENE := "res://scenes/world/island.tscn"
 const RUN := preload("res://luxel/arcade/run/arcade_run.gd")
@@ -13,9 +15,12 @@ const FX := preload("res://luxel/arcade/arcade_fx.gd")
 const SHARD_AUDIO := preload("res://scripts/game/fx/shard_audio.gd")
 const HUD := preload("res://luxel/arcade/arcade_hud.gd")
 const SCREENS := preload("res://luxel/arcade/arcade_screens.gd")
+const INPUT := preload("res://luxel/arcade/arcade_input.gd")
+const META := preload("res://luxel/arcade/meta/arcade_meta.gd")
 const Modes := SCREENS.Mode
 const PICK_GUARD := 0.35 # s a fresh pick ignores presses (no card taken by a dash or move key in flight)
 const OVER_GUARD := 0.8 # s the results ignore AGAIN
+const CHEST_GUARD := 0.5 # s a fresh chest ignores presses (the reveal can't be skipped by a key already in flight)
 
 var flow: int = Flow.START
 var run: RUN
@@ -59,8 +64,9 @@ func _ready() -> void:
 	add_child(run)
 	run.setup(island, fx, shard_audio, hud)
 	hud.setup(run)
-	screens.setup(run)
+	screens.setup(run, self)
 	run.picks_ready.connect(_on_picks)
+	run.chest_ready.connect(_on_chest)
 	run.died.connect(_on_died)
 	to_start()
 
@@ -74,14 +80,14 @@ func to_start() -> void:
 	screens.open(Modes.START)
 
 
-## A new night at once (START, AGAIN, RESTART, R).
+## A new night at once (START, AGAIN, RESTART, R), with META's loadout.
 func start() -> void:
 	flow = Flow.PLAY
 	screens.open(Modes.NONE)
 	hud.reset(int(LxArcade.record().get("best_score", 0)))
 	run.set_paused(false)
 	fx.set_paused(false)
-	run.start_run(randi())
+	run.start_run(randi(), META.loadout())
 	fx.play("ui_confirm", 0.0)
 	LxArcade.note_run_started()
 
@@ -104,69 +110,29 @@ func _process(delta: float) -> void:
 	_guard = maxf(_guard - delta, 0.0)
 
 
+## True while a fresh card still ignores presses.
+func guarded() -> bool:
+	return _guard > 0.0
+
+
 ## Every input the host forwards; `mouse` is the pointer in arcade pixels (320x180).
 func handle_event(event: InputEvent, mouse: Vector2) -> void:
-	var k := _keyish(event)
+	var k := INPUT.keyish(event)
 	if k == "":
 		if event is InputEventMouseMotion:
-			var h := screens.hit(mouse)
-			if h >= 0 and h != screens.sel:
-				screens.sel = h
-				fx.play("ui_move", 0.0)
+			screens.hover(mouse)
 		return
-	match flow:
-		Flow.START:
-			if k == "accept" or k == "dash":
-				start()
-			elif k == "back":
-				_leave()
-		Flow.PLAY:
-			if k == "back" or k == "pause":
-				pause(true)
-			elif k == "restart":
-				start()
-			elif k == "dash" or k == "accept":
-				run.player.request_dash()
-		Flow.PICK:
-			if _guard > 0.0:
-				return
-			if k.begins_with("num"):
-				_take(int(k.substr(3)))
-			elif k == "left" or k == "right":
-				var n: int = run.cards.size()
-				screens.sel = (screens.sel + (1 if k == "right" else -1) + n) % n
-				fx.play("ui_move", 0.0)
-			elif k == "accept":
-				_take(screens.sel)
-			elif k == "click":
-				var h := screens.hit(mouse)
-				if h >= 0:
-					_take(h)
-		Flow.PAUSE:
-			if k == "back" or k == "pause":
-				pause(false)
-			elif k == "restart":
-				start()
-			elif k == "up" or k == "down":
-				screens.sel = (screens.sel + (1 if k == "down" else -1) + 3) % 3
-				fx.play("ui_move", 0.0)
-			elif k == "accept" or (k == "click" and screens.hit(mouse) >= 0):
-				var i := screens.sel if k == "accept" else screens.hit(mouse)
-				fx.play("ui_confirm", 0.0)
-				match i:
-					0:
-						pause(false)
-					1:
-						start()
-					2:
-						_leave()
-		Flow.OVER:
-			if _guard > 0.0:
-				return
-			if k == "accept" or k == "restart" or k == "dash":
-				start()
-			elif k == "back":
-				_leave()
+	if flow == Flow.PLAY:
+		if k == "back" or k == "pause":
+			pause(true)
+		elif k == "restart":
+			start()
+		elif k == "dash" or k == "accept":
+			run.player.request_dash()
+		return
+	if _guard > 0.0 and (flow == Flow.PICK or flow == Flow.OVER or flow == Flow.CHEST):
+		return
+	screens.key(k, mouse)
 
 
 ## Focus lost (the host tells): a running night pauses.
@@ -174,11 +140,22 @@ func focus_lost() -> void:
 	pause(true)
 
 
-func _take(i: int) -> void:
+## Takes card `i` of the pick on offer.
+func take(i: int) -> void:
 	if i < 0 or i >= run.cards.size():
 		return
 	fx.play("ui_confirm", 0.0)
 	run.choose(i)
+	_after_pick()
+
+
+## The pick goes away without a card (BUILDS' SKIP).
+func skip_pick() -> void:
+	run.skip_pick()
+	_after_pick()
+
+
+func _after_pick() -> void:
 	if run.phase == RUN.Phase.PICK:
 		_on_picks(run.cards)
 		return
@@ -192,81 +169,34 @@ func _on_picks(_cards: Array) -> void:
 	screens.open(Modes.PICK)
 
 
+func _on_chest(_items: Array) -> void:
+	flow = Flow.CHEST
+	_guard = CHEST_GUARD
+	screens.open(Modes.CHEST)
+
+
+## The chest card is done: back to the night.
+func close_chest() -> void:
+	run.close_chest()
+	if run.phase == RUN.Phase.CHEST:
+		return
+	flow = Flow.PLAY
+	screens.open(Modes.NONE)
+
+
 func _on_died(summary: Dictionary) -> void:
 	flow = Flow.OVER
 	_guard = OVER_GUARD
 	var new_best := LxArcade.submit(summary)
 	summary["new_best"] = new_best
+	summary["meta"] = META.end_run(summary)
 	screens.result = summary
 	screens.record = LxArcade.record()
 	screens.open(Modes.OVER)
 	fx.play("hub_medal_gold" if new_best else "shard_tally", 0.0)
 
 
-func _leave() -> void:
+func leave() -> void:
 	fx.play("ui_back", 0.0)
 	fx.stop_music()
 	leave_requested.emit()
-
-
-## The press an event means here ("" = none): accept, back, pause, dash, restart, left/right/up/down, num1-3, click.
-static func _keyish(event: InputEvent) -> String:
-	if event is InputEventKey:
-		var e := event as InputEventKey
-		if not e.pressed or e.echo:
-			return ""
-		match e.keycode:
-			KEY_ENTER, KEY_KP_ENTER:
-				return "accept"
-			KEY_SPACE, KEY_SHIFT:
-				return "dash"
-			KEY_ESCAPE:
-				return "back"
-			KEY_P:
-				return "pause"
-			KEY_R:
-				return "restart"
-			KEY_LEFT, KEY_A:
-				return "left"
-			KEY_RIGHT, KEY_D:
-				return "right"
-			KEY_UP, KEY_W:
-				return "up"
-			KEY_DOWN, KEY_S:
-				return "down"
-			KEY_1, KEY_KP_1:
-				return "num0"
-			KEY_2, KEY_KP_2:
-				return "num1"
-			KEY_3, KEY_KP_3:
-				return "num2"
-		return ""
-	if event is InputEventJoypadButton:
-		var j := event as InputEventJoypadButton
-		if not j.pressed:
-			return ""
-		match j.button_index:
-			JOY_BUTTON_A:
-				return "accept"
-			JOY_BUTTON_B:
-				return "back"
-			JOY_BUTTON_START:
-				return "pause"
-			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X:
-				return "dash"
-			JOY_BUTTON_Y:
-				return "restart"
-			JOY_BUTTON_DPAD_LEFT:
-				return "left"
-			JOY_BUTTON_DPAD_RIGHT:
-				return "right"
-			JOY_BUTTON_DPAD_UP:
-				return "up"
-			JOY_BUTTON_DPAD_DOWN:
-				return "down"
-		return ""
-	if event is InputEventMouseButton:
-		var m := event as InputEventMouseButton
-		if m.pressed and m.button_index == MOUSE_BUTTON_LEFT:
-			return "click"
-	return ""
