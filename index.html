@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Luxel: a tiny moth, the last lantern</title>
+<meta name="description" content="LUXEL is a cute-dark Zelda-like where a tiny moth&#x27;s last lantern is the gun.">
+<meta name="theme-color" content="#0d0b1e">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://marwanmoh11.github.io/luxel/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Luxel">
+<meta property="og:title" content="Luxel: a tiny moth, the last lantern">
+<meta property="og:description" content="LUXEL is a cute-dark Zelda-like where a tiny moth&#x27;s last lantern is the gun.">
+<meta property="og:url" content="https://marwanmoh11.github.io/luxel/">
+<meta property="og:image" content="https://marwanmoh11.github.io/luxel/assets/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="LUXEL. Demo trailer: Wick's light flares over a ring of eyes in the dark.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Luxel: a tiny moth, the last lantern">
+<meta name="twitter:description" content="LUXEL is a cute-dark Zelda-like where a tiny moth&#x27;s last lantern is the gun.">
+<meta name="twitter:image" content="https://marwanmoh11.github.io/luxel/assets/og.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon-180.png">
+<link rel="preload" href="assets/fonts/luxel35.woff" as="font" type="font/woff" crossorigin>
+<style>
+/* Luxel main site. The 20 Last Light colours only (docs/ART_STYLE.md). */
+@font-face { font-family: "Luxel35"; src: url("assets/fonts/luxel35.woff") format("woff"); font-display: block; }
+:root {
+  --void: #0d0b1e; --night: #211a3b; --dusk: #3d2c5c; --plum: #6a3d6f; --wine: #a0466a; --coral: #e2725b;
+  --apricot: #f5a96a; --gold: #ffd98c; --cream: #fff4dc; --pine: #1d3d4c; --teal: #2b6b68; --jade: #4c9e78;
+  --lime: #a3cf7d; --deep: #263873; --blue: #3e6db0; --sky: #78a9da; --ice: #c7e5ef; --mauve: #8a6e91;
+  --stone: #c2a7ae; --rose: #ec9fa8;
+  --px: 3px; --kg: 1; --kb: 1;
+  --f1: calc(var(--px) * 8); --f2: calc(var(--px) * 16);
+  --pixel: "Luxel35", ui-monospace, monospace;
+  --body: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --wrap: 1100px;
+  --tile-lit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'%3E%3Crect width='4' height='4' fill='%23ffd98c'/%3E%3Crect x='1' y='3' width='3' height='1' fill='%23f5a96a'/%3E%3Crect x='3' y='1' width='1' height='3' fill='%23f5a96a'/%3E%3Crect width='3' height='1' fill='%23fff4dc'/%3E%3Crect width='1' height='3' fill='%23fff4dc'/%3E%3C/svg%3E");
+  --tile-unlit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'%3E%3Crect width='4' height='4' fill='%233d2c5c'/%3E%3Crect x='1' y='3' width='3' height='1' fill='%23211a3b'/%3E%3Crect x='3' y='1' width='1' height='3' fill='%23211a3b'/%3E%3Crect width='3' height='1' fill='%236a3d6f'/%3E%3Crect width='1' height='3' fill='%236a3d6f'/%3E%3C/svg%3E");
+  --stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='48' shape-rendering='crispEdges'%3E%3Crect x='5' y='7' width='1' height='1' fill='%23fff4dc'/%3E%3Crect x='41' y='3' width='1' height='1' fill='%23c7e5ef'/%3E%3Crect x='23' y='19' width='1' height='1' fill='%238a6e91'/%3E%3Crect x='57' y='27' width='1' height='1' fill='%23fff4dc'/%3E%3Crect x='13' y='37' width='1' height='1' fill='%238a6e91'/%3E%3Crect x='35' y='41' width='1' height='1' fill='%23c7e5ef'/%3E%3C/svg%3E");
+}
+@media (min-width: 700px) { :root { --kg: 2; --kb: 2; } }
+@media (min-width: 1040px) { :root { --kb: 3; } }
+@media (max-width: 699px) { :root { --px: 2px; } }
+
+* { box-sizing: border-box; }
+html { background: var(--void); color: var(--cream); scroll-behavior: smooth; scroll-padding-top: 64px; overflow-x: clip; }
+body { margin: 0; background: var(--void); color: var(--cream); font-family: var(--body); font-size: 19px; line-height: 1.6; -webkit-text-size-adjust: 100%; overflow-x: clip; }
+@media (max-width: 699px) { body { font-size: 17px; } }
+img { max-width: none; }
+.pix { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+img.sg { width: calc(var(--w) * var(--m) * var(--kg) * 1px); height: auto; }
+img.sb { width: calc(var(--w) * var(--m) * var(--kb) * 1px); height: auto; }
+a { color: var(--gold); text-underline-offset: 3px; }
+a:hover { color: var(--cream); }
+::selection { background: var(--wine); color: var(--cream); }
+:focus-visible { outline: var(--px) solid var(--gold); outline-offset: var(--px); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 16px; top: -80px; z-index: 100; }
+.skip:focus { top: 8px; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 16px; }
+
+/* the 3x5 font: 1 font pixel = --px */
+.px { font-family: var(--pixel); font-weight: 400; font-size: var(--f1); line-height: calc(var(--px) * 9); text-transform: uppercase;
+  -webkit-font-smoothing: none; -moz-osx-font-smoothing: unset; font-synthesis: none; letter-spacing: 0; font-kerning: none; }
+.px2 { font-size: var(--f2); line-height: calc(var(--px) * 18); }
+.gold { color: var(--gold); } .stone { color: var(--stone); }
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* top bar: the game's Settings tabs */
+.bar { position: sticky; top: 0; z-index: 40; background: var(--night); box-shadow: 0 var(--px) 0 var(--mauve), 0 calc(var(--px) * 2) 0 var(--void); }
+.bar-in { max-width: var(--wrap); margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 16px; }
+.brand { text-decoration: none; flex: none; }
+.tabs { list-style: none; margin: 0; padding: 0; display: flex; gap: calc(var(--px) * 3); overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { display: block; white-space: nowrap; text-decoration: none; color: var(--stone); background: var(--plum); padding: calc(var(--px) * 2) calc(var(--px) * 3); }
+.tab:hover, .tab:focus-visible { background: var(--wine); color: var(--cream); }
+
+/* buttons (the game's menu rows) */
+.btn { font-family: var(--pixel); font-size: var(--f1); line-height: calc(var(--px) * 7); text-transform: uppercase; -webkit-font-smoothing: none;
+  display: inline-flex; align-items: center; padding: calc(var(--px) * 3) calc(var(--px) * 5) calc(var(--px) * 3) calc(var(--px) * 8);
+  background: var(--plum); color: var(--cream); text-decoration: none; position: relative; white-space: nowrap;
+  box-shadow: 0 0 0 var(--px) var(--night), 0 calc(var(--px) * 2) 0 var(--px) var(--night), inset 0 calc(var(--px) * -1) 0 var(--wine); }
+.btn.big { font-size: var(--f2); line-height: calc(var(--px) * 14); padding: calc(var(--px) * 4) calc(var(--px) * 7) calc(var(--px) * 4) calc(var(--px) * 10); }
+.btn::before { content: ""; position: absolute; left: calc(var(--px) * 3); top: 50%; width: calc(var(--px) * 3); height: calc(var(--px) * 5);
+  margin-top: calc(var(--px) * -2); background: var(--gold); opacity: 0;
+  clip-path: polygon(0 0, 33.4% 0, 33.4% 20%, 66.7% 20%, 66.7% 40%, 100% 40%, 100% 60%, 66.7% 60%, 66.7% 80%, 33.4% 80%, 33.4% 100%, 0 100%); }
+.btn:hover, .btn:focus-visible { background: var(--wine); color: var(--cream); outline: none; }
+.btn:hover::before, .btn:focus-visible::before { opacity: 1; }
+.btn:active { transform: translateY(var(--px)); }
+.btn.primary { background: var(--gold); color: var(--night); box-shadow: 0 0 0 var(--px) var(--night), 0 calc(var(--px) * 2) 0 var(--px) var(--night), inset 0 calc(var(--px) * -1) 0 var(--apricot), inset var(--px) var(--px) 0 var(--cream); }
+.btn.primary::before { background: var(--night); }
+.btn.primary:hover, .btn.primary:focus-visible { background: var(--cream); color: var(--night); }
+.btn.ghost { background: var(--night); color: var(--stone); box-shadow: 0 0 0 var(--px) var(--mauve), 0 calc(var(--px) * 2) 0 var(--px) var(--void); }
+.btn.ghost:hover, .btn.ghost:focus-visible { background: var(--plum); color: var(--cream); }
+@media (max-width: 420px) { .btn.big { font-size: var(--f1); line-height: calc(var(--px) * 7); } }
+
+/* hero */
+.hero { text-align: center; padding: 40px 16px 48px; background: var(--void) var(--stars) 0 0 / calc(var(--px) * 64) calc(var(--px) * 48) repeat; }
+.tagline { margin: 16px auto 24px; max-width: 34em; text-wrap: balance; }
+.trailer { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.trailer a { display: block; position: relative; box-shadow: 0 0 0 var(--px) var(--mauve), 0 0 0 calc(var(--px) * 2) var(--void); }
+.trailer .note { margin: 4px 0 0; color: var(--stone); }
+.yt .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--gold); color: var(--night); padding: calc(var(--px) * 3) calc(var(--px) * 6); }
+.yt:hover .play { background: var(--cream); }
+.yt-frame { aspect-ratio: 16 / 9; border: 0; max-width: 100%; display: block; margin: 0 auto; }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--px) * 6); margin: 32px 0 16px; }
+.cta.left { justify-content: flex-start; }
+.meta { margin: 8px 0 0; }
+
+/* sections */
+.sec { padding: 56px 0; }
+.sec:nth-of-type(even) { background: var(--night); }
+.sec h2 { margin: 0 0 8px; }
+.kicker { margin: 0 0 16px; color: var(--stone); }
+h3.px { margin: 32px 0 12px; }
+.panel h3.px { margin-top: 0; }
+.prose { max-width: 42em; }
+.prose p { margin: 0 0 1em; }
+.prose ul { list-style: none; padding: 0; margin: 0 0 1em; }
+.prose li { position: relative; padding-left: 22px; margin: 0 0 .6em; }
+.prose li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; background: var(--gold); box-shadow: 2px 2px 0 var(--apricot); }
+.prose strong { color: var(--gold); font-weight: 700; }
+.split { display: grid; gap: 32px; grid-template-columns: 1fr; margin-top: 16px; }
+@media (min-width: 900px) { .split { grid-template-columns: 1fr 1fr; align-items: start; } }
+.panel { background: var(--dusk); padding: 24px; box-shadow: 0 0 0 var(--px) var(--night), inset 0 0 0 calc(var(--px) * 2) var(--dusk), inset 0 0 0 calc(var(--px) * 3) var(--mauve); }
+.sec:nth-of-type(even) .panel { background: var(--void); box-shadow: 0 0 0 var(--px) var(--void), inset 0 0 0 calc(var(--px) * 2) var(--void), inset 0 0 0 calc(var(--px) * 3) var(--dusk); }
+@media (max-width: 699px) { .panel { padding: 18px 16px; } }
+
+/* galleries: every card as wide as its image (a whole-number scale) */
+.gallery.wide { max-width: 1360px; margin-left: 50%; transform: translateX(-50%); width: calc(100vw - 32px); }
+.split .art { margin-top: 24px; }
+.gallery { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; margin-top: 16px; }
+.card { margin: 0; width: min-content; }
+.card img { box-shadow: 0 0 0 var(--px) var(--mauve), 0 0 0 calc(var(--px) * 2) var(--void); background: var(--void); }
+.card figcaption { font-size: 16px; line-height: 1.45; color: var(--stone); margin-top: 10px; }
+.card figcaption a { white-space: nowrap; }
+
+/* follow rows */
+.rows { list-style: none; margin: 0; padding: 0; max-width: 640px; display: grid; gap: calc(var(--px) * 3); }
+.rows a { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 16px; background: var(--dusk); text-decoration: none; color: var(--cream); flex-wrap: wrap; }
+.rows a:hover, .rows a:focus-visible { background: var(--plum); }
+.rows .v { color: var(--stone); font-size: 17px; overflow-wrap: anywhere; }
+
+.foot { padding: 40px 0 48px; background: var(--void); box-shadow: inset 0 var(--px) 0 var(--dusk); font-size: 16px; color: var(--stone); }
+.foot p { margin: 0 0 10px; }
+
+</style>
+</head>
+<body>
+<a class="skip btn" href="#game">Skip to content</a>
+<header class="bar"><nav class="bar-in" aria-label="Sections"><a class="brand px px2 gold" href="#top">LUXEL</a><ul class="tabs"><li><a class="tab px" href="#game">THE GAME</a></li><li><a class="tab px" href="#media">MEDIA</a></li><li><a class="tab px" href="#controls">CONTROLS</a></li><li><a class="tab px" href="#follow">FOLLOW</a></li><li><a class="tab px" href="#began">THE JAM</a></li></ul></nav></header>
+<main>
+<section class="hero" id="top" aria-label="Luxel"><h1 class="sr-only">Luxel</h1><div class="trailer"><a class="yt" href="https://www.youtube.com/watch?v=HoGlBNZU51M" data-yt="HoGlBNZU51M" rel="noopener" target="_blank" aria-label="Play the trailer"><img class="pix sb" src="assets/img/trailer.png" width="320" height="180" style="--w:320;--m:1" alt="Luxel demo trailer: Wick&#x27;s light flares over a ring of eyes."><span class="play px px2">PLAY</span></a></div><p class="tagline px gold">A tiny moth. The last lantern. The lantern is the gun.</p><div class="cta"><a class="btn primary big" href="https://playluxel.itch.io/luxel" rel="noopener" target="_blank">PLAY THE FREE DEMO</a><a class="btn big" href="https://discord.gg/XD4Pkkz7uR" rel="noopener" target="_blank">JOIN THE DISCORD</a></div><p class="meta px stone">Free demo. Windows, macOS, Linux, Android and the browser.</p></section><section class="sec" id="game" aria-labelledby="h-game"><div class="wrap"><h2 class="px px2 gold" id="h-game">THE GAME</h2><div class="split"><div><div class="prose"><p><strong>LUXEL</strong> is a cute-dark Zelda-like where a tiny moth's last lantern is the gun.</p>
+<p>The island's lights are out. Aim with the mouse, shoot light, throw the lantern and zip to it, and light Bell Isle back up one lamp at a time. Things in the dark want that light. Something out there hunts you.</p></div><figure class="card art"><img class="pix sg" src="assets/img/art/itch_cover.png" width="157" height="125" style="--w:157;--m:1" alt="The Curfew Keeper rises beside the light." loading="lazy" decoding="async"><figcaption>The Curfew Keeper rises beside the light. <a href="assets/full/itch_cover.png">Full size</a></figcaption></figure></div><div class="panel"><h3 class="px gold">IN THE DEMO</h3><div class="prose"><ul>
+<li>Bell Isle and the haunted Manor: 17 rooms to explore, about 30 to 60 minutes.</li>
+<li>Puzzles of light and shadow, bells, and a house full of staff that should not be awake.</li>
+<li>Two bosses: the Clockwork Valet and the Chandelier.</li>
+<li>Pip, a firefly who stays by your side and points the way when you're stuck.</li>
+<li>The Curfew Keeper, who does not like lights after dark.</li>
+<li>A hidden lever. Find it and you unlock <strong>Luxel Arcade</strong>, a survivor mode: one long night against hordes, with weapons that grow and evolve.</li>
+</ul></div><a class="btn primary" href="https://playluxel.itch.io/luxel" rel="noopener" target="_blank">PLAY THE FREE DEMO</a></div></div></div></section><section class="sec" id="media" aria-labelledby="h-media"><div class="wrap"><h2 class="px px2 gold" id="h-media">MEDIA</h2><div class="gallery"><figure class="card lead"><img class="pix sb" src="assets/img/shots/01_plaza_lantern.png" width="320" height="180" style="--w:320;--m:1" alt="The lantern in the dark plaza. The frog is about to lunge." loading="lazy" decoding="async"><figcaption>The lantern in the dark plaza. The frog is about to lunge. <a href="assets/full/01_plaza_lantern.png">Full size</a></figcaption></figure></div><div class="gallery wide"><figure class="card"><img class="pix sg" src="assets/img/shots/02_kitchen_firedogs.png" width="320" height="180" style="--w:320;--m:1" alt="The Manor kitchen, and the firedogs that wake to the light." loading="lazy" decoding="async"><figcaption>The Manor kitchen, and the firedogs that wake to the light. <a href="assets/full/02_kitchen_firedogs.png">Full size</a></figcaption></figure><figure class="card"><img class="pix sg" src="assets/img/shots/03_valet.png" width="320" height="180" style="--w:320;--m:1" alt="The Clockwork Valet charges across his gear floor." loading="lazy" decoding="async"><figcaption>The Clockwork Valet charges across his gear floor. <a href="assets/full/03_valet.png">Full size</a></figcaption></figure><figure class="card"><img class="pix sg" src="assets/img/shots/04_chandelier.png" width="320" height="180" style="--w:320;--m:1" alt="The Chandelier, held up by her chains." loading="lazy" decoding="async"><figcaption>The Chandelier, held up by her chains. <a href="assets/full/04_chandelier.png">Full size</a></figcaption></figure><figure class="card"><img class="pix sg" src="assets/img/shots/05_keeper.png" width="320" height="180" style="--w:320;--m:1" alt="The Curfew Keeper does not like lights after dark." loading="lazy" decoding="async"><figcaption>The Curfew Keeper does not like lights after dark. <a href="assets/full/05_keeper.png">Full size</a></figcaption></figure></div><h3 class="px gold">IN MOTION</h3><div class="gallery wide"><figure class="card"><img class="pix sg" src="assets/img/gifs/gif_bolts.gif" width="240" height="135" style="--w:240;--m:1" alt="Shooting light at a frog that hides behind its umbrella." loading="lazy" decoding="async"><figcaption>Shooting light at a frog that hides behind its umbrella.</figcaption></figure><figure class="card"><img class="pix sg" src="assets/img/gifs/gif_throw_zip.gif" width="240" height="135" style="--w:240;--m:1" alt="Throw the lantern past it, then zip to the light." loading="lazy" decoding="async"><figcaption>Throw the lantern past it, then zip to the light.</figcaption></figure><figure class="card"><img class="pix sg" src="assets/img/gifs/gif_boss.gif" width="240" height="135" style="--w:240;--m:1" alt="The Clockwork Valet&#x27;s sweep and tray volley." loading="lazy" decoding="async"><figcaption>The Clockwork Valet&#x27;s sweep and tray volley.</figcaption></figure></div><h3 class="px gold">ART</h3><div class="gallery"><figure class="card art"><img class="pix sg" src="assets/img/art/itch_header.png" width="240" height="72" style="--w:240;--m:1" alt="Wordmark" loading="lazy" decoding="async"><figcaption>Wordmark <a href="assets/full/itch_header.png">Full size</a></figcaption></figure><figure class="card art"><img class="pix sg" src="assets/img/art/profile.png" width="36" height="36" style="--w:36;--m:4" alt="Wick, the mark" loading="lazy" decoding="async"><figcaption>Wick, the mark <a href="assets/full/profile.png">Full size</a></figcaption></figure></div></div></section><section class="sec" id="controls" aria-labelledby="h-controls"><div class="wrap"><h2 class="px px2 gold" id="h-controls">CONTROLS</h2><div class="prose"><p><strong>Keyboard and mouse:</strong> WASD or arrow keys move. The mouse aims. Left click (or Space) shoots. Right click throws the lantern; left click while it is out zips you to it, right click calls it back. Shift dashes (once you learn it). E uses things. Tab opens the map. Esc pauses. Every key can be changed in Options.</p>
+<p><strong>Gamepad:</strong> left stick moves, right stick aims. Right trigger shoots (or zips while the lantern is out). Left trigger throws and calls the lantern back. A or right bumper dashes. B uses things. Back / View opens the map. Start pauses.</p>
+<p><strong>Touch (Android):</strong> the left thumb moves with a stick that appears where you touch. Drag on the right half to aim and shoot; tap there to zip while the lantern is out. Drag from THROW to aim a throw. DASH sits by the move stick: tap it, or drag from it to pick a direction. A USE button appears when there is something to use. Map and pause are top right.</p>
+<p>The aim is all yours: there is no aim assist. If a fight is too much, the Options menu has an Assist tab (damage taken, game speed, longer enemy warnings), plus flash reduction and screen shake settings.</p></div><div class="split"><div class="panel"><h3 class="px gold">STARTING THE GAME</h3><div class="prose"><p>Get the demo for your system from <a href="https://playluxel.itch.io/luxel" rel="noopener" target="_blank">its itch.io page</a>, then:</p><ul>
+<li><strong>Browser:</strong> click the game to light the lantern (browsers need a click before sound). Progress saves in this browser; in a private window it may not keep, so play in one sitting or download a desktop build.</li>
+<li><strong>Windows:</strong> unzip and run Luxel Demo.exe. If SmartScreen says "Windows protected your PC", click More info, then Run anyway.</li>
+<li><strong>macOS:</strong> unzip and open Luxel Demo.app. It isn't notarized, so macOS blocks the first launch: right-click (or Control-click) the app, then Open, then Open. On macOS 15 or later: try to open it once, then go to System Settings, Privacy &amp; Security, and click Open Anyway.</li>
+<li><strong>Linux:</strong> unzip and run ./LuxelDemo.x86_64</li>
+<li><strong>Android:</strong> download the APK on your phone and open it. Android asks to allow installs from your browser or file app: allow it, then Install. If Play Protect warns about an unknown app, choose to install anyway. Play in landscape.</li>
+</ul></div></div><div class="panel"><h3 class="px gold">TELL ME WHAT YOU THOUGHT</h3><div class="prose"><p>This is a pre-alpha by one developer, and your notes decide what comes next. Press Esc, then <strong>SEND FEEDBACK</strong>: it opens the Luxel Discord. Post what broke and what you loved in #feedback.</p>
+<p>In the desktop and Android builds, SEND FEEDBACK also copies a short summary of your run to your clipboard (how long you played, the last room, how often you fell; no names or personal data). Paste it with your notes.</p>
+<p>Discord: <a href="https://discord.gg/XD4Pkkz7uR" rel="noopener" target="_blank">https://discord.gg/XD4Pkkz7uR</a></p></div><a class="btn " href="https://discord.gg/XD4Pkkz7uR" rel="noopener" target="_blank">JOIN THE DISCORD</a></div></div></div></section><section class="sec" id="follow" aria-labelledby="h-follow"><div class="wrap"><h2 class="px px2 gold" id="h-follow">FOLLOW</h2><p class="kicker px">Trailers, shorts and new builds</p><ul class="rows"><li><a href="https://www.youtube.com/@playluxel" rel="noopener" target="_blank"><span class="px gold">YOUTUBE</span><span class="v">@playluxel</span></a></li><li><a href="https://www.tiktok.com/@playluxel" rel="noopener" target="_blank"><span class="px gold">TIKTOK</span><span class="v">@playluxel</span></a></li><li><a href="https://discord.gg/XD4Pkkz7uR" rel="noopener" target="_blank"><span class="px gold">DISCORD</span><span class="v">The Luxel server</span></a></li><li><a href="https://playluxel.itch.io/luxel" rel="noopener" target="_blank"><span class="px gold">ITCH.IO</span><span class="v">playluxel.itch.io/luxel</span></a></li></ul></div></section><section class="sec" id="began" aria-labelledby="h-began"><div class="wrap"><h2 class="px px2 gold" id="h-began">WHERE IT BEGAN</h2><div class="prose"><p>Luxel started as a game jam entry in October 2026, made for the theme &ldquo;Trade-off&rdquo;: a survivor game where the
+upgrade shop is the game&rsquo;s own Settings menu, and you sell the subtitles, the HUD and in the end the screen itself
+for power. Wick, the lantern and the island all come from that jam.</p>
+<p>The jam version is still online and still playable.</p></div><div class="cta left"><a class="btn " href="jam/">THE JAM SITE</a><a class="btn ghost" href="play/">PLAY THE JAM GAME</a></div></div></section>
+</main>
+<footer class="foot"><div class="wrap"><p>Made by Marwan, with Godot.</p><p class="px stone">LUXEL. A TINY MOTH. THE LAST LANTERN.</p><p><a href="#top">Back to the top</a></p></div></footer>
+<script>
+(function () {
+  var a = document.querySelector("a.yt");
+  if (!a) return;
+  a.addEventListener("click", function (e) {
+    e.preventDefault();
+    var f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + a.dataset.yt + "?autoplay=1&rel=0";
+    f.title = "Luxel demo trailer";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    f.className = "yt-frame";
+    f.style.width = a.querySelector("img").getBoundingClientRect().width + "px";
+    a.replaceWith(f);
+  });
+})();
+</script>
+</body>
+</html>
