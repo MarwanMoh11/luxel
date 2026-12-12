@@ -451,17 +451,28 @@ func show_notice(string_id: String, duration: float = 3.5) -> void:
 		hud.show_notice(string_id, duration)
 
 
+## The fullscreen mode for this desktop. Windows and Linux use exclusive fullscreen: on X11 plain FULLSCREEN sets
+## _NET_WM_BYPASS_COMPOSITOR=2 (keep compositing), so the desktop compositor redraws every frame and tears on
+## NVIDIA; exclusive sets it to 1, so the game's own vsync presents the frame. On Windows it lets the frame flip
+## straight to the screen instead of going through DWM. macOS keeps plain FULLSCREEN (its own Space); exclusive
+## there would only also hide the Dock and menu bar.
+static func fullscreen_mode() -> DisplayServer.WindowMode:
+	return DisplayServer.WINDOW_MODE_FULLSCREEN if OS.has_feature("macos") else DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+
 func apply_display_settings(cfg: Dictionary) -> void:
 	if DisplayServer.get_name() == "headless" or OS.has_feature("web") or OS.has_feature("mobile"):
 		return
 	if harness_window(): # a capture keeps the window its command line asked for, never fullscreen (setup())
-		if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+		if DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		return
-	var full: bool = bool(cfg.get("fullscreen", false))
-	var target_mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED
+	var full: bool = bool(cfg.get("fullscreen", true))
+	var target_mode: DisplayServer.WindowMode = fullscreen_mode() if full else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != target_mode:
 		DisplayServer.window_set_mode(target_mode)
+		# vsync stays on across the mode change (some X11 drivers drop the swap interval with the old surface)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	if not full and not LxView.wide:
 		var sc: int = clampi(int(cfg.get("window_scale", 3)), 1, 5)
 		var usable: Rect2i = DisplayServer.screen_get_usable_rect()

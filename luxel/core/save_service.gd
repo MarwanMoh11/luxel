@@ -436,7 +436,7 @@ static func default_settings() -> Dictionary:
 		"ambience_vol": 0.65,
 		"mute_unfocus": true,
 		"next_light_cue": true,
-		"fullscreen": false,
+		"fullscreen": true, # desktop opens fullscreen (exclusive on Windows and Linux: LxUiRoot.fullscreen_mode())
 		"window_scale": 3,
 		"screen_shake": 100,
 		"flash_reduction": false,

@@ -181,8 +181,7 @@ static func used_src(t: Texture2D, src: Rect2) -> Rect2:
 	if _used_cache.has(key):
 		return _used_cache[key] as Rect2
 	if not _img_cache.has(t.resource_path):
-		var img := Image.new()
-		_img_cache[t.resource_path] = img if img.load(ProjectSettings.globalize_path(t.resource_path)) == OK else null
+		_img_cache[t.resource_path] = _source_image(t)
 	var im: Image = _img_cache[t.resource_path] as Image
 	var out: Rect2 = full
 	if im != null:
@@ -192,6 +191,25 @@ static func used_src(t: Texture2D, src: Rect2) -> Rect2:
 			out = Rect2(used) if used.size.x > 0 else Rect2()
 	_used_cache[key] = out
 	return out
+
+
+## The texture's pixels: the source PNG when it is on disk (the editor), else the imported texture's own image.
+## Exported builds ship only the imported .ctex, so reading the PNG there fails and every frame would count as
+## fully used (enemy lights and outlines would wrap the frame's padding).
+static func _source_image(t: Texture2D) -> Image:
+	var path: String = t.resource_path
+	if FileAccess.file_exists(path):
+		var raw := Image.new()
+		if raw.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) == OK and not raw.is_empty():
+			return raw
+	var img: Image = t.get_image()
+	if img == null or img.is_empty():
+		return null
+	if img.is_compressed():
+		img = img.duplicate() as Image
+		if img.decompress() != OK:
+			return null
+	return img
 
 
 static func note_drawn(canvas: Object, r: Rect2) -> void:
