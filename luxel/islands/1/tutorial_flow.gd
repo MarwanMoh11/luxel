@@ -387,6 +387,7 @@ func _grant_dash() -> void:
 	if st.has_move("dash"):
 		if not st.claimed_shrines.has(DASH_SHRINE):
 			st.claimed_shrines.append(DASH_SHRINE)
+		_wake_dash_layers()
 		return
 	if _events != null:
 		_events.shrine_claimed.emit(DASH_SHRINE, "dash")
@@ -396,6 +397,14 @@ func _grant_dash() -> void:
 			st.claimed_shrines.append(DASH_SHRINE)
 		if Lx.player != null and is_instance_valid(Lx.player) and Lx.player.has_method("sync_unlocks_from_state"):
 			Lx.player.call("sync_unlocks_from_state")
+	_wake_dash_layers()
+
+
+## Layers keyed on shrine_dash (the Observatory thornhog, `hog_waits_for_dash`) were only re-read on the next load,
+## so the dash exam's hog stayed hidden and frozen on the lawn below the Orchard beacon (Dec 16 jam play).
+func _wake_dash_layers() -> void:
+	if Lx.world is LxRegionLoader and is_instance_valid(Lx.world):
+		(Lx.world as LxRegionLoader).apply_layers(true)
 
 
 # --- the Keeper's posts ------------------------------------------------------------------------------------

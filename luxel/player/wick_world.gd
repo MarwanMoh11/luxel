@@ -166,7 +166,7 @@ func is_entity_alive(entity: Object) -> bool:
 		return false
 	if entity is LxEnemyBrain:
 		var eb: LxEnemyBrain = entity as LxEnemyBrain
-		return eb.is_alive() and eb.is_targetable()
+		return eb.is_alive() and eb.visible and eb.is_targetable() # a foe a room layer hides is out of play: never hit
 	if entity.has_method("is_dead") and bool(entity.call("is_dead")):
 		return false
 	if entity.has_method("is_targetable") and not bool(entity.call("is_targetable")):
