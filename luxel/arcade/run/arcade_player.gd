@@ -3,6 +3,8 @@ extends RefCounted
 ## block the build hands him (speed, hearts, ward, regen, revivals). With run.autopilot the check bot steers.
 
 const PASSIVES := preload("res://luxel/arcade/run/kit/passives.gd")
+const TRAITS := preload("res://luxel/arcade/meta/char_traits.gd")
+const CHARS := preload("res://luxel/arcade/meta/characters.gd")
 const PAL: Dictionary = LxPalette.PAL
 
 const BASE_HP := 6
@@ -43,6 +45,7 @@ var ward_rank := 0
 var ward_t := 0.0 ## s until the ward is charged again (0 = charged)
 var regen_rate := 0.0 ## hearts a second
 var revivals := 0
+var traits: TRAITS ## the night's character trait (char_traits.gd)
 
 var _facing := Vector2.DOWN
 var _want_dash := false
@@ -51,9 +54,15 @@ var _ghosts: Array = [] ## [feet, age]
 var _ids := PackedInt64Array()
 
 
+var _stats_ref: Dictionary = {} # the build's stat block the trait's might rides on
+var _might_applied := 1.0
+
+
 func setup(owner_run) -> void:
 	run = owner_run
 	_ids.resize(512)
+	traits = TRAITS.new()
+	traits.setup(owner_run)
 
 
 func reset() -> void:
@@ -78,6 +87,10 @@ func reset() -> void:
 	_want_dash = false
 	_regen_acc = 0.0
 	_ghosts.clear()
+	_stats_ref = {}
+	_might_applied = 1.0
+	var lo: Variant = run.get("loadout")
+	traits.begin(CHARS.trait_of(str((lo as Dictionary).get("character", "wick"))) if lo is Dictionary and bool(run.get("started")) else "")
 	_publish()
 
 
@@ -112,6 +125,7 @@ func step(dt: float) -> void:
 		invuln = maxf(invuln, DASH_GUARD)
 		dashes += 1
 		run.on_dash(feet, dash_dir)
+		traits.on_dash(feet)
 	_want_dash = false
 	var dashing := dash_t > 0.0
 	if dashing:
@@ -134,8 +148,23 @@ func step(dt: float) -> void:
 			_ghosts.remove_at(i)
 		else:
 			i += 1
+	traits.step(dt, feet, vel)
+	_apply_trait_might()
+	if run.wick != null:
+		run.wick.alt = traits.spent()
 	_place()
 	_publish()
+
+
+## The trait's damage factor rides on the build's might (recompute() hands a fresh block, so it is re-applied).
+func _apply_trait_might() -> void:
+	if _stats_ref.is_empty():
+		return
+	var f := traits.might_factor()
+	if is_equal_approx(f, _might_applied):
+		return
+	_stats_ref["might"] = float(_stats_ref.get("might", 1.0)) / _might_applied * f
+	_might_applied = f
 
 
 ## True if Wick's feet can stand at `p`.
@@ -161,6 +190,10 @@ func hurt() -> bool:
 		run.fx.play("toad_block", 0.05, 1.3)
 		run.stat("ward_blocks")
 		return false
+	if traits.blocks():
+		invuln = WARD_MERCY
+		run.stat("umbrella_blocks")
+		return false
 	invuln = MERCY
 	hp -= 1
 	if hp <= 0 and revivals > 0:
@@ -176,6 +209,8 @@ func hurt() -> bool:
 ## Hands Wick the build's stats (`on` false: none apply).
 func apply_stats(stats: Dictionary, on: bool) -> void:
 	vs = on
+	_stats_ref = stats
+	_might_applied = 1.0
 	if not on:
 		return
 	var new_max := BASE_HP + int(stats.get("max_hearts", 0))

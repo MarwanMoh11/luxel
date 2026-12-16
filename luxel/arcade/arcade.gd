@@ -1,8 +1,8 @@
 class_name LxArcade
 extends RefCounted
-## LUXEL ARCADE, the hidden easter egg: a survivor night as an endless arcade (luxel/arcade/*). Unlocked by
-## the old switch on Bell Isle's lost islet (arcade_switch.gd); once unlocked it stays unlocked for every slot and
-## new game (its own file, not a slot save), and the title menu shows ARCADE.
+## LUXEL ARCADE: a survivor night as an endless arcade (luxel/arcade/*). Open to everyone from the start: ARCADE is on
+## the title menu, and the Arcade booth stands on Bell Isle beside the river road east of the Sundial Plaza
+## (arcade_booth.gd). Its own file, not a slot save, so the record carries across every slot and new game.
 ## The record (best score, time, combo, runs) lives in the same file: user://luxel1/arcade.cfg, debug runs
 ## user://luxel1/debug_arcade.cfg (as LxSaveService keeps debug slots apart), checks may point `path_override`
 ## anywhere.
@@ -17,9 +17,10 @@ const VERSION := 2
 const OLD_LIGHT_PER_RUN := 10 # v1 -> v2: the OLD LIGHT gift, gold per night already played
 const OLD_LIGHT_MAX := 300
 const HOST_PATH := "res://luxel/arcade/arcade_host.gd" ## loaded only when the arcade opens: the title and the
-## switch never depend on the arcade's code compiling
+## booth never depend on the arcade's code compiling
 
 static var host: Node = null ## the open arcade (arcade_host.gd), if any
+static var last_from := "" ## where the last night was opened from: "title", "booth" (Bell Isle's booth) or "island"
 static var touch_move := Vector2.ZERO ## the touch stick (arcade_touch.gd), -1..1 each way; zero = none
 static var path_override := ""
 static var backup_overrides := false ## checks: also keep a .bak of a path_override file (off: no litter)
@@ -131,11 +132,12 @@ static func forget() -> void:
 	_cfg_path = ""
 
 
+## A flag older save files may still carry; nothing gates on it any more (the arcade is always open).
 static func unlocked() -> bool:
 	return bool(_load().get_value(SECTION, "unlocked", false))
 
 
-## Unlocks the arcade for good; true if it was locked before.
+## Sets that flag; true if it wasn't set before.
 static func unlock() -> bool:
 	if unlocked():
 		return false
@@ -187,9 +189,9 @@ static func jam() -> bool:
 	return LxDemo.jam()
 
 
-## Unlocked (or the jam build) and playable here (the title's ARCADE, the switch's PLAY).
+## Playable here: the title's ARCADE and the booth's PLAY THE ARCADE, in every mode from the start.
 static func offered() -> bool:
-	return (unlocked() or jam()) and available()
+	return available()
 
 
 ## True while the arcade is open over the game.
@@ -197,11 +199,12 @@ static func running() -> bool:
 	return host != null and is_instance_valid(host)
 
 
-## Opens the arcade over the game; `from` = "title" or "island" (where leaving returns to). Deferred, so a caller
-## mid-step (the switch in Wick's interact) finishes first.
+## Opens the arcade over the game; `from` = "title", "booth" or "island" (where leaving returns to; kept in last_from
+## for the night's payout). Deferred, so a caller mid-step (the booth in Wick's interact) finishes first.
 static func launch(from: String) -> void:
 	if running() or Lx.root == null or not available():
 		return
+	last_from = from
 	var script := load(HOST_PATH) as GDScript
 	if script == null or not script.can_instantiate():
 		push_warning("LxArcade: the arcade failed to load")

@@ -1,8 +1,9 @@
 extends "res://luxel/arcade/ui/arcade_page.gd"
 ## The start card (META, ARCADE_VS_SPEC.md 4.6): LUXEL in luxels, the best record, the bank, and the menu PLAY,
 ## CHARACTER < name >, NIGHT < TO DAWN / MOONLESS > (once the dawn is seen), NUMBERS < ON / OFF >, STALL, RECORDS,
-## LEAVE. Space (dash) always plays at once (the checks press it here); Enter acts on the chosen row; Esc leaves (or
-## goes back from a sub-page). STALL and RECORDS are sub-pages (meta_stall.gd, meta_records.gd) this page shows
+## LEAVE, and the high-score table at the right. Enter on CHARACTER opens the character picker (meta_chars.gd);
+## left/right there step through the open ones. Space (dash) always plays at once (the checks press it here); Enter acts on the chosen row; Esc leaves (or
+## goes back from a sub-page). CHARACTERS, STALL and RECORDS are sub-pages (meta_stall.gd, meta_records.gd) this page shows
 ## itself, so the screens host needs no new mode. The night watcher (meta/meta_watch.gd) is attached to the run here,
 ## once, since setup is the first time META sees the run.
 
@@ -14,6 +15,10 @@ const WATCH := preload("res://luxel/arcade/meta/meta_watch.gd")
 const DRAW := preload("res://luxel/arcade/ui/meta_draw.gd")
 const STALL_PAGE := preload("res://luxel/arcade/ui/meta_stall.gd")
 const RECORDS_PAGE := preload("res://luxel/arcade/ui/meta_records.gd")
+const CHARS_PAGE := preload("res://luxel/arcade/ui/meta_chars.gd")
+const HS := preload("res://luxel/arcade/ui/hs_draw.gd")
+const TABLE_X := 238.0
+const TABLE_Y := 62.0
 
 const VIEW := Vector2(320.0, 180.0)
 const MENU_Y := 68.0
@@ -26,6 +31,7 @@ var rows: Array[String] = []
 var _sub = null # the sub-page showing (STALL or RECORDS), null = the menu
 var _stall
 var _records
+var _chars
 var _menu_sel := 0
 
 
@@ -39,10 +45,14 @@ func setup(s, g, r) -> void:
 	_records = RECORDS_PAGE.new()
 	_records.setup(s, g, r)
 	_records.start_page = self
+	_chars = CHARS_PAGE.new()
+	_chars.setup(s, g, r)
+	_chars.start_page = self
 
 
 func open() -> void:
 	_sub = null
+	CHARS.sync_main_game() # a save that has seen the ending opens the Little Keeper for good
 	_rows()
 	watch.character_preview = META.character()
 
@@ -103,6 +113,8 @@ func _act(i: int, dir: int) -> void:
 			_open_sub(_stall)
 		"records":
 			_open_sub(_records)
+		"character":
+			_open_sub(_chars)
 		"leave":
 			game.leave()
 		_:
@@ -167,6 +179,7 @@ func draw(ci: Node2D) -> void:
 		LxPixelFont.draw(ci, LxStrings.text("ARCADE_M_LAMPLIGHTER"), Vector2(6.0, 4.0), c("gold"))
 	for i in rows.size():
 		_draw_row(ci, i)
+	HS.table(ci, TABLE_X, 314.0, TABLE_Y, 7.0, -1, elapsed, true)
 	var hint := _hint(rows[screens.sel])
 	LxPixelFont.draw_centered(ci, hint[0], VIEW.x * 0.5, 148.0, c(hint[1]))
 	LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_M_START_HINT"), VIEW.x * 0.5, 166.0, c("mauve"))

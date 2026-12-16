@@ -338,7 +338,7 @@ func _paint_foe(ci: Node2D, i: int) -> void:
 		ci.draw_texture_rect_region(clip["body"], dest, src)
 
 
-## Death pop `j`: the Snuffer's pop clip, or a code kind's 2-frame burst of 4 palette pixels.
+## Death pop `j`: the Snuffer's pop clip, or a code kind's 2-frame burst of 4 palette 2x2 chips.
 func _paint_pop(ci: Node2D, j: int) -> void:
 	var pal: Dictionary = LxPalette.PAL
 	var t: float = r_t[j]
@@ -350,9 +350,10 @@ func _paint_pop(ci: Node2D, j: int) -> void:
 		var cols: Array = KINDS.POP_COLOURS[KINDS.IDS[k]]
 		var c := (p - Vector2(0.0, float(KINDS.KINDS[k]["cy"]))).round()
 		var spread := 1.0 if t < KINDS.POP_TIME * 0.5 else 3.0
-		for q in 4:
+		for q in 4: # 2x2 chips (the sprites' weight, never lone pixels), mirrored round the centre pixel
 			var dir: Vector2 = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)][q]
-			ci.draw_rect(Rect2((c + dir * spread).round(), Vector2.ONE), pal[cols[q]])
+			var tl := c + dir * spread + Vector2(minf(dir.x, 0.0), minf(dir.y, 0.0))
+			ci.draw_rect(Rect2(tl.round(), Vector2(2.0, 2.0)), pal[cols[q]])
 		return
 	var clip: Dictionary = _pop_clips[_look(k, r_seed[j])]
 	var ms := t * 1000.0

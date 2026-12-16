@@ -40,7 +40,7 @@ func open(show_slots: bool = false) -> void:
 func _main_items() -> Array[String]:
 	var base: Array[String] = MAIN_ITEMS_NO_QUIT if OS.has_feature("web") or OS.has_feature("mobile") else MAIN_ITEMS
 	var out: Array[String] = base.duplicate()
-	if LxArcade.offered(): out.insert(1, "ARCADE_TITLE_ITEM") # the easter egg, once its switch is found (luxel/arcade/)
+	if LxArcade.offered(): out.insert(1, "ARCADE_TITLE_ITEM") # LUXEL ARCADE, open from the start (luxel/arcade/)
 	if LxDemo.active(): out.insert(out.find("TITLE_OPTIONS") + 1, "DEMO_FEEDBACK") # demo: before QUIT (the stranger test's form, LxDemoFeedback)
 	return out
 

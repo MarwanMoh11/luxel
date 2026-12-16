@@ -1,15 +1,12 @@
 {
   "pack_id": "i1_arcade",
-  "owner": "A1 arcade egg (2026-12-03)",
-  "comment": "LUXEL ARCADE, the hidden easter egg: the old switch on Bell Isle's lost islet below the south-west cliff unlocks LUXEL ARCADE, a 15-minute Vampire-Survivors night (luxel/arcade/). Notes: docs/fullgame/compete/work/D3_A1.md, docs/fullgame/arcade/.",
+  "owner": "ARCPROP Arcade booth (2026-12-16)",
+  "comment": "LUXEL ARCADE, a 15-minute survivor night (luxel/arcade/). Open to everyone: ARCADE on the title, and the Arcade booth on Bell Isle beside the river road east of the Sundial Plaza (arcade_booth.gd). Notes: docs/fullgame/opengame/notes/ARCPROP.md, docs/fullgame/arcade/.",
   "interactables": {
-    "arcade_switch": "res://luxel/arcade/arcade_switch.gd"
+    "arcade_booth": "res://luxel/arcade/arcade_booth.gd"
   },
   "strings": {
-    "ARCADE_PROMPT_PULL": "PULL THE OLD SWITCH",
-    "ARCADE_PROMPT_PLAY": "PLAY LUXEL ARCADE",
-    "ARCADE_UNLOCKED": "LUXEL ARCADE UNLOCKED",
-    "ARCADE_WORD": "ARCADE",
+    "ARCADE_PROMPT_PLAY": "PLAY THE ARCADE",
     "ARCADE_TITLE_ITEM": "ARCADE",
     "ARCADE_WORDMARK": "LUXEL",
     "ARCADE_SUBTITLE": "ARCADE - ONE MORE NIGHT",

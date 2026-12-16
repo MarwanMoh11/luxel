@@ -1,7 +1,9 @@
 extends RefCounted
-## Wick's sprite in the Arcade, drawn from the main game's Wick sheet (luxel/art/wick/wick.json): idle or the hop
-## walk by velocity, the shoot clip laid over them for a volley, and the run's beats (spawn, hurt, level-up, sell,
-## death) staged from those frames with movement and tints. Also answers where his lantern glass is.
+## The player's sprite in the Arcade, drawn from the main game's Wick sheet (luxel/art/wick/wick.json) or another
+## character's (set_look, from characters.gd look()): idle or the walk by velocity, the shoot clip laid over them for
+## a volley, and the run's beats (spawn, hurt, level-up, sell, death) staged from those frames with movement and tints.
+## A sheet without Wick's clips maps them onto its own (`idle`, `walk`, `spent` names, clip speeds). Also answers where
+## the lantern glass (the light's source) is.
 
 const SHEET := "res://luxel/art/wick/wick.json"
 const MOVING := 10.0 ## px/s that counts as walking
@@ -20,6 +22,8 @@ var still := false ## true: frame 0, nothing moves (the start card)
 var landed := false ## true for the one step a hop lands
 var dir := "front"
 var flip := false
+var alt := false ## the look's `spent` clip replaces idle and walk (the doorman's folded umbrella)
+var look_sheet := SHEET
 
 var _tex: Texture2D
 var _anims := {}
@@ -31,18 +35,39 @@ var _beat := "" ## spawn / hurt / levelup / sell / death, "" for none
 var _beat_t := 0.0
 var _lift_t := -1.0 ## s into the shoot overlay, < 0 when none
 var _held_frame := -1 ## death: the frame he stopped on
+var _look := {} ## characters.gd look(): sheet, idle, walk, spent, walk_speed, idle_speed, emit
+var _emit_default := DEFAULT_EMIT
+static var _cache := {} # sheet path -> [texture, animations, anchor, frame size]
 
 
 func _init() -> void:
-	if not FileAccess.file_exists(SHEET):
+	set_look({"sheet": SHEET})
+
+
+## Wears another sheet (`look` from characters.gd); the same look again changes nothing.
+func set_look(look: Dictionary) -> void:
+	var path := str(look.get("sheet", SHEET))
+	if not FileAccess.file_exists(path):
+		path = SHEET
+	if path == look_sheet and _tex != null and look == _look:
 		return
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SHEET))
-	_tex = load(SHEET.get_base_dir() + "/" + str(data.get("sheet", "wick.png"))) as Texture2D
-	_anims = data.get("animations", {})
-	var a: Array = data.get("anchor", [22, 36])
-	_anchor = Vector2(a[0], a[1])
-	var f: Array = data.get("frame", [44, 40])
-	_frame_size = Vector2(f[0], f[1])
+	if not _cache.has(path):
+		if not FileAccess.file_exists(path):
+			return
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var tex := load(path.get_base_dir() + "/" + str(data.get("sheet", path.get_file().get_basename() + ".png"))) as Texture2D
+		var a: Array = data.get("anchor", [22, 36])
+		var f: Array = data.get("frame", [44, 40])
+		_cache[path] = [tex, data.get("animations", {}), Vector2(a[0], a[1]), Vector2(f[0], f[1])]
+	var c: Array = _cache[path]
+	_tex = c[0]
+	_anims = c[1]
+	_anchor = c[2]
+	_frame_size = c[3]
+	look_sheet = path
+	_look = look.duplicate()
+	var e: Array = look.get("emit", [])
+	_emit_default = Vector2(e[0], e[1]) if e.size() >= 2 else DEFAULT_EMIT
 
 
 func reset() -> void:
@@ -51,6 +76,7 @@ func reset() -> void:
 	landed = false
 	dir = "front"
 	flip = false
+	alt = false
 	_loop = "idle"
 	_loop_t = 0.0
 	_beat = ""
@@ -118,7 +144,7 @@ func emit() -> Vector2:
 	var d := _dir_data(name)
 	var e: Array = d.get("emit", [])
 	var i := _shown_frame(name)
-	var v := DEFAULT_EMIT
+	var v := _emit_default
 	if i >= 0 and i < e.size() and e[i] is Array and (e[i] as Array).size() >= 2:
 		v = Vector2(e[i][0], e[i][1])
 	if flip and dir == "side":
@@ -156,6 +182,54 @@ func draw(ci: CanvasItem, feet: Vector2) -> void:
 	_draw_glow(ci, feet)
 
 
+## The frame's anchor (its feet) in the look's sheet.
+func feet_anchor() -> Vector2:
+	return _anchor
+
+
+## The look's first idle frame from the front, as an Image (the character picker's silhouette); null without one.
+func frame_image() -> Image:
+	if _tex == null:
+		return null
+	var keep := dir
+	dir = "front"
+	var rects: Array = _dir_data("idle").get("rects", [])
+	dir = keep
+	if rects.is_empty():
+		return null
+	var r: Array = rects[0]
+	var img := _tex.get_image()
+	if img == null:
+		return null
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	return img.get_region(Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])))
+
+
+
+## A dark copy of the shown frame at `feet` facing `d` (the shadow echo), fading as `u` goes 0 -> 1.
+func draw_echo(ci: CanvasItem, feet: Vector2, d: String, mirror_left: bool, u: float) -> void:
+	if _tex == null:
+		return
+	var keep_dir := dir
+	var keep_flip := flip
+	dir = d
+	flip = mirror_left
+	var rects: Array = _dir_data(_loop).get("rects", [])
+	if not rects.is_empty():
+		var r: Array = rects[clampi(_frame_index(_loop, _loop_t), 0, rects.size() - 1)]
+		var src := Rect2(r[0], r[1], r[2], r[3])
+		var mirror := flip and dir == "side"
+		var tint: Color = PAL["deep"]
+		tint.a = lerpf(0.85, 0.0, u)
+		ci.draw_set_transform(feet.round(), 0.0, Vector2(-1.0 if mirror else 1.0, 1.0))
+		ci.draw_texture_rect_region(_tex, Rect2(-_anchor, src.size), src, tint)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	dir = keep_dir
+	flip = keep_flip
+
+
 # ---- clips ---------------------------------------------------------------------------------------------------
 
 ## The clip on screen now: a beat's own clip, the shoot overlay, else the ground loop.
@@ -186,21 +260,48 @@ func _shown_frame(name: String) -> int:
 	return _frame_index(name, _clip_time())
 
 
+## Wick's clip name -> the sheet's own (a look may name its idle, walk and spent clips; missing clips fall back to
+## the walk or idle).
+func _real(name: String) -> String:
+	var n := name
+	if alt and (name == "idle" or name == "walk") and _look.has("spent"):
+		n = str(_look["spent"])
+	elif _look.has(name):
+		n = str(_look[name])
+	if _anims.has(n):
+		return n
+	for alt_name: String in [str(_look.get("walk", "walk")) if name == "shoot" else "", str(_look.get("idle", "idle")),
+			"idle", "routine"]:
+		if alt_name != "" and _anims.has(alt_name):
+			return alt_name
+	return n
+
+
+## How fast a clip plays on this look (walk_speed / idle_speed).
+func _speed(name: String) -> float:
+	match name:
+		"walk":
+			return float(_look.get("walk_speed", 1.0))
+		"idle":
+			return float(_look.get("idle_speed", 1.0))
+	return 1.0
+
+
 func _dir_data(name: String) -> Dictionary:
-	var a: Dictionary = _anims.get(name, _anims.get("idle", {}))
+	var a: Dictionary = _anims.get(_real(name), _anims.get("idle", {}))
 	var dirs: Dictionary = a.get("dirs", {})
 	return dirs.get(dir, dirs.get("front", {}))
 
 
 func _frame_index(name: String, t: float) -> int:
-	var a: Dictionary = _anims.get(name, {})
+	var a: Dictionary = _anims.get(_real(name), {})
 	var lens: Array = _dir_data(name).get("ms", [])
 	if lens.is_empty():
 		return 0
 	var total := 0.0
 	for m in lens:
 		total += float(m)
-	var at := t * 1000.0
+	var at := t * 1000.0 * _speed(name)
 	at = fposmod(at, total) if bool(a.get("loop", false)) else minf(at, total - 0.001)
 	var acc := 0.0
 	for k in lens.size():
@@ -214,7 +315,7 @@ func _clip_len(name: String) -> float:
 	var total := 0.0
 	for m in _dir_data(name).get("ms", []):
 		total += float(m)
-	return total / 1000.0
+	return total / 1000.0 / _speed(name)
 
 
 func _beat_len(name: String) -> float:

@@ -369,28 +369,28 @@
       "id": "owl_cliff_0",
       "kind": "owl",
       "pos": [
-        880,
+        916,
         432
       ],
       "route": [],
       "perches": [
         [
-          880,
+          916,
           432
         ],
         [
-          904,
-          412
+          938,
+          414
         ],
         [
-          864,
-          452
+          900,
+          454
         ]
       ],
       "zone": "cliff_lawn",
       "leash": 130,
       "notice_radius": 110,
-      "purpose": "Sentry of the south-east lawn above the cliff: it wakes for anyone on the east road or heading down to the waterfall bank, and its dives make Wick keep moving on open ground instead of standing to aim. In the demo it sits out Pip's rescue (LxPipDemo holds it while the Light Thief has Pip, so the chase stays short) and wakes once Pip has joined. Its home is 126 px from the river pier, so the brazier throw lesson stays quiet."
+      "purpose": "Sentry of the south-east lawn above the cliff: it wakes for anyone on the east road or heading down to the waterfall bank, and its dives make Wick keep moving on open ground instead of standing to aim. In the demo it sits out Pip's rescue (LxPipDemo holds it while the Light Thief has Pip, so the chase stays short) and wakes once Pip has joined. Its home is 130 px from the river pier, so the brazier throw lesson stays quiet, and 136 px from the Arcade booth, so a player walking up to the booth isn't dived on."
     }
   ],
   "layers": [
@@ -716,8 +716,8 @@
       "id": "lamp_plaza_e",
       "kind": "road_lamp",
       "pos": [
-        776,
-        392
+        746,
+        394
       ],
       "props": {
         "zone": "plaza",
@@ -879,14 +879,14 @@
       }
     },
     {
-      "id": "arcade_switch_islet",
-      "kind": "arcade_switch",
+      "id": "arcade_booth",
+      "kind": "arcade_booth",
       "pos": [
-        153,
-        631
+        780,
+        444
       ],
       "props": {
-        "purpose": "Easter egg: an old lever at the lip of the dash-ledge islet below the SW cliff (beside chest_ember_1; dash or zip across the gap) unlocks LUXEL ARCADE (luxel/arcade/). Off every path, nothing points to it."
+        "purpose": "The Arcade booth: a night-fair lantern booth with a lamp-ringed ARCADE marquee and a little lantern wheel, on the lawn just south of the river road where it leaves the Sundial Plaza (in view from the spawn). E: PLAY THE ARCADE opens LUXEL ARCADE over the island; leaving it puts Wick back here and the night's shards burst out of the booth. Clear of Pip's rescue (west), the plaza frog and the first lamp, the beacons and every door; the cliff owl's home sits 136 px east, past its 110 px sight."
       }
     }
   ],

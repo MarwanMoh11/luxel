@@ -94,11 +94,14 @@ static func loadout() -> Dictionary:
 	var extra := {}
 	CHARS.apply(ch, stats, extra)
 	var pool_ids := pool()
+	var first := str(CHARS.entry(ch)["weapon"])
+	if not pool_ids.has(first): # a character's own weapon levels even before its achievement opens it
+		pool_ids.append(first)
 	var locked: Array[String] = []
 	for id: String in LOCKED_ITEMS:
 		if not pool_ids.has(id):
 			locked.append(id)
-	_last = {"character": ch, "weapon": str(CHARS.entry(ch)["weapon"]), "stats": stats, "night": night(),
+	_last = {"character": ch, "weapon": first, "stats": stats, "night": night(),
 		"unlocked": pool_ids, "locked": locked, "extra": extra, "damage_numbers": damage_numbers()}
 	return _last.duplicate(true)
 
@@ -152,6 +155,7 @@ static func end_run(summary: Dictionary) -> Dictionary:
 			s[k] = night_extra[k]
 	s["night"] = str(lo.get("night", "night"))
 	s["boss_ids"] = boss_ids(summary)
+	s["bosses_n"] = boss_count(summary)
 	var earned := night_gold(s, lo.get("stats", {}), s["night"] == "moonless")
 	var bank := SHOP.gold() + earned
 	LxArcade.put("meta", "gold", bank)
@@ -168,12 +172,13 @@ static func end_run(summary: Dictionary) -> Dictionary:
 ## Adds the night to [life] and returns the lifetime numbers.
 static func _count_life(s: Dictionary) -> Dictionary:
 	var life := {}
-	for k: String in ["kills", "chests", "nights", "dawns"]:
+	for k: String in ["kills", "chests", "nights", "dawns", "bosses_n"]:
 		life[k] = int(LxArcade.value("life", k, 0))
 	life["kills"] += int(s.get("kills", 0))
 	var chests: Variant = s.get("chests", 0)
 	life["chests"] += (chests as Array).size() if chests is Array else int(chests)
 	life["nights"] += 1
+	life["bosses_n"] += boss_count(s)
 	if bool(s.get("won", false)):
 		life["dawns"] += 1
 	life["time"] = float(LxArcade.value("life", "time", 0.0)) + float(s.get("time", 0.0))

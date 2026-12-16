@@ -67,7 +67,7 @@ KINDS: dict[str, tuple[int, int, list[tuple[int, int]] | None]] = {
     "lore_stone": (7, 4, None),
     "brazier": (6, 5, None),
     "state_lever": (9, 5, None),        # _draw_lever: bevel box (-9, -3, 18, 9)
-    "arcade_switch": (4, 0, None),      # base box (-4, -6, 8, 7)
+    "arcade_booth": (19, 0, [(-19, 19), (27, 33), (40, 46)]),  # counter + the wheel trestle feet (sets_arcade_booth.py)
     "ow_carillon_trial": (9, 5, None),  # bevel box (-9, -8, 18, 13) + medal row to y 5
     "bf_vow_lamp": (5, 2, None),
     "mb_pillar": (9, 2, None),

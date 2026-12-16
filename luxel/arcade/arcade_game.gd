@@ -16,6 +16,7 @@ const HUD := preload("res://luxel/arcade/arcade_hud.gd")
 const SCREENS := preload("res://luxel/arcade/arcade_screens.gd")
 const INPUT := preload("res://luxel/arcade/arcade_input.gd")
 const META := preload("res://luxel/arcade/meta/arcade_meta.gd")
+const SCORES := preload("res://luxel/arcade/meta/high_scores.gd")
 const Modes := SCREENS.Mode
 const PICK_GUARD := 0.35 # s a fresh pick ignores presses (no card taken by a dash or move key in flight)
 const OVER_GUARD := 0.8 # s the results ignore AGAIN
@@ -111,6 +112,8 @@ func guarded() -> bool:
 
 ## Every input the host forwards; `mouse` is the pointer in arcade pixels (320x180).
 func handle_event(event: InputEvent, mouse: Vector2) -> void:
+	if flow == Flow.OVER and _guard <= 0.0 and _typed(event):
+		return
 	var k := INPUT.keyish(event)
 	if k == "":
 		if event is InputEventMouseMotion:
@@ -127,6 +130,29 @@ func handle_event(event: InputEvent, mouse: Vector2) -> void:
 	if _guard > 0.0 and (flow == Flow.PICK or flow == Flow.OVER or flow == Flow.CHEST):
 		return
 	screens.key(k, mouse)
+
+
+## A letter typed on a real keyboard goes to the results' initials while they are being entered (a key the touch
+## pills or a check sends carries no letter, so R there still plays again).
+func _typed(event: InputEvent) -> bool:
+	if not (event is InputEventKey):
+		return false
+	var e := event as InputEventKey
+	if not e.pressed or e.echo or e.unicode == 0:
+		return false
+	var ch := String.chr(e.unicode).to_upper()
+	if not SCORES.LETTERS.contains(ch):
+		return false
+	var p = screens.page()
+	if p == null or not p.has_method("type_letter"):
+		return false
+	return bool(p.type_letter(ch))
+
+
+## Where the open arcade was launched from ("title", "booth", "island"); "title" when it can't tell.
+func origin() -> String:
+	var h: Object = LxArcade.host if LxArcade.running() else null
+	return str(h.get("from")) if h != null and h.get("from") != null else "title"
 
 
 ## Focus lost (the host tells): a running night pauses.
@@ -183,7 +209,14 @@ func _on_died(summary: Dictionary) -> void:
 	_guard = OVER_GUARD
 	var new_best := LxArcade.submit(summary)
 	summary["new_best"] = new_best
+	var character := str((run.loadout as Dictionary).get("character", "wick"))
+	summary["character"] = character
+	summary["night"] = str((run.loadout as Dictionary).get("night", "night"))
+	summary["bosses_n"] = META.boss_count(summary)
 	summary["meta"] = META.end_run(summary)
+	summary["origin"] = origin()
+	summary["payout"] = LxArcadePayout.note_night(summary, summary["origin"])
+	summary["hs"] = SCORES.submit(summary, character)
 	screens.result = summary
 	screens.record = LxArcade.record()
 	screens.open(Modes.OVER)

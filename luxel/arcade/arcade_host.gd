@@ -3,7 +3,7 @@ extends CanvasLayer
 ## its layers hidden, its sounds paused where they are), the arcade plays in its own SubViewport the size of the real view
 ## (320x180; wider on a phone, LxView: the cards keep their 320 layout, centred by LxView.centre_layer) (its own
 ## World2D, physics space and camera, so the arena never meets Bell Isle), and on leaving everything is put
-## back as it was: the title, or Wick on the islet with the night exactly where he left it.
+## back as it was: the title, or Wick at the booth with the night exactly where he left it.
 ## Every key, pad and mouse event is taken here first and handed to the arcade (arcade_game.gd handle_event), so
 ## no main-game node sees input while the arcade is open.
 
@@ -11,6 +11,8 @@ const GAME := preload("res://luxel/arcade/arcade_game.gd")
 const TOUCH := preload("res://luxel/arcade/arcade_touch.gd")
 const LAYER := 120
 const FADE_IN := 0.35
+
+const MAIN_BUSES: PackedStringArray = ["LxMusic", "LxAmbience", "LxSfx", "LxUi"]
 
 var from := "title" ## where leaving returns to: "title" or "island"
 var main: Node ## the Luxel main scene (Lx.root)
@@ -21,6 +23,7 @@ var _viewport: SubViewport
 var _bg: ColorRect
 var _hidden: Array = [] # [CanvasItem or CanvasLayer, was visible]
 var _paused: Array = [] # audio players this paused
+var _muted_buses: Array = [] # [bus_idx, was_muted]
 var _main_mode: int = Node.PROCESS_MODE_INHERIT
 var _mouse_mode: int = Input.MOUSE_MODE_VISIBLE
 
@@ -64,6 +67,7 @@ func _ready() -> void:
 	game = GAME.new()
 	game.set("quiet", quiet)
 	_viewport.add_child(game)
+	_mute_main_buses() # after game/fx copies user volume & mute from LxMusic/LxSfx onto the Arcade buses
 	game.connect("leave_requested", close)
 	var touch: Node2D = TOUCH.new()
 	touch.set("host", self)
@@ -128,6 +132,10 @@ func _notification(what: int) -> void:
 		game.call("focus_lost")
 
 
+func _exit_tree() -> void:
+	_unmute_main_buses()
+
+
 func _suspend_main() -> void:
 	if main == null or not is_instance_valid(main):
 		return
@@ -140,19 +148,39 @@ func _suspend_main() -> void:
 		elif n is CanvasItem:
 			_hidden.append([n, (n as CanvasItem).visible])
 			(n as CanvasItem).visible = false
-	for p in main.find_children("*", "AudioStreamPlayer", true, false):
-		var a := p as AudioStreamPlayer
-		if a.playing and not a.stream_paused:
-			a.stream_paused = true
-			_paused.append(a)
-	for p in main.find_children("*", "AudioStreamPlayer2D", true, false):
-		var a := p as AudioStreamPlayer2D
-		if a.playing and not a.stream_paused:
-			a.stream_paused = true
-			_paused.append(a)
+	var tree_root: Node = get_tree().root if get_tree() != null else main
+	for cls: String in ["AudioStreamPlayer", "AudioStreamPlayer2D"]:
+		for p in tree_root.find_children("*", cls, true, false):
+			if p == self or is_ancestor_of(p):
+				continue
+			if bool(p.get("playing")) and not bool(p.get("stream_paused")):
+				var bus_name: String = str(p.get("bus"))
+				if bus_name == "LxUi" or not main.is_ancestor_of(p):
+					p.call("stop") # transient UI/root click: never replay stale tail on exit
+				else:
+					p.set("stream_paused", true)
+					_paused.append(p)
+
+
+func _mute_main_buses() -> void:
+	_muted_buses.clear()
+	for bus_name: String in MAIN_BUSES:
+		var idx: int = AudioServer.get_bus_index(bus_name)
+		if idx >= 0:
+			_muted_buses.append([idx, AudioServer.is_bus_mute(idx)])
+			AudioServer.set_bus_mute(idx, true)
+
+
+func _unmute_main_buses() -> void:
+	for pair: Array in _muted_buses:
+		var idx: int = int(pair[0])
+		if idx >= 0 and idx < AudioServer.bus_count:
+			AudioServer.set_bus_mute(idx, bool(pair[1]))
+	_muted_buses.clear()
 
 
 func _resume_main() -> void:
+	_unmute_main_buses()
 	for pair: Array in _hidden:
 		var n: Object = pair[0]
 		if is_instance_valid(n):

@@ -25,6 +25,9 @@ const TABLE: Array[Dictionary] = [
 	{"id": "a_combo_500", "unlocks": ["stall:revival"], "kind": "ARCADE_M_KIND_STALL"},
 	{"id": "a_no_hit_3", "unlocks": ["passive:armor"], "kind": "ARCADE_M_KIND_PASSIVE"},
 	{"id": "a_gold_1k", "unlocks": ["stall:greed"], "kind": "ARCADE_M_KIND_STALL"},
+	{"id": "a_nights_3", "unlocks": ["character:pip"], "kind": "ARCADE_M_KIND_CHARACTER"},
+	{"id": "a_bosses_3", "unlocks": ["character:valet"], "kind": "ARCADE_M_KIND_CHARACTER"},
+	{"id": "a_moon_dawn", "unlocks": ["character:hollow"], "kind": "ARCADE_M_KIND_CHARACTER"},
 ]
 ## HORDE's minute-boss ids (summary "bosses_killed") for the boss achievements.
 const BOSS_ACH := {"iron_quill": "a_toad", "furnace_hound": "a_mother", "belfry_watch": "a_parliament",
@@ -105,6 +108,9 @@ static func check(s: Dictionary, life: Dictionary) -> Array[String]:
 		"a_combo_500": int(s.get("combo", 0)) >= 500,
 		"a_no_hit_3": float(s.get("no_hit_best", 0.0)) >= NO_HIT_SECS,
 		"a_gold_1k": int(life.get("gold_earned", 0)) >= 1000,
+		"a_nights_3": int(life.get("nights", 0)) >= 3,
+		"a_bosses_3": bosses.size() >= 3 or int(s.get("bosses_n", 0)) >= 3,
+		"a_moon_dawn": moonless and bool(s.get("won", false)),
 	}
 	for boss: String in BOSS_ACH:
 		want[BOSS_ACH[boss]] = bosses.has(boss)

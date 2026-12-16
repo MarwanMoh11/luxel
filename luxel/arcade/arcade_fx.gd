@@ -9,6 +9,13 @@ const BUS_MUSIC := "LxArcadeMusic"
 const BUS_SFX := "LxArcadeSfx"
 const SFX_DIR := "res://luxel/audio/sfx/"
 const COIN_DIR := "res://luxel/arcade/audio/"
+const ARCADE_MUSIC_DIR := "res://luxel/arcade/audio/music/"
+const MUSIC_STINGS := {
+	"boss": "arcade_sting_boss",
+	"dawn": "arcade_sting_dawn",
+	"gameover": "arcade_sting_gameover",
+}
+const MUSIC_STING_DB := -4.5
 const LIMIT_STARTS := 10 ## starts allowed inside one LIMIT_WINDOW
 const LIMIT_WINDOW := 0.1 ## s
 const CROWD_MAX_DB := 9.0
@@ -76,6 +83,10 @@ var _window := PackedInt64Array() ## start times inside the cap window
 var _meter := {} ## id -> [rate, usec of the last update]
 var _sting: AudioStreamPlayer
 var _sting_turn := 0
+var _music_sting: AudioStreamPlayer
+var _music_stings := {} ## id -> AudioStream
+var _bound_run: Node = null
+var _end_sting_played := false
 var _music: Node
 var _music_on := false
 var _run_time := 0.0
@@ -94,6 +105,16 @@ func setup() -> void:
 	_sting.volume_db = STING_DB
 	_sting.stream = _load(SFX_DIR + STING_STEM)
 	add_child(_sting)
+	_music_sting = AudioStreamPlayer.new()
+	_music_sting.name = "MusicSting"
+	_music_sting.bus = BUS_MUSIC
+	_music_sting.volume_db = MUSIC_STING_DB
+	_music_sting.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	add_child(_music_sting)
+	for sid: String in MUSIC_STINGS:
+		var st := _load_music_sting(ARCADE_MUSIC_DIR + str(MUSIC_STINGS[sid]) + ".ogg")
+		if st != null:
+			_music_stings[sid] = st
 	_music = MUSIC.new()
 	_music.name = "Music"
 	add_child(_music)
@@ -140,8 +161,12 @@ func level_up() -> void:
 
 
 func start_music() -> void:
+	_bind_run()
 	_run_time = 0.0
 	_sting_turn = 0
+	_end_sting_played = false
+	if _music_sting != null:
+		_music_sting.stop()
 	if muted:
 		return
 	_music.stop()
@@ -150,9 +175,52 @@ func start_music() -> void:
 
 
 func stop_music() -> void:
+	_bind_run()
+	var was_on := _music_on
 	if _music != null:
 		_music.stop()
 	_music_on = false
+	if was_on and not _end_sting_played and _bound_run != null and _bound_run.has_method("dead") and bool(_bound_run.call("dead")):
+		_end_sting_played = true
+		play_music_sting("dawn" if bool(_bound_run.get("won")) else "gameover")
+	elif _music_sting != null:
+		_music_sting.stop()
+
+
+func play_music_sting(id: String) -> bool:
+	if muted or _music_sting == null or not _music_stings.has(id):
+		return false
+	_music_sting.stop()
+	_music_sting.stream = _music_stings[id] as AudioStream
+	_music_sting.volume_db = MUSIC_STING_DB
+	_music_sting.play()
+	if id == "boss" and _music != null and _music.has_method("duck"):
+		_music.call("duck", 2.6, -5.5)
+	return true
+
+
+func _bind_run() -> void:
+	if _bound_run != null and is_instance_valid(_bound_run):
+		return
+	var p := get_parent()
+	if p == null:
+		return
+	var r := p.get_node_or_null("ArcadeRun")
+	if r == null:
+		return
+	_bound_run = r
+	var horde: Variant = r.get("horde")
+	if horde != null:
+		var bosses_mod: Variant = horde.get("bosses_mod")
+		if bosses_mod != null and bosses_mod.has_signal("boss_changed"):
+			var sig: Signal = bosses_mod.get("boss_changed")
+			if not sig.is_connected(_on_boss_changed):
+				sig.connect(_on_boss_changed)
+
+
+func _on_boss_changed(_id: String, alive: bool) -> void:
+	if alive:
+		play_music_sting("boss")
 
 
 func step(run_time: float) -> void:
@@ -243,6 +311,20 @@ static func _load(base: String) -> AudioStream:
 		if ResourceLoader.exists(base + ext):
 			return load(base + ext) as AudioStream
 	return null
+
+
+static func _load_music_sting(path: String) -> AudioStream:
+	var s: AudioStream = null
+	if ResourceLoader.exists(path):
+		s = load(path) as AudioStream
+	else:
+		var abs_p := ProjectSettings.globalize_path(path)
+		if FileAccess.file_exists(abs_p):
+			s = AudioStreamOggVorbis.load_from_file(abs_p)
+	if s is AudioStreamOggVorbis:
+		s = s.duplicate()
+		(s as AudioStreamOggVorbis).loop = false
+	return s
 
 
 static func _make_bus(bus_name: String, copy_from: String) -> void:

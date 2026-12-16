@@ -54,7 +54,7 @@ func configure(rules: LxBiomeRules, region_node: Node) -> void:
 		Vector2(440.0, 264.0), # Lantern Orchard: the crack bridge's north end
 		Vector2(232.0, 404.0), # Observatory: the sunset bluff's stair
 		Vector2(608.0, 456.0), # fork: the bowl's south stair to the glasshouse
-		Vector2(816.0, 392.0), # fork: river road / cove rim
+		Vector2(848.0, 384.0), # fork: river road / cove rim (east of the cove rim, clear of the Arcade booth)
 	]
 	for idx: int in range(candidates.size()):
 		var pt: Vector2 = _snap_walkable(region_node, candidates[idx])

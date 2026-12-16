@@ -62,9 +62,9 @@ func draw(ci: CanvasItem, wick: Vector2, top: float) -> void:
 				var r := roundf(3.0 + float(b["r"]) * (1.0 - (1.0 - u) * (1.0 - u)))
 				if u > 0.7:
 					col = LxPalette.PAL["mauve"]
-				ci.draw_arc(at, r, 0.0, TAU, 32, col, 1.0)
-				if u < 0.35:
-					ci.draw_arc(at, maxf(r - 3.0, 1.0), 0.0, TAU, 24, LxPalette.PAL["gold"], 1.0)
+				_ring(ci, at, r, col)
+				if u < 0.35 and r > 5.0:
+					_ring(ci, at, r - 3.0, LxPalette.PAL["gold"])
 			Kind.COLUMN:
 				var w := 6.0 if u < 0.7 else 4.0
 				var h := maxf(at.y - top, 0.0)
@@ -72,11 +72,19 @@ func draw(ci: CanvasItem, wick: Vector2, top: float) -> void:
 				ci.draw_rect(Rect2(at.x - 1.0, top, 2.0, h), LxPalette.PAL["cream"])
 				for k in 6:
 					var y := at.y - fposmod(float(k) * 17.0 + u * 90.0, maxf(h, 1.0))
-					ci.draw_rect(Rect2(at.x + (5.0 if k % 2 == 0 else -6.0), roundf(y), 1.0, 1.0), LxPalette.PAL["cream"])
+					ci.draw_rect(Rect2(at.x + (5.0 if k % 2 == 0 else -7.0), roundf(y), 2.0, 2.0), LxPalette.PAL["cream"])
 			Kind.SPARKS:
 				var s := int(b["seed"])
 				for k in SPARK_N:
 					var a := float(k) / SPARK_N * TAU + float(s % 7) * 0.3
 					var d := float(b["r"]) * u * (0.6 + 0.4 * float((s + k * 13) % 5) / 4.0)
 					var p := at + Vector2.from_angle(a) * d + Vector2(0, 30.0 * u * u)
-					ci.draw_rect(Rect2(p.round(), Vector2.ONE), col if k % 3 != 0 else LxPalette.PAL["cream"])
+					ci.draw_rect(Rect2(p.round() - Vector2.ONE, Vector2(2.0, 2.0)), col if k % 3 != 0 else LxPalette.PAL["cream"])
+
+
+## A 2 px ring of radius `r` (outer edge) round the whole-pixel `at`: two 1 px arcs, so no rasterised width can
+## fall between pixels.
+static func _ring(ci: CanvasItem, at: Vector2, r: float, col: Color) -> void:
+	var pts := maxi(24, int(r * 6.0))
+	ci.draw_arc(at, r, 0.0, TAU, pts, col, 1.0)
+	ci.draw_arc(at, maxf(r - 1.0, 1.0), 0.0, TAU, pts, col, 1.0)

@@ -200,33 +200,38 @@ def fly_trail(f, k):
 # ---- impacts --------------------------------------------------------------------------------------------------
 
 def impact(f, k):
+	"""A landed hit: a burst that opens into a 2 px ring (the weight of the sprites' own outlines, never a hairline),
+	then breaks into four 2x2 chips flung to the corners."""
 	c = 8
 	if k == 0:
-		f.disc(c, c, 3, "gold")
+		f.disc(c, c, 3.5, "gold")
 		f.disc(c, c, 2, "cream")
 	elif k == 1:
+		f.ring(c, c, 5, "gold")
 		f.ring(c, c, 4, "cream")
-		f.ring(c, c, 3, "gold")
-		for s in (-1, 1):
-			for t in (-1, 1):
-				f.put(c + 5 * s, c + 5 * t, "cream")
+		f.disc(c, c, 1.5, "cream")
 	elif k == 2:
-		f.ring(c, c, 5.5, "gold")
-		for s in (-1, 1):
-			for t in (-1, 1):
-				f.put(c + 6 * s, c + 6 * t, "cream")
-				f.put(c + 5 * s, c + 5 * t, "gold")
+		f.ring(c, c, 6, "apricot")
+		f.ring(c, c, 5, "gold")
+		_chips(f, c, 5, "cream")
 	elif k == 3:
-		f.ring(c, c, 6.5, "apricot", step=2)
-		for s in (-1, 1):
-			for t in (-1, 1):
-				f.put(c + 7 * s, c + 7 * t, "gold")
+		f.ring(c, c, 7, "wine")
+		f.ring(c, c, 6, "wine")
+		_chips(f, c, 6, "gold")
 	elif k == 4:
-		f.ring(c, c, 7.5, "wine", step=3)
+		_chips(f, c, 7, "apricot")
 	else:
-		for s in (-1, 1):
-			f.put(c + 8 * s, c, "wine")
-			f.put(c, c + 8 * s, "wine")
+		_chips(f, c, 7, "wine")
+
+
+def _chips(f, c, d, col):
+	"""Four 2x2 chips on the diagonals, `d` px out from the centre `c`."""
+	for s in (-1, 1):
+		for t in (-1, 1):
+			x, y = c + s * d - (1 if s < 0 else 0), c + t * d - (1 if t < 0 else 0)
+			for dx in (0, 1):
+				for dy in (0, 1):
+					f.put(x + dx, y + dy, col)
 
 
 def twinkle(f, k):

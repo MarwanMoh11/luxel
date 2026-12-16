@@ -266,9 +266,9 @@ func _paint_fx(ci: Node2D) -> void:
 		# Guarded deflect spark (dull grey/cream cross, never zero feedback)
 		if e.deflect_t > 0.0:
 			var dp: Vector2 = e.deflect_at.round()
-			ci.draw_rect(Rect2(dp - Vector2(2.0, 0.0), Vector2(5.0, 1.0)), stone)
-			ci.draw_rect(Rect2(dp - Vector2(0.0, 2.0), Vector2(1.0, 5.0)), stone)
-			ci.draw_rect(Rect2(dp, Vector2.ONE), cream)
+			ci.draw_rect(Rect2(dp - Vector2(3.0, 1.0), Vector2(6.0, 2.0)), stone) # 2 px arms: the sprites' weight
+			ci.draw_rect(Rect2(dp - Vector2(1.0, 3.0), Vector2(2.0, 6.0)), stone)
+			ci.draw_rect(Rect2(dp - Vector2.ONE, Vector2(2.0, 2.0)), cream)
 		# 1 px HP bar for 2 s after a hit (non-bosses; bosses have the HUD bar)
 		if e.hp_bar_t > 0.0 and not bool(e.get_meta("lx_boss", false)) and e.hp < e.max_hp:
 			var bw := roundf(clampf(e.reach() * 1.6 * s, 10.0, 22.0))
@@ -288,7 +288,7 @@ func _paint_fx(ci: Node2D) -> void:
 		var col: Color = PAL["mauve"] if u > 0.5 else PAL["apricot"]
 		for q in 4:
 			var d := Vector2.from_angle(TAU * float(q) / 4.0 + u * 1.2)
-			ci.draw_rect(Rect2((c + d * spread).round(), Vector2.ONE), col)
+			ci.draw_rect(Rect2((c + d * spread).round() - Vector2.ONE, Vector2(2.0, 2.0)), col) # 2x2 chips
 
 
 static func _dotted_ellipse(ci: CanvasItem, at: Vector2, r: Vector2, c: Color, t: float) -> void:
