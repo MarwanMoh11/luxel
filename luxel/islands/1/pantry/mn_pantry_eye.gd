@@ -26,7 +26,8 @@ const TELL_SECS: float = 0.62
 const LOCK_SECS: float = 0.12
 const REST_SECS: float = 0.50
 const SHUT_SECS: float = 2.50
-const WAKE_WARN: float = 0.60
+const WAKE_WARN: float = 0.95 # look only (the coral moon, bar and band breath). Round 2: the wheel moved beside the
+# portrait, ~65 px from the nook (0.7 s at Wick's 92 px/s), so the warning comes early enough to duck after it shows
 const FLASH_SECS: float = 0.16
 const WICK_R: float = 5.0
 const GLARE_DMG: float = 1.0
@@ -66,6 +67,12 @@ var _hook: Object = null
 var _wick_rang: bool = false        # Wick has stood under the bell and been glared to it: the hook's hint may show
 var moon_at: Vector2 = Vector2.ZERO # the bonnet's painted moon (top-left of its 5 x 5 disc), lit while the eye sleeps
 var _moon_ov: LxMnPantryOverlay = null
+## Round 2 (Marwan, 2026-12-17: "the red indicator for danger zone should not be infront of the sprite ... and the
+## paintings"): the gaze band, the tell's aim line and the glare draw on their own layer above the dark that is cut out
+## under every body (Wick, Pip, the eagle) and every still sprite in the aisle (the portrait, the cupboards, the bell),
+## so the danger lies on the floor under them. The bell's mark, the lullaby and the hook hint stay on _overlay.
+var _danger_ov: LxMnPantryOverlay = null
+var _statics_set: bool = false
 
 
 func _toy_setup() -> void:
@@ -93,6 +100,12 @@ func _toy_setup() -> void:
 		_overlay.draw.connect(_draw_gaze)
 	if _moon_ov == null:
 		_moon_ov = LxMnPantryOverlay.make(self, Rect2(moon_at + Vector2(-16.0, -13.0), Vector2(40.0, 20.0)), _draw_moon)
+	if _danger_ov == null:
+		var x0: float = minf(band_x0, eye_at.x) - 4.0
+		_danger_ov = LxMnPantryOverlay.make(self, Rect2(Vector2(x0, eye_at.y - 4.0),
+			Vector2(pos.x + reach - x0 + 4.0, axis_y + half - eye_at.y + 8.0)), _draw_danger)
+		_danger_ov.silhouette = true
+	_statics_set = false
 	queue_redraw()
 
 
@@ -332,6 +345,11 @@ func _redraw() -> void:
 		_overlay.queue_redraw()
 	if _moon_ov != null:
 		_moon_ov.refresh(is_visible_in_tree() and state == St.SHUT)
+	if _danger_ov != null:
+		if not _statics_set:
+			_statics_set = true
+			_danger_ov.statics = LxMnPantryOverlay.still_sprites(region, _danger_ov.area, self)
+		_danger_ov.refresh(is_visible_in_tree() and state != St.OFF)
 
 
 # ------------------------------------------------------------------------------------------------ drawing
@@ -374,6 +392,17 @@ func _draw_gaze() -> void:
 	if _overlay == null or state == St.OFF:
 		return
 	var red: bool = LxHudFx.flash_reduced()
+	_draw_lullaby(red)
+	_draw_hook_hint(red)
+	_draw_bell_mark(red)
+
+
+## The danger: the band on the floor, the tell's aim and the glare (on _danger_ov, cut out under bodies and sprites).
+func _draw_danger() -> void:
+	if _danger_ov == null or state == St.OFF:
+		return
+	var _overlay: Node2D = _danger_ov
+	var red: bool = LxHudFx.flash_reduced()
 	var poly: PackedVector2Array = _band_poly()
 	var open: bool = state != St.SHUT
 	if poly.size() >= 3:
@@ -411,9 +440,6 @@ func _draw_gaze() -> void:
 		_overlay.draw_line(eye_at.round() + Vector2(0.0, 1.0), _flash_to.round() + Vector2(0.0, 1.0), c_halo, 1.0) # 1 px strike
 		_overlay.draw_line(eye_at.round(), _flash_to.round(), c_core, 1.0)
 		_overlay.draw_circle(_flash_to.round(), 3.0 * f + 1.0, c_halo)
-	_draw_lullaby(red)
-	_draw_hook_hint(red)
-	_draw_bell_mark(red)
 
 
 ## The bell's song running back down the band to the eye: a blue streak with a crescent at its head.

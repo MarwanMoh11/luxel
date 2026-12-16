@@ -66,11 +66,11 @@
       "id": "safe_r3",
       "kind": "mn_pantry_safe",
       "pos": [
-        80,
-        82
+        111,
+        85
       ],
       "props": {
-        "need": 3.0,
+        "need": 2.0,
         "open_flag": "manor_r3_safe_open",
         "sets_flag": "manor_r3_safe_open"
       }
@@ -469,8 +469,8 @@
       {
         "op": "goto",
         "to": [
-          80,
-          93
+          111,
+          85
         ],
         "tol": 4.0,
         "timeout": 3.0
@@ -481,7 +481,7 @@
       },
       {
         "op": "wait",
-        "secs": 1.2
+        "secs": 0.8
       },
       {
         "op": "goto",
@@ -509,8 +509,8 @@
       {
         "op": "goto",
         "to": [
-          80,
-          93
+          111,
+          85
         ],
         "tol": 4.0,
         "timeout": 3.0
@@ -521,7 +521,7 @@
       },
       {
         "op": "wait",
-        "secs": 1.2
+        "secs": 0.8
       },
       {
         "op": "goto",
@@ -549,8 +549,48 @@
       {
         "op": "goto",
         "to": [
-          80,
-          93
+          111,
+          85
+        ],
+        "tol": 4.0,
+        "timeout": 3.0
+      },
+      {
+        "op": "interact",
+        "target": "safe_r3"
+      },
+      {
+        "op": "wait",
+        "secs": 0.8
+      },
+      {
+        "op": "goto",
+        "to": [
+          36,
+          100
+        ],
+        "tol": 6.0,
+        "timeout": 3.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "eye_r3_portrait",
+        "prop": "shut",
+        "value": false,
+        "timeout": 4.0
+      },
+      {
+        "op": "wait_until",
+        "interactable": "eye_r3_portrait",
+        "prop": "shut",
+        "value": true,
+        "timeout": 6.0
+      },
+      {
+        "op": "goto",
+        "to": [
+          111,
+          85
         ],
         "tol": 4.0,
         "timeout": 3.0

@@ -11,6 +11,7 @@ extends LxLoreStone
 const SHEET: String = "res://luxel/art/props/manor_pantry.json"
 
 var requires_flag: String = ""
+var delivering: bool = false ## the open safe is sending them to Wick: no prompt over the swinging door (PANTRY_WHEEL)
 var lifted: bool = false: ## in flight to Wick (mn_pantry_safe draws them): not drawn on the shelf
 	set(v):
 		lifted = v
@@ -51,7 +52,7 @@ func interact(actor: Node = null) -> bool:
 
 
 func get_interact_prompt() -> String:
-	return "" if (read_done or lifted) else super.get_interact_prompt()
+	return "" if (read_done or lifted or delivering) else super.get_interact_prompt()
 
 
 func get_solid_rect() -> Rect2:

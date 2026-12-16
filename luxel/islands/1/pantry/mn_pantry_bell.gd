@@ -74,6 +74,12 @@ func tick(dt: float) -> void:
 		queue_redraw()   # the rim's slow glint
 
 
+## Its art up on the wall (bracket and bell, HANG above its floor point), for the overlap tools and the eye's danger
+## layer (PANTRY_WHEEL round 2: the floor bells' rect about the floor point cut a hole in the gaze band under it).
+func get_draw_rect() -> Rect2:
+	return Rect2(-7.0, -HANG - 16.0, 15.0, 29.0)
+
+
 func _draw() -> void:
 	if _sheet == null:
 		super._draw()

@@ -36,7 +36,13 @@ from .draw_kit import PCanvas, PropDef, pack_atlas, static_prop
 # Code draws on top: mn_pantry_safe the wheel (pantry_wheel at sprite (31, 5) = world (80, 54)), the studs and the seam;
 # mn_pantry_eye the live eye (sprite (29, 21) = world (78, 70)) and the moon's phase on the painted moon (its 5 x 5 disc's
 # top-left at sprite (20, 3) = world (69, 52)).
-CW, CH, CX = 44, 31, 21          # canvas, and where the safe's own 21 columns start (the bonnet overhangs 2 each side)
+CW, CH, CX = 58, 31, 21          # canvas, and where the safe's own 21 columns start (the bonnet overhangs 2 each side)
+# Round 2 (PANTRY_WHEEL, Marwan 2026-12-17: "the wheel should be next to the pantry feels more natural"): the wheel is
+# no longer in the bonnet. It turns on an iron mount on the wall beside the frame, on its latch side (columns 43..55 of
+# the wider canvas, centre (49, 22) = world (98, 71)), and a brass rod runs from the mount up and across to the lock
+# barrel that sits where the wheel's socket was. mn_pantry_safe draws the wheel on the mount and walks a cream mark
+# round the barrel with it.
+MOUNT_C = (CX + 30, 24)          # the wheel's centre on its mount: low, at Wick's lantern hand (round 3)
 WHEEL_C = (CX + 10, 5)           # the wheel's centre in the canvas
 STUD_COLS = (1, 4, 7, 12, 15, 18)  # local columns of the six 2 x 2 tumbler studs (rows 11..12)
 DOOR_TOP = 14
@@ -69,12 +75,36 @@ def _bonnet(c: PCanvas) -> None:
     c.hline(bx - 2, bx + 2, 6, "gold")
     c.set(bx + 1, 5, "apricot"); c.set(bx + 1, 4, "apricot")
     c.set(bx, 7, "apricot")
-    # the wheel's socket: a dark round bed with a gold bezel the wheel turns in
+    # the lock barrel the wheel's rod turns: a gold bezel round a dark drum with a brass hub (the code walks a cream
+    # mark round it with the wheel)
     wx, wy = WHEEL_C
-    c.ellipse(wx + 0.5, wy + 0.5, 4.7, 4.7, "gold")
-    c.ellipse(wx + 0.5, wy + 0.5, 4.0, 4.0, "void")
-    c.set(wx - 3, wy - 3, "cream")
-    c.set(wx + 3, wy + 4, "apricot")
+    c.ellipse(wx + 0.5, wy + 0.5, 3.7, 3.7, "gold")
+    c.ellipse(wx + 0.5, wy + 0.5, 3.0, 3.0, "void")
+    c.set(wx, wy, "apricot")
+    c.set(wx - 2, wy - 2, "cream")
+    c.set(wx + 2, wy + 3, "apricot")
+
+
+def _mount(c: PCanvas) -> None:
+    """The wheel's mount on the wall beside the frame: an iron plate with gold rivets, a dark bed the wheel turns in,
+    and the brass rod from the plate up the wall and into the bonnet's right end (to the lock barrel)."""
+    mx, my = MOUNT_C
+    c.rect(mx - 6, my - 5, 13, 10, "night")              # the iron plate (its foot on the skirting)
+    c.box(mx - 6, my - 5, 13, 10, "void")
+    c.hline(mx - 5, mx + 5, my - 4, "dusk")              # its lamp-lit top edge
+    c.vline(mx - 5, my - 3, my + 3, "dusk")
+    for rx, ry in ((-5, -4), (5, -4), (-5, 3), (5, 3)):  # rivets
+        c.set(mx + rx, my + ry, "gold")
+    c.ellipse(mx + 0.5, my + 0.5, 4.9, 4.9, "void")      # the bed under the wheel
+    c.hline(mx - 2, mx + 2, my + 6, "night")             # its shadow on the wall
+    # the rod: up from the plate's top, then left into the bonnet's right end
+    c.vline(mx, 4, my - 6, "apricot")
+    c.vline(mx + 1, 4, my - 6, "plum")
+    c.hline(CX + 23, mx, 4, "apricot")
+    c.hline(CX + 23, mx + 1, 5, "plum")
+    for by in (9, 15):                                    # two brackets hold it to the wall
+        c.hline(mx - 1, mx + 2, by, "night")
+        c.set(mx + 2, by, "void")
 
 
 def _rail(c: PCanvas) -> None:
@@ -177,12 +207,13 @@ def _paste(c: PCanvas, d: PCanvas, x: int, y: int, w: int | None = None) -> None
 
 
 def portrait_safe(k: int = 0) -> Image.Image:
-    """The contraption, 44 x 31. k = 0 shut (the portrait door over the safe); k = 1..3 the door swinging back on its
+    """The contraption, 56 x 31 (the wheel's mount and rod in its right 13 columns). k = 0 shut (the portrait door over the safe); k = 1..3 the door swinging back on its
     left hinge (front narrowing, edge-on, back opening flat against the wall); k = 4 open (door flat on the wall to the
     left, the safe's inside showing)."""
     c = PCanvas(CW, CH)
     _bonnet(c)
     _rail(c)
+    _mount(c)
     if k == 0:
         _paste(c, _door_front(), CX, DOOR_TOP)
         return c.im
@@ -200,28 +231,93 @@ def portrait_safe(k: int = 0) -> Image.Image:
     return c.im
 
 
-_WHEEL_PLUS = ("....k....", "...ogo...", "..onkno..", ".onngnno.", "kgggcgggk",
-               ".onngnno.", "..onkno..", "...ogo...", "....k....")
-_WHEEL_X = (".........", ".k.ooo.k.", "..gnnng..", ".ongngno.", ".onncnno.",
-            ".ongngno.", "..gnnng..", ".k.ooo.k.", ".........")
-_WHEEL_KNOBS = {0: ((8, 4), (4, 8), (0, 4), (4, 0)), 1: ((7, 7), (1, 7), (1, 1), (7, 1))}
-_WHEEL_COL = {"o": "apricot", "n": "night", "g": "gold", "c": "cream", "k": "apricot"}
-# (the plus frame's "k" on rows 2 and 6 is the spoke crossing the rim: drawn apricot like the rim)
+# The door creaking open (PANTRY_WHEEL, Marwan 2026-12-16: "there should be visual feedback of the painting creaking
+# open with every turn"): one stage per seated tumbler. The portrait swings on its left hinge, so its latch side comes
+# out from the wall a little more each time: the painted front loses columns on the right (it turns away), the door's
+# own gilt side shows beside it (1 then 2 px: its thickness), a dark gap opens between that side and the safe's iron
+# lip, and the lifted edge throws a shadow on the wall beside the frame (Wick turning the wheel hides most of the door,
+# so the read must also show beside him: mn_pantry_safe leaks the safe's light along that edge). The eye's socket
+# (door column 8) never moves. mn_pantry_safe lights the gap from inside (above the dark) and
+# blows dust off the frame's top on each step.
+#   (front columns kept, side px, gap px) for stages 0..6
+CREAK = ((21, 0, 0), (20, 1, 0), (19, 1, 1), (18, 2, 1), (17, 2, 2), (16, 2, 3), (15, 2, 4))
+
+
+def portrait_creak(stage: int) -> Image.Image:
+    """The shut contraption with the portrait door ajar by `stage` (0 = flush, as pantry_portrait; 6 = the last stage
+    before it swings)."""
+    c = PCanvas(CW, CH)
+    _bonnet(c)
+    _rail(c)
+    _mount(c)
+    front, side, gap = CREAK[max(0, min(6, stage))]
+    d = _door_front()
+    for yy in range(d.h):                                 # the front, cut at the turned-away columns
+        for xx in range(front):
+            px = d.im.getpixel((xx, yy))
+            if px[3] > 0:
+                c.px[CX + xx, DOOR_TOP + yy] = px
+    if side:
+        sx = CX + front
+        c.vline(sx, DOOR_TOP + 1, CH - 2, "apricot")      # the gilt side catching the lamp
+        if side > 1:
+            c.vline(sx + 1, DOOR_TOP + 1, CH - 2, "plum")  # and its shaded back edge
+        c.vline(sx - 1, DOOR_TOP + 1, CH - 2, "void")     # the front's edge against its side
+        c.hline(sx, sx + side - 1, DOOR_TOP, "void"); c.hline(sx, sx + side - 1, CH - 1, "void")
+        c.set(sx, DOOR_TOP + 1, "cream")                  # the lifted corner glints
+    if stage >= 2:                                        # the lifted latch edge's shadow on the wall beside it
+        c.vline(CX + 22, DOOR_TOP + (3 if stage < 4 else 1), CH - 2, "night")
+    if gap:
+        gx = CX + front + side
+        c.rect(gx, DOOR_TOP, gap, 17, "void")             # the dark of the safe behind the door
+        c.vline(CX + 20, DOOR_TOP, CH - 1, "night")       # the safe's iron lip on the right
+        if gap >= 3:
+            c.set(CX + 20, DOOR_TOP + 5, "stone"); c.set(CX + 20, DOOR_TOP + 11, "stone")  # its bolts, drawn back
+    return c.im
+
+
+# The combination wheel (PANTRY_WHEEL, Marwan 2026-12-16: "make the turn wheel still small in size give it its own custom
+# animation and more obvious but dont overdo it"): still 9 x 9 in the bonnet's socket, now a valve wheel: a round gilt
+# rim lit from the picture lamp (gold upper left, apricot lower right: the light stays put while the wheel turns, so the
+# turn reads), three gold spokes on a cream hub, and ONE cream grip on the rim at the end of the first spoke (the handle
+# Wick turns). Twelve frames of 30 degrees make one full turn: one turn of the wheel per tumbler (mn_pantry_safe).
+_WHEEL_RIM = ("..rrrrr..", ".r.....r.", "r.......r", "r.......r", "r.......r", "r.......r", "r.......r", ".r.....r.",
+              "..rrrrr..")
+WHEEL_FRAMES = 12
+
+
+def _wheel_rim_col(x: int, y: int) -> str:
+    """The rim's shade at (x, y): lamp-lit upper left (gold), shaded lower right (apricot), a void notch at the foot."""
+    return "gold" if (x - 4) + (y - 4) < 0 else ("apricot" if (x - 4) + (y - 4) > 0 else ("gold" if y < 4 else "apricot"))
 
 
 def pantry_wheel(f: int) -> Image.Image:
-    """The safe's combination wheel, 9 x 9: a gilt rim and four spokes with a handle knob on each; one knob is cream
-    (the others apricot), so the turn reads. Frame f is turned f x 45 degrees (the spokes alternate + and x, the marked
-    knob walks round): eight frames make a full turn, one ratchet click a frame."""
+    """Frame f of the wheel's turn (f x 30 degrees clockwise). Spokes are traced from the hub to radius 3 and kept a
+    pixel wide; the grip is the rim pixel nearest the first spoke's angle plus that spoke's tip, both cream."""
     c = PCanvas(9, 9)
-    art = _WHEEL_X if f % 2 else _WHEEL_PLUS
-    for y, row in enumerate(art):
+    for y, row in enumerate(_WHEEL_RIM):
         for x, ch in enumerate(row):
-            if ch in _WHEEL_COL:
-                c.set(x, y, _WHEEL_COL[ch])
-    mx, my = _WHEEL_KNOBS[f % 2][(f // 2) % 4]
-    c.set(mx, my, "cream")                                # the marked handle: its knob and the spoke's end, bright
-    c.set(mx + (4 - mx > 0) - (4 - mx < 0), my + (4 - my > 0) - (4 - my < 0), "cream")
+            if ch == "r":
+                c.set(x, y, _wheel_rim_col(x, y))
+            elif 1 <= x <= 7 and 1 <= y <= 7 and (x - 4) ** 2 + (y - 4) ** 2 <= 10:
+                c.set(x, y, "night")                      # the dark bed between the spokes
+    a0 = math.radians(30.0 * (f % WHEEL_FRAMES))
+    tips: list[tuple[int, int]] = []
+    for i in range(3):
+        a = a0 + i * 2.0 * math.pi / 3.0
+        tx, ty = 4 + round(3.0 * math.sin(a)), 4 - round(3.0 * math.cos(a))
+        tips.append((tx, ty))
+        for k in range(1, 4):                             # hub -> tip, one pixel a step
+            px, py = 4 + round(k * math.sin(a)), 4 - round(k * math.cos(a))
+            if (px, py) != (4, 4):
+                c.set(px, py, "gold" if k < 3 else "apricot")
+    c.set(4, 4, "cream")                                  # the hub
+    # the grip: the first spoke's tip and the rim pixel beyond it
+    tx, ty = tips[0]
+    c.set(tx, ty, "cream")
+    rim = [(x, y) for y, row in enumerate(_WHEEL_RIM) for x, ch in enumerate(row) if ch == "r"]
+    best = min(rim, key=lambda p: abs((math.atan2(p[0] - 4, -(p[1] - 4)) - a0 + math.pi) % (2.0 * math.pi) - math.pi))
+    c.set(best[0], best[1], "cream")
     return c.im
 
 
@@ -431,11 +527,13 @@ def chute_hatch(open_: bool) -> Image.Image:
 def build_pantry() -> list[tuple[str, str, list[PropDef]]]:
     props: list[PropDef] = [
         static_prop("pantry_portrait", portrait_safe(0), anchor=(31, 30), role="landmark", placement="mn_pantry_safe sprite (shut)"),
+        PropDef(key="pantry_creak", frames=[portrait_creak(k) for k in range(7)], anchor=(31, 30),
+                ms=[100.0] * 7, placement="mn_pantry_safe: the door ajar a step per seated tumbler (code picks the frame)"),
         static_prop("pantry_safe_open", portrait_safe(4), anchor=(31, 30), role="landmark", placement="mn_pantry_safe sprite (open)"),
         PropDef(key="pantry_swing", frames=[portrait_safe(k) for k in (1, 2, 3)], anchor=(31, 30),
                 ms=[120.0, 120.0, 120.0], placement="mn_pantry_safe: the door swinging back (code picks the frame)"),
-        PropDef(key="pantry_wheel", frames=[pantry_wheel(f) for f in range(8)], anchor=(4, 4),
-                ms=[100.0] * 8, placement="mn_pantry_safe: the combination wheel (code picks the frame)"),
+        PropDef(key="pantry_wheel", frames=[pantry_wheel(f) for f in range(WHEEL_FRAMES)], anchor=(4, 4),
+                ms=[42.0] * WHEEL_FRAMES, placement="mn_pantry_safe: the combination wheel (code picks the frame)"),
         static_prop("butler_gloves", butler_gloves(), anchor=(5, 5), role="landmark", placement="mn_butler_gloves sprite"),
         static_prop("pantry_bell", pantry_bell(), anchor=(6, 1), role="landmark", placement="mn_pantry_bell sprite (crown)"),
         static_prop("pantry_bracket", pantry_bracket(), anchor=(5, 15), placement="mn_pantry_bell bracket (foot)"),

@@ -4,41 +4,63 @@ extends LxToy
 ## the contraption's redesign: docs/fullgame/compete/work/D4M_PUZZLE2.md "Portrait safe redesign".
 ## One contraption on the cupboard wall's face (sheet `manor_pantry`: pantry_portrait, pantry_swing, pantry_safe_open,
 ## pantry_wheel): a lock bonnet (the moon window the eye lights while it sleeps, the safe's combination wheel, the
-## Bellmaker's bell), a rail of six tumbler studs, and the portrait itself as the safe's door. Use it from the aisle to
-## start turning: the wheel turns a ratchet click at a time while Wick stands at it (two clicks a tumbler, one tumbler per
-## need/6 s) and keeps its tumblers when he steps away. If the portrait's eye (mn_pantry_eye) sees him at any time, the
-## wheel spins back and the studs go dark. Six tumblers: the portrait swings back on its left hinge flat against the wall,
+## Bellmaker's bell), a rail of six tumbler studs, and the portrait itself as the safe's door. The wheel turns while
+## Wick stands at it (a full turn of its 12 frames a tumbler, a ratchet tick each quarter, a tumbler per need/6 s, each
+## creaking the portrait a step off the wall) and keeps its tumblers when he steps away. If the portrait's eye
+## (mn_pantry_eye) sees him, the wheel spins back and the studs go dark. Six: the portrait swings back on its left hinge,
 ## the eye with it, and the safe stands open: the butler's gloves (mn_butler_gloves, Clue #1) and Key 1 on its shelf.
 ## Props: need (s, default 3.0), open_flag (default manor_r3_safe_open), key_id (manor_key_1), gloves_id (clue_r3_butler).
 ## No clipping (Marwan, 2026-12-05): the whole sprite sits on the wall face above the floor line (its anchor is the toy's
-## point + ART_OFS: world (80, 79) for the room's (80, 82)) and draws at z -1, under Wick and every foe; the parts that must
-## read in the dark (the wheel, the studs, the latch seam) draw on LxMnPantryOverlay, cut out under every body, and all sit
-## above y 62, the top of Wick's head at the nearest spot he can turn from, so turning never hides them.
+## point + ART_OFS: world (80, 79) for the room's (111, 85)) and draws at z -1, under Wick and every foe; the parts that
+## must read in the dark (the wheel, the studs, the latch seam) draw on LxMnPantryOverlay, cut out under every body. Wick
+## turns standing at the wheel (TURN_SPOT, his lantern hand on its rim), never in front of the creaking door.
 ## Nothing to miss (Marwan, 2026-12-05: "sometimes I miss the key when I finish turning and run away fast"): once the
 ## portrait has swung, Key 1 rises out of the safe, hovers a beat over it, and flies to Wick wherever he is in the room
 ## (a homing LxRewardDrop: the WICK KEY card and the spark to the HUD's key count on arrival); then the gloves follow it
-## and are read on arrival (the clue line, clue_butler). If he leaves the room before either lands, both are credited
-## anyway as the room unloads (flags, key count, saved states, the cards in the next room). A later visit with either
-## still owed sends it to him at once.
+## and are read on arrival (the clue line, clue_butler). Leaving the room before either lands credits both as it
+## unloads; a later visit with either still owed sends it to him at once.
 
 const SHEET: String = "res://luxel/art/props/manor_pantry.json"
 const PIPS: int = 6
-const REACH: float = 22.0
+# Rounds 2-3 (Marwan, 2026-12-17: "the wheel should be next to the pantry"; "look where he is turning from far from the
+# wheel"): the wheel is on its own mount beside the portrait, low at Wick's hand height, a rod up to the lock barrel. It
+# works only with his hand on it: he turns at TURN_SPOT facing it; E within APPROACH_R steps him there first; leaving
+# TURN_ZONE stops it. The toy's point is the spot (E, the prompt and Pip's hint find it).
+const TURN_SPOT: Vector2 = Vector2(111.0, 85.0) # world: his feet when his lantern side touches the rim's lower right
+const TURN_ZONE: Rect2 = Rect2(110.5, 84.0, 3.0, 4.0) # his feet while turning: the spot, give or take a pixel or two
+const APPROACH_R: float = 14.0 # E within this of the spot (on the floor) steps him onto it
+const STEP_SECS: float = 0.16
 const SWING_SECS: float = 0.7
 const KEY_DELAY: float = 0.15
 const GLOVE_DELAY: float = 0.35
-const ART_OFS: Vector2 = Vector2(0.0, -3.0) # the sprite's anchor (its bottom row, on the wall just above the floor line)
-const WHEEL_OFS: Vector2 = Vector2(0.0, -25.0) # the wheel's centre from the anchor (in the bonnet's socket)
+const ART_OFS: Vector2 = Vector2(-31.0, -6.0) # toy point (111, 85) -> the sprite's anchor, world (80, 79) on the wall
+const WHEEL_OFS: Vector2 = Vector2(20.0, -6.0) # the wheel's centre from the anchor: world (100, 73), low beside the frame
+const LOCK_OFS: Vector2 = Vector2(0.0, -25.0) # the lock barrel in the bonnet the rod turns
 const STUD_DX: Array[float] = [-9.0, -6.0, -3.0, 2.0, 5.0, 8.0] # the six studs' left columns from the anchor
 const STUD_DY: float = -19.0
 const DOOR: Rect2 = Rect2(-10.0, -16.0, 21.0, 17.0) # the portrait door, from the anchor
 const SHELF_KEY: Vector2 = Vector2(4.0, -6.0) # where Key 1 comes out (the lower shelf), from the anchor
 const SHELF_GLOVES: Vector2 = Vector2(-2.0, -6.0)
-const CLICKS_PER_PIP: int = 2
-const WHEEL_FRAMES: int = 8
+const WHEEL_FRAMES: int = 12 # pantry_wheel: 30 degrees a frame, one full turn of the wheel per tumbler
+const RATCHET_EVERY: int = 3 # a ratchet tick every quarter turn
 const SPIN_SECS: float = 0.45
-const SEAM_STEP: float = 2.5 # px of the latch-edge light seam per lit tumbler (6: 15 px of the 17 px door)
 const HOVER_S: float = 0.35
+# PANTRY_WHEEL (notes docs/fullgame/compete/work/PANTRY_WHEEL.md): each seated tumbler creaks the portrait a step off the
+# wall (frames pantry_creak 0..6: front, gilt side, dark gap) with a creak, a click and dust; a spin-back shuts it a step
+# at a time. Near the wheel and not turning, a small rocking nudge every INVITE_EVERY s (no arrows, no words).
+const CREAK_FRONT: Array[int] = [21, 20, 19, 18, 17, 16, 15]
+const CREAK_SIDE: Array[int] = [0, 1, 1, 2, 2, 2, 2]
+const CREAK_GAP: Array[int] = [0, 0, 1, 1, 2, 3, 4]
+const GAP_LIGHT_H: Array[int] = [0, 0, 7, 10, 13, 15, 15]
+const LEAK_H: Array[int] = [0, 4, 7, 9, 11, 13, 15] # the light round the latch edge, on the wall beside the frame
+const INVITE_EVERY: float = 1.8
+const INVITE_SECS: float = 0.5
+const INVITE_NEAR: float = 46.0
+# Marwan, 2026-12-16: "highlight it slightly more like in video games you can interact with": near the wheel and not
+# turning, a thin cream outline fades in round it and breathes (HL_PERIOD), as games mark what can be used.
+const HL_RING_R: float = 5.6
+const HL_PERIOD: float = 1.2
+const KEY_FORCE_S: float = 5.0 # a key still owed this long after the swing is put straight in Wick's hands
 
 var need: float = 3.0
 var progress: float = 0.0
@@ -46,6 +68,15 @@ var turning: bool = false
 var opened: bool = false
 var resets: int = 0
 var clicks: int = 0 ## ratchet clicks turned (look only; checks read it)
+var creak: int = 0 ## the stage the portrait is drawn ajar (0 flush .. 6), look only; checks read it
+var creaks: int = 0 ## creak steps opened (checks)
+var creak_backs: int = 0 ## creak steps shut again by a spin-back (checks)
+var invites: int = 0 ## the wheel's idle nudges shown (checks)
+var highlight: float = 0.0 ## the wheel's use outline, 0..1 (look only; checks read it)
+var key_forced: bool = false ## the watchdog put the key in Wick's hands (checks)
+var stepping: bool = false ## E from beside the spot: he steps onto it, then turns
+var _step_t: float = 0.0
+var _step_from: Vector2 = Vector2.ZERO
 var open_flag: String = "manor_r3_safe_open"
 var key_id: String = "manor_key_1"
 var gloves_id: String = "clue_r3_butler"
@@ -54,7 +85,14 @@ var _swing: float = 0.0
 var _spin_t: float = 0.0
 var _spin_from: float = 0.0
 var _wheel_f: int = 0
-var _click_acc: float = 0.0
+var _wheel_total: int = 0 # frames turned since the wheel last stood at the start
+var _spin_from_total: float = 0.0
+var _invite_t: float = 0.0
+var _creak_flash: float = 0.0
+var _owed_t: float = 0.0
+var _dust_p: PackedVector2Array = PackedVector2Array()
+var _dust_v: PackedVector2Array = PackedVector2Array()
+var _dust_l: PackedFloat32Array = PackedFloat32Array()
 var _click_t: float = 0.0
 var _key: Object = null
 var _gloves: Object = null
@@ -67,7 +105,6 @@ var _glove_pos: Vector2 = Vector2.ZERO
 var _ov: LxMnPantryOverlay = null
 var _fly: Node2D = null
 var _pip_flash: float = 0.0
-var _seam: float = 0.0
 # D7 PUZZLE3 (his rule 2026-12-06: a puzzle's hint fades for good once its step is solved): once the door has swung,
 # the tumbler strip holds its six gold cells for STRIP_HOLD_S (the payoff), then fades out over STRIP_FADE_S and stays
 # gone; a reload into an open safe never shows it. Look only.
@@ -92,10 +129,13 @@ func _toy_setup() -> void:
 	_strip_hold = STRIP_HOLD_S
 	turning = false
 	z_index = -1 # on the wall: under Wick and every foe (the y-sorted world is z 0)
-	_seam = 0.0
+	creak = PIPS if opened else 0
+	_wheel_total = 0
+	_wheel_f = 0
+	_owed_t = 0.0
+	_dust_p.clear(); _dust_v.clear(); _dust_l.clear()
 	if _ov == null:
-		var a: Vector2 = pos + ART_OFS
-		_ov = LxMnPantryOverlay.make(self, Rect2(a + Vector2(-31.0, -31.0), Vector2(46.0, 32.0)), _draw_glow)
+		_ov = LxMnPantryOverlay.make(self, Rect2(anchor() + Vector2(-31.0, -31.0), Vector2(58.0, 32.0)), _draw_glow)
 		_fly = Node2D.new() # the gloves' flight: above the dark and never cut out (it lands on Wick)
 		_fly.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_ov.get_parent().add_child(_fly)
@@ -118,14 +158,36 @@ func pips() -> int:
 ## Where the art is drawn, from the toy's point (overlap tools): shut, the bonnet's 25 columns over the 21 of the door;
 ## open, also the door lying flat on the wall to the left.
 func get_draw_rect() -> Rect2:
-	var w: float = 44.0 if opened else 25.0
-	return Rect2(ART_OFS + Vector2(13.0 - w, -30.0), Vector2(w, 31.0))
+	var x0: float = -31.0 if opened else -12.0
+	return Rect2(ART_OFS + Vector2(x0, -30.0), Vector2(27.0 - x0, 31.0))
 
 
-## The world rect of what draws above the dark (wheel, studs, seam): checks keep it on the wall.
+## The sprite's anchor in the world (its bottom row on the wall, the portrait's foot centre).
+func anchor() -> Vector2:
+	return (pos + ART_OFS).round()
+
+
+## The wheel's centre in the world.
+func wheel_at() -> Vector2:
+	return anchor() + WHEEL_OFS
+
+
+## True when Wick standing with his feet at p can turn the wheel (at it, his hand on its rim).
+func can_turn_from(p: Vector2) -> bool:
+	return TURN_ZONE.has_point(p)
+
+
+## True when E from feet at p steps him onto the spot (on the floor, a step or two from it).
+func can_reach_from(p: Vector2) -> bool:
+	return p.y > 81.0 and p.distance_to(pos) <= APPROACH_R
+
+
+## The world rect of what draws above the dark (wheel, studs, seam): checks keep it on the wall, and while shut the
+## E: TURN plate steps off it (hud_keep_clear: the plate used to sit right on the small wheel it names).
 func glow_rect() -> Rect2:
-	var a: Vector2 = (pos + ART_OFS).round()
-	return Rect2(a + Vector2(-12.0, -30.0), Vector2(25.0, 31.0))
+	return Rect2(anchor() + Vector2(-12.0, -30.0), Vector2(37.0, 31.0))
+
+func hud_keep_clear() -> Rect2: return Rect2() if opened else glow_rect()
 
 
 func overlay() -> LxMnPantryOverlay:
@@ -133,15 +195,21 @@ func overlay() -> LxMnPantryOverlay:
 
 
 func get_interact_prompt() -> String:
-	if opened or not _wick_at_wheel():
+	if opened or not _wick_near():
 		return ""
-	return "" if turning else "PROMPT_MN_TURN"
+	return "" if (turning or stepping) else "PROMPT_MN_TURN"
 
 
 func interact(_actor: Node = null) -> bool:
-	if opened or not _wick_at_wheel():
+	if opened or not _wick_near():
 		return false
-	if not turning:
+	if not turning and not stepping:
+		var w: Node2D = _wick_node()
+		if w != null and not _wick_at_wheel():
+			stepping = true # a step onto the spot first: the wheel turns only under his hand
+			_step_t = 0.0
+			_step_from = w.global_position
+			return true
 		turning = true
 		_emit_sfx("clockwork_tick")
 	return true
@@ -155,6 +223,7 @@ func alarm() -> void:
 	if progress > 0.0:
 		resets += 1
 		_spin_from = progress
+		_spin_from_total = float(_wheel_total)
 		_spin_t = SPIN_SECS
 		progress = 0.0
 		_emit_sfx("door_locked")
@@ -162,8 +231,8 @@ func alarm() -> void:
 
 
 func get_light_pool() -> Vector4:
-	# the brass picture lamp over the frame
-	return Vector4(pos.x, pos.y - 20.0, 44.0, 0.55)
+	var a: Vector2 = anchor()
+	return Vector4(a.x + 6.0, a.y - 17.0, 48.0, 0.55) # the picture lamp over the frame, reaching the wheel beside it
 
 
 func tick(dt: float) -> void:
@@ -171,8 +240,9 @@ func tick(dt: float) -> void:
 	_spin_t = maxf(0.0, _spin_t - dt)
 	_pip_flash = maxf(0.0, _pip_flash - dt)
 	_click_t = maxf(0.0, _click_t - dt)
-	var seam_to: float = 0.0 if opened else float(pips()) * SEAM_STEP
-	_seam = move_toward(_seam, seam_to, dt * (60.0 if seam_to < _seam else 24.0))
+	_creak_flash = maxf(0.0, _creak_flash - dt)
+	_tick_dust(dt)
+	highlight = move_toward(highlight, 1.0 if _wants_highlight() else 0.0, dt * 4.0)
 	if _ov != null:
 		_ov.refresh(is_visible_in_tree())
 	if _fly != null:
@@ -183,47 +253,164 @@ func tick(dt: float) -> void:
 			_key = _find_id(key_id)
 		if _key_owed() and _key is Node2D:
 			(_key as Node2D).visible = false # never drawn on its own: the safe's shelf, then the drop, show it
+			_key.set("active", false) # and never offered with a prompt over the swinging door: it comes to Wick
+		if _gloves_owed():
+			_gloves.set("delivering", true)
 		if _swing < 1.0:
 			_swing = minf(1.0, _swing + dt / SWING_SECS)
 			queue_redraw()
 		else:
 			_tick_rewards(dt)
+			_watch_key(dt)
 			if strip_a > 0.0:
 				_strip_hold -= dt
 				if _strip_hold <= 0.0:
 					strip_a = maxf(0.0, strip_a - dt / STRIP_FADE_S)
 		return
+	if stepping:
+		_tick_step(dt)
 	if turning:
 		if not _wick_at_wheel():
 			turning = false
 		else:
+			_face_wheel()
 			var before: int = pips()
 			progress = minf(need, progress + dt)
-			_click_acc += dt
-			var every: float = need / float(PIPS * CLICKS_PER_PIP)
-			while _click_acc >= every:
-				_click_acc -= every
+			var want: int = int(floorf(progress / (need / float(PIPS)) * float(WHEEL_FRAMES) + 0.0001))
+			while _wheel_total < want:
 				_click(1)
 			if pips() > before:
-				_emit_sfx("prop_chime")
 				_pip_flash = 0.45
 			if progress >= need:
 				_open()
 		queue_redraw()
 	elif _spin_t > 0.0:
-		_click_acc += dt
-		while _click_acc >= 0.05:
-			_click_acc -= 0.05
+		var want_back: int = int(ceilf(_spin_from_total * _spin_t / SPIN_SECS))
+		while _wheel_total > want_back:
 			_click(-1)
 		queue_redraw()
 	else:
-		_click_acc = 0.0
+		if _wheel_total > 0 and progress <= 0.0:
+			while _wheel_total > 0:
+				_click(-1)
+		_tick_invite(dt)
+	_set_creak(_lit())
+
+
+## How many tumbler cells show lit (a spin-back runs them out as the wheel spins back).
+func _lit() -> int:
+	if opened:
+		return PIPS
+	if _spin_t > 0.0:
+		return clampi(int(floorf(_spin_from * (_spin_t / SPIN_SECS) / (need / float(PIPS)))), 0, PIPS)
+	return pips()
+
+
+## The portrait follows the tumblers a step at a time: each one seated creaks it further off the wall, each one lost
+## shuts it a step (the last with a knock and dust along the frame).
+func _set_creak(st: int) -> void:
+	while creak < st:
+		creak += 1
+		creaks += 1
+		_creak_flash = 0.3
+		_emit_sfx("pantry_creak")
+		_emit_sfx("pantry_tumbler")
+		_puff(6, true)
+		queue_redraw()
+	while creak > st:
+		creak -= 1
+		creak_backs += 1
+		_puff(8 if creak == 0 else 2, creak == 0)
+		queue_redraw()
+
+
+## The wheel's nudge while Wick is near it and not turning: it rocks a click forward and back, the grip glinting.
+func _tick_invite(dt: float) -> void:
+	var wp: Vector2 = wick_pos()
+	if wp.x < -9000.0 or wp.y <= 80.0 or wp.distance_to(pos) > INVITE_NEAR:
+		_invite_t = 0.0
+		_wheel_f = posmod(_wheel_total, WHEEL_FRAMES)
+		return
+	var was: float = _invite_t
+	_invite_t += dt
+	if _invite_t >= INVITE_EVERY:
+		_invite_t -= INVITE_EVERY
+		was = 0.0
+	if was < INVITE_EVERY - INVITE_SECS and _invite_t >= INVITE_EVERY - INVITE_SECS:
+		invites += 1
+	var k: float = _invite_t - (INVITE_EVERY - INVITE_SECS)
+	var jig: int = 0
+	if k >= 0.0:
+		jig = [0, 1, 0, -1, 0][clampi(int(k / INVITE_SECS * 5.0), 0, 4)]
+	var f: int = posmod(_wheel_total + jig, WHEEL_FRAMES)
+	if f != _wheel_f:
+		_wheel_f = f
+		_click_t = 0.08 if jig != 0 else _click_t
+		if _ov != null:
+			_ov.queue_redraw()
+
+
+## Dust shaken off the frame: from its top edge over the latch side (and the gap), or all along the top on a slam.
+func _puff(n: int, wide: bool) -> void:
+	if LxHudFx.flash_reduced() and n > 3:
+		n = 3
+	var a: Vector2 = (pos + ART_OFS).round()
+	var latch: float = a.x - 10.0 + float(CREAK_FRONT[creak]) + float(CREAK_SIDE[creak])
+	for i: int in range(n):
+		var x: float = randf_range(a.x - 10.0, a.x + 10.0) if wide else latch + randf_range(-2.0, 2.0)
+		var y: float = a.y - 16.0 if (wide or i % 2 == 0) else a.y - randf_range(2.0, 14.0)
+		_dust_p.append(Vector2(x, y))
+		_dust_v.append(Vector2(randf_range(-6.0, 10.0), randf_range(-14.0, -3.0)))
+		_dust_l.append(randf_range(0.45, 0.8))
+
+
+func _tick_dust(dt: float) -> void:
+	var i: int = _dust_l.size() - 1
+	while i >= 0:
+		_dust_l[i] -= dt
+		if _dust_l[i] <= 0.0:
+			_dust_p.remove_at(i); _dust_v.remove_at(i); _dust_l.remove_at(i)
+		else:
+			_dust_v[i] += Vector2(-_dust_v[i].x * 2.0 * dt, 42.0 * dt)
+			_dust_p[i] += _dust_v[i] * dt
+		i -= 1
+
+
+## Nothing to miss: a key still owed KEY_FORCE_S after the swing (whatever held it up: the drop waiting on the key's
+## flag, Wick away mid-flight) is put straight in his hands, with its card and the HUD spark.
+func _watch_key(dt: float) -> void:
+	if not _key_owed():
+		_owed_t = 0.0
+		return
+	_owed_t += dt
+	if _owed_t < KEY_FORCE_S:
+		return
+	_owed_t = 0.0
+	key_forced = true
+	_key.set("_unlocked", true)
+	_take_key()
+	if _drop != null and is_instance_valid(_drop) and not _drop.is_done():
+		_drop.take()
+
+
+func _wants_highlight() -> bool:
+	if opened or turning or _spin_t > 0.0:
+		return false
+	var wp: Vector2 = wick_pos()
+	return wp.x > -9000.0 and wp.y > 80.0 and wp.distance_to(pos) <= INVITE_NEAR
+
+
+func wheel_frame() -> int:
+	return _wheel_f
 
 
 func _click(step: int) -> void:
-	_wheel_f = posmod(_wheel_f + step, WHEEL_FRAMES)
+	_wheel_total += step
+	_wheel_f = posmod(_wheel_total, WHEEL_FRAMES)
 	clicks += step
 	_click_t = 0.08
+	if posmod(_wheel_total, RATCHET_EVERY) == 0:
+		_emit_sfx("pantry_ratchet")
 
 
 func _open() -> void:
@@ -234,6 +421,7 @@ func _open() -> void:
 		Lx.state.story_flags[open_flag] = true
 	_key = _find_id(key_id)
 	_gloves = _find_id(gloves_id)
+	_owed_t = 0.0
 	_emit_sfx("door_open")
 	_emit_save("manor_r3_safe")
 	set_powered(true)
@@ -259,8 +447,8 @@ func _tick_rewards(dt: float) -> void:
 	if _key_owed():
 		if _drop == null or not is_instance_valid(_drop) or _drop.is_done():
 			_key_wait -= dt
-			if _key_wait <= 0.0 and bool(_key.get("active")):
-				_drop = LxRewardDrop.spawn(self, LxRewardDrop.Look.KEY, (pos + ART_OFS + SHELF_KEY).round(), pos + Vector2(0.0, 12.0),
+			if _key_wait <= 0.0 and bool(_key.get("_unlocked")):
+				_drop = LxRewardDrop.spawn(self, LxRewardDrop.Look.KEY, (anchor() + SHELF_KEY).round(), anchor() + Vector2(0.0, 15.0),
 					{"on_take": _take_key, "hud_spark": true, "home": true})
 		return
 	if not _gloves_owed():
@@ -270,7 +458,7 @@ func _tick_rewards(dt: float) -> void:
 		_glove_wait -= dt
 		if _glove_wait <= 0.0 and Lx.player is Node2D:
 			_glove_t = 0.0
-			_glove_pos = (pos + ART_OFS + SHELF_GLOVES).round()
+			_glove_pos = (anchor() + SHELF_GLOVES).round()
 			_glove_s = clampf(0.45 + _glove_pos.distance_to((Lx.player as Node2D).global_position) / 360.0, 0.55, 1.3)
 			_gloves.set("lifted", true)
 			_emit_sfx("shrine_unlock")
@@ -278,7 +466,7 @@ func _tick_rewards(dt: float) -> void:
 	_glove_t += dt
 	if not (Lx.player is Node2D):
 		return
-	var from: Vector2 = (pos + ART_OFS + SHELF_GLOVES).round()
+	var from: Vector2 = (anchor() + SHELF_GLOVES).round()
 	if _glove_t < HOVER_S:
 		_glove_pos = from + Vector2(0.0, -8.0 * minf(1.0, _glove_t / 0.2))
 		return
@@ -299,6 +487,7 @@ func _tick_rewards(dt: float) -> void:
 func _take_key() -> void:
 	if not _key_owed() or not _key.has_method("interact"):
 		return
+	_key.set("active", true)
 	if Lx.player is Node2D and _key is Node2D:
 		var wp: Vector2 = (Lx.player as Node2D).global_position # its gust and glint where Wick caught it, not on the shelf
 		_key.set("pos", wp)
@@ -349,7 +538,44 @@ func _wick_at_wheel() -> bool:
 	var wp: Vector2 = wick_pos()
 	if wp.x < -9000.0:
 		return false
-	return wp.y > pos.y + 2.0 and wp.distance_to(pos) <= REACH
+	return can_turn_from(wp)
+
+
+func _wick_near() -> bool:
+	var wp: Vector2 = wick_pos()
+	return wp.x > -9000.0 and (can_turn_from(wp) or can_reach_from(wp))
+
+
+func _wick_node() -> LxWick:
+	return Lx.player as LxWick if (Lx.player != null and is_instance_valid(Lx.player) and Lx.player is LxWick) else null
+
+
+func _tick_step(dt: float) -> void: # the step onto the spot (eased), facing the wheel; any move of his own cancels it
+	var w: LxWick = _wick_node()
+	if w == null or opened or w.get_move_input().length_squared() > 0.04 or w.is_dashing() or w.dead:
+		stepping = false
+		return
+	_step_t = minf(STEP_SECS, _step_t + dt)
+	var u: float = _step_t / STEP_SECS
+	var p: Vector2 = _step_from.lerp(pos, u * u * (3.0 - 2.0 * u))
+	w.global_position = p
+	w.last_pos = p
+	_face_wheel()
+	if _step_t >= STEP_SECS:
+		stepping = false
+		turning = true
+		_emit_sfx("clockwork_tick")
+
+
+func _face_wheel() -> void: # he faces the wheel while turning; his own aim takes over as soon as he walks off
+	var w: LxWick = _wick_node()
+	if w != null and w.get_move_input().length_squared() <= 0.04:
+		w.facing = Vector2.LEFT
+
+
+func _process(_d: float) -> void:
+	if turning or stepping:
+		_face_wheel() # after his tick's aim: the drawn frame faces the wheel
 
 
 # ------------------------------------------------------------------------------------------------ drawing
@@ -357,70 +583,18 @@ func _draw() -> void:
 	if _sheet == null:
 		return
 	if not opened:
-		_sheet.draw_prop(self, ART_OFS, "pantry_portrait", 0.0)
+		_sheet.draw_prop(self, ART_OFS, "pantry_creak", 0.0, Color.WHITE, clampi(creak, 0, PIPS))
 	elif _swing < 1.0:
 		_sheet.draw_prop(self, ART_OFS, "pantry_swing", 0.0, Color.WHITE, clampi(int(_swing * 3.0), 0, 2))
 	else:
 		_sheet.draw_prop(self, ART_OFS, "pantry_safe_open", 0.0)
 
 
-## Above the dark, cut out under bodies (world coordinates): the wheel, the six studs and the latch seam.
+## Above the dark, cut out under bodies: the wheel, the studs, the door's gap light, the dust (mn_pantry_safe_fx.gd).
 func _draw_glow() -> void:
-	if _ov == null or _sheet == null:
-		return
-	var a: Vector2 = (pos + ART_OFS).round()
-	var red: bool = LxHudFx.flash_reduced()
-	var wc: Vector2 = a + WHEEL_OFS
-	_sheet.draw_prop(_ov, wc, "pantry_wheel", 0.0, Color.WHITE, _wheel_f)
-	if _click_t > 0.0 and not red: # the ratchet's click: a glint on the bezel's top
-		_ov.draw_rect(Rect2(wc + Vector2(-1.0, -6.0), Vector2(3.0, 1.0)), PAL["cream"] as Color)
-	var lit: int = PIPS if opened else pips()
-	if _spin_t > 0.0:
-		lit = clampi(int(floorf(_spin_from * (_spin_t / SPIN_SECS) / (need / float(PIPS)))), 0, PIPS)
-	# D6 (blind round 4, item 7: "give each successful turn a persistent, visibly seated latch"): a dark backing strip
-	# behind the rail, and each seated tumbler is a 2 x 4 brass bolt shot up into its keeper (it drops into place as it
-	# seats), so progress kept reads at 1x as six slots filling, not specks.
-	# D6 POLISH (Codex r2: "the pips are still hard to count"): six 3 x 4 cells with 1 px void walls in one 25 px slot
-	# strip (the studs' 3 px pitch ran together at 1x): an empty cell is a dark socket with a stone floor, a seated
-	# tumbler fills its cell gold (dropping in as it seats), a spin-back runs coral through the lit ones.
-	var sa: float = strip_a
-	if sa > 0.0:
-		_ov.draw_rect(Rect2(a + Vector2(-12.0, STUD_DY - 3.0), Vector2(25.0, 6.0)), Color(PAL["void"] as Color, sa))
-	for i: int in range(PIPS if sa > 0.0 else 0):
-		var cx: float = -11.0 + float(i) * 4.0
-		var cell := Rect2(a + Vector2(cx, STUD_DY - 2.0), Vector2(3.0, 4.0))
-		if i < lit:
-			var seat: float = 0.0
-			if i == lit - 1 and _pip_flash > 0.0 and not opened:
-				seat = roundf(2.0 * clampf((_pip_flash - 0.3) / 0.15, 0.0, 1.0)) # drops into its seat
-			var fill := Rect2(cell.position + Vector2(0.0, seat), Vector2(3.0, 4.0 - seat))
-			_ov.draw_rect(fill, Color((PAL["coral"] if _spin_t > 0.0 else PAL["gold"]) as Color, sa))
-			_ov.draw_rect(Rect2(fill.position, Vector2(3.0, 1.0)), Color(PAL["cream"] as Color, sa))
-		else:
-			_ov.draw_rect(cell, Color(PAL["night"] as Color, sa))
-			_ov.draw_rect(Rect2(cell.position + Vector2(0.0, 3.0), Vector2(3.0, 1.0)), Color(PAL["stone"] as Color, sa))
-	if _pip_flash > 0.0 and lit > 0 and not opened and not red:
-		var k: float = _pip_flash / 0.45
-		var sp: Vector2 = a + Vector2(-11.0 + float(lit - 1) * 4.0 + 1.5, STUD_DY)
-		LxCueFx.ring(_ov, sp, 3.0 + 4.0 * (1.0 - k), PAL["cream"] as Color, k, 1.0)
-	# the latch edge lifted off the wall: the safe's light down the door's right side, from the bottom up
-	var sh: float = roundf(_seam)
-	if sh >= 1.0 and not opened:
-		var x: float = a.x + DOOR.end.x
-		var y0: float = a.y + 1.0 - sh
-		_ov.draw_rect(Rect2(Vector2(x, y0), Vector2(1.0, sh)), PAL["gold"] as Color)
-		_ov.draw_rect(Rect2(Vector2(x, y0), Vector2.ONE), PAL["cream"] as Color)
-		_ov.draw_rect(Rect2(Vector2(x + 1.0, y0 + 1.0), Vector2(1.0, maxf(0.0, sh - 1.0))), Color(PAL["apricot"] as Color, 0.5))
+	LxMnPantrySafeFx.draw_glow(self)
 
 
 ## The gloves on their way to Wick (above the dark, never cut out: they land on him).
 func _draw_flight() -> void:
-	if _glove_t < 0.0 or _sheet == null:
-		return
-	var p: Vector2 = _glove_pos.round()
-	if not LxHudFx.flash_reduced():
-		for i: int in range(4):
-			var q: Vector2 = p + Vector2(-3.0 + float(i) * 2.0, 2.0 + float((i * 3) % 4))
-			_fly.draw_rect(Rect2(q, Vector2.ONE), Color(PAL["cream"] as Color, 0.4 + 0.15 * float(i)))
-	_fly.draw_rect(Rect2(p + Vector2(-7.0, -8.0), Vector2(13.0, 9.0)), Color(PAL["void"] as Color, 0.45))
-	_sheet.draw_prop(_fly, p, "butler_gloves", 0.0)
+	LxMnPantrySafeFx.draw_flight(self)

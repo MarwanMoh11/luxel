@@ -10,5 +10,27 @@
   },
   "strings": {
     "PROMPT_MN_TURN": "TURN"
+  },
+  "sfx": {
+    "pantry_creak": {
+      "id": "pantry_creak",
+      "pitch": 1.0,
+      "db": -3.0,
+      "variants": [
+        "pantry_creak",
+        "pantry_creak_2",
+        "pantry_creak_3"
+      ]
+    },
+    "pantry_tumbler": {
+      "id": "pantry_tumbler",
+      "pitch": 1.0,
+      "db": -2.0
+    },
+    "pantry_ratchet": {
+      "id": "pantry_ratchet",
+      "pitch": 1.0,
+      "db": -4.0
+    }
   }
 }
