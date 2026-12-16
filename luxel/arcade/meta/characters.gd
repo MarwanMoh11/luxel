@@ -1,5 +1,5 @@
 extends RefCounted
-## The characters (META, ARCADE_VS_SPEC.md 4.4): each is the jam's Wick with a starting weapon, a quirk on the stat
+## The characters (META, ARCADE_VS_SPEC.md 4.4): each is Wick with a starting weapon, a quirk on the stat
 ## block and a code-drawn hat (hats.gd). Picked on the start card; unlocked by achievements.
 
 const ACH := preload("res://luxel/arcade/meta/achievements.gd")

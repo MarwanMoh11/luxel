@@ -314,7 +314,7 @@ func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 		wick.move_sunflare.draw_fx(wick, off)
 
 	var air_lift: float = absf(hop_y) + absf(glide_lift) + (2.5 if wick.is_zipping() else 0.0)
-	_draw_shadow(wick, air_lift)
+	if not LxSoftShadows.claim_wick(air_lift): _draw_shadow(wick, air_lift) # big screens D2: soft shadow (LxFxHi)
 	if wick.is_gliding() and wick.move_wings != null and wick.move_wings.glide_duration > 0.05 and wick.move_wings._arc_node == null:
 		var gfrac: float = clampf(wick.move_wings.glide_time_left / wick.move_wings.glide_duration, 0.0, 1.0)
 		var gcol: Color = LxWick.PAL_CORAL if gfrac < 0.28 else (LxWick.PAL_GOLD if gfrac < 0.55 else LxWick.PAL_ICE)

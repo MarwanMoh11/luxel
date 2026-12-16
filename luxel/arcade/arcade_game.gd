@@ -1,6 +1,5 @@
 extends Node2D
-## The arcade's root inside its SubViewport (arcade_host.gd): the jam's Last Light island (scenes/world/island.tscn),
-## the arcade run, its sound, HUD and cards, and the flow between them: START -> PLAY <-> PICK / CHEST / PAUSE ->
+## The arcade's root inside its SubViewport (arcade_host.gd): the arena (world/arena.gd), the arcade run, its sound, HUD and cards, and the flow between them: START -> PLAY <-> PICK / CHEST / PAUSE ->
 ## OVER -> again or leave. Input comes from the host (handle_event) as words (arcade_input.gd): PLAY is handled here,
 ## every card's keys by its page (ui/page_*.gd) through the screens host. Owned by INTEGRATE (ARCADE_VS_SPEC.md 6).
 ## Pages call the public flow API below: start(), pause(), take(), skip_pick(), close_chest(), leave().
@@ -9,10 +8,10 @@ signal leave_requested()
 
 enum Flow { START, PLAY, PICK, PAUSE, OVER, CHEST }
 
-const ISLAND_SCENE := "res://scenes/world/island.tscn"
+const ARENA := preload("res://luxel/arcade/world/arena.gd")
 const RUN := preload("res://luxel/arcade/run/arcade_run.gd")
 const FX := preload("res://luxel/arcade/arcade_fx.gd")
-const SHARD_AUDIO := preload("res://scripts/game/fx/shard_audio.gd")
+const CHIMES := preload("res://luxel/arcade/world/gem_chimes.gd")
 const HUD := preload("res://luxel/arcade/arcade_hud.gd")
 const SCREENS := preload("res://luxel/arcade/arcade_screens.gd")
 const INPUT := preload("res://luxel/arcade/arcade_input.gd")
@@ -33,22 +32,17 @@ var _guard := 0.0
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var island: Island = (load(ISLAND_SCENE) as PackedScene).instantiate() as Island
+	var island: Node2D = ARENA.new()
 	add_child(island)
 	fx = FX.new()
 	fx.name = "ArcadeFx"
 	add_child(fx)
 	fx.muted = quiet
 	fx.setup()
-	var shard_audio: Node = SHARD_AUDIO.new()
-	shard_audio.name = "ShardAudio"
+	var shard_audio: Node = CHIMES.new()
+	shard_audio.name = "GemChimes"
 	add_child(shard_audio)
 	shard_audio.setup(fx)
-	for n in shard_audio.get_children(): # its chimes follow the game's sound volume, like every arcade sound
-		if n is AudioStreamPlayer:
-			(n as AudioStreamPlayer).bus = FX.BUS_SFX
-			if quiet:
-				(n as AudioStreamPlayer).volume_db = -80.0
 	var hud_layer := CanvasLayer.new()
 	hud_layer.layer = 4
 	add_child(hud_layer)
@@ -71,7 +65,7 @@ func _ready() -> void:
 	to_start()
 
 
-## The start card over the still island.
+## The start card over the still arena.
 func to_start() -> void:
 	flow = Flow.START
 	run.idle()

@@ -408,6 +408,7 @@ func _apply_body() -> bool:
 	host.position = base + off
 	_applied = off
 	_last_set = host.position
+	LxInterpDraw.draw_offset(host, base) # big screens A2: the flinch is this frame's look only; LxInterp keeps blending the foe
 	if not flinch_only:
 		host.rotation = _base_rot + rot
 		host.scale = Vector2(_base_scale.x * sc.x, _base_scale.y * sc.y)

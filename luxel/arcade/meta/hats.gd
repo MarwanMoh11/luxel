@@ -1,6 +1,6 @@
 extends RefCounted
-## The characters' hats (META, ARCADE_VS_SPEC.md 4.4): a few code-drawn palette pixels over the jam's Wick, drawn
-## through run.view.wick_painters. Offsets are from Wick's feet, measured on his sheets (art/cast/hero): the top of
+## The characters' hats (META, ARCADE_VS_SPEC.md 4.4): a few code-drawn palette pixels over Wick, drawn
+## through run.view.wick_painters. Offsets are from Wick's feet, measured on his sheet (luxel/art/wick): the top of
 ## his head (between the antennae) is 19 px above the feet at rest, the antenna tips 24 px up at x -8 / +7. The hop
 ## lifts the head as much as it lifts the lantern's emit point (6.5 px at the top of a hop).
 
@@ -8,7 +8,7 @@ const CROWN_Y := -19 # the head's top row at rest, from the feet
 const TIP_Y := -24 # the antenna tips
 const TIP_L := -8
 const TIP_R := 7
-const REST_EMIT_Y := -4.5 # the lantern's emit point at rest (hero.json idle frame_data)
+const REST_EMIT_Y := -4.5 # the lantern's emit point at rest (wick.json's idle emit)
 
 
 ## Draws hat `id` on `ci` over Wick standing at `feet`. `lift` (<= 0) is how far the hop raised him, `dir` his

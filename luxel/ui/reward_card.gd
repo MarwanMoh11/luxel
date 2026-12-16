@@ -186,7 +186,7 @@ static func card_top(sy: float) -> float:
 static func wick_screen_y() -> float:
 	if not (Lx.player is Node2D) or not is_instance_valid(Lx.player) or not (Lx.player as Node2D).is_inside_tree(): return 90.0
 	var n: Node2D = Lx.player as Node2D
-	return (n.get_viewport().get_canvas_transform() * n.global_position).y
+	return (n.get_viewport().get_canvas_transform() * n.global_position).y / LxView.layer_k
 
 
 ## A foe near Wick is in a fight with him, or a boss is awake in the room (the same test pickup titles wait on).

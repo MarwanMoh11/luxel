@@ -219,7 +219,7 @@ func _draw() -> void:
 	if wick == null or not is_instance_valid(wick) or not wick.visible or not enabled(): # off: Wick draws the old bolts
 		return
 	var fred: bool = LxHudFx.flash_reduced()
-	_clip = Rect2(wick.global_position.round() + BODY.position, BODY.size).grow(BODY_GAP)
+	_clip = Rect2(LxInterp.snap(wick.global_position) + BODY.position, BODY.size).grow(BODY_GAP)
 	_clip_on = true
 	for b_var: Variant in wick.bolts:
 		var b: LxMoveBolt.Bolt = b_var as LxMoveBolt.Bolt
@@ -275,7 +275,7 @@ func _ray(p: Vector2, d: Vector2, length: int, w: int, c: Color) -> void:
 func _draw_bolt(b: LxMoveBolt.Bolt) -> void:
 	var d: Vector2 = b.dir.normalized() if b.dir.length_squared() > 0.0001 else Vector2.RIGHT
 	var pal: Array[Color] = _pal(b)
-	var p: Vector2 = b.pos.round()
+	var p: Vector2 = LxInterp.snap(LxInterpDraw.blend(b.prev_pos, b.pos)) # big screens A2: between its last two ticks (= pos off)
 	if Rect2(p - Vector2(3.0, 3.0), Vector2(7.0, 7.0)).intersects(_clip):
 		return # still over Wick: unseen until it has left him (the muzzle pop shows the shot)
 	if b.is_split_shard: # prism split shards stay small sparks
@@ -292,7 +292,7 @@ func _draw_bolt(b: LxMoveBolt.Bolt) -> void:
 	# embers left behind, shrinking, gaps between them
 	for e: Vector3i in EMBERS:
 		if e.x - 6 > reach: break
-		_px(p - d * float(e.x), e.y, pal[e.z])
+		if not LxFineParticles.bolt_ember(self, p - d * float(e.x), e.y, pal[e.z]): _px(p - d * float(e.x), e.y, pal[e.z]) # D2
 	_blob(p, 2, pal[3])
 	_blob(p - d * 2.5, 1, pal[3])
 	_px(p - d * 4.0, 1, pal[2]); _px(p - d * 5.0, 1, pal[2])

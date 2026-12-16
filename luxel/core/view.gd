@@ -12,6 +12,10 @@ const MAX_W := 400
 
 static var wide: bool = false
 static var w: float = 320.0
+## Capture-only tall view (`-- tall=270x480`, marketing shorts): a fixed W x H view, no wide-mode centring. Never
+## set without that arg, so desktop, web, wide and phone runs keep h = 180.
+static var tall: bool = false
+static var h: float = BASE_H
 static var safe_l: float = 0.0
 static var safe_r: float = 0.0
 static var safe_t: float = 0.0
@@ -20,7 +24,8 @@ static var safe_b: float = 0.0
 static var sim_safe_px: Rect2i = Rect2i()
 ## Tests: a fake window size in screen pixels (ZERO = the real window), e.g. an iPhone's 2868x1320.
 static var sim_win_px: Vector2i = Vector2i.ZERO
-## While a cutscene draws the canvas S times bigger (LxCinematic), screen layers are scaled by S: S here, else 1.
+## While the canvas is drawn S times bigger (LxPresent on big screens, or LxCinematic in a cutscene), screen layers are
+## scaled by S: S here, else 1.
 static var layer_k: float = 1.0
 static var _hooked: bool = false
 static var _last_pad: float = 0.0
@@ -32,12 +37,16 @@ static func width() -> float:
 	return w
 
 
+static func height() -> float:
+	return h
+
+
 static func size() -> Vector2:
-	return Vector2(w, BASE_H)
+	return Vector2(w, h)
 
 
 static func half() -> Vector2:
-	return Vector2(w * 0.5, BASE_H * 0.5)
+	return Vector2(w * 0.5, h * 0.5)
 
 
 ## How far a centred 320-wide layout sits in from the left edge (whole pixels).
@@ -48,12 +57,12 @@ static func pad() -> float:
 ## The whole visible screen in `ci`'s local coordinates (works in CanvasLayers with an offset and in the world).
 static func screen_rect(ci: CanvasItem) -> Rect2:
 	if ci == null or not ci.is_inside_tree():
-		return Rect2(0.0, 0.0, w, BASE_H)
+		return Rect2(0.0, 0.0, w, h)
 	var t: Transform2D = ci.get_global_transform_with_canvas()
 	var sc: Vector2 = t.get_scale().abs()
-	var tl: Vector2 = t.affine_inverse() * Vector2.ZERO
-	# the canvas is (w, 180) * layer_k; in this node's units that is / its scale (1 outside a cutscene)
-	return Rect2(tl, Vector2(w, BASE_H) * layer_k / Vector2(maxf(0.001, sc.x), maxf(0.001, sc.y)))
+	var tl: Vector2 = t.affine_inverse() * LxPresent.margin # where the view starts (a fill margin at odd sizes, else 0)
+	# the view is (w, 180) * layer_k canvas px; in this node's units that is / its scale (1 on the classic canvas)
+	return Rect2(tl, Vector2(w, h) * layer_k / Vector2(maxf(0.001, sc.x), maxf(0.001, sc.y)))
 
 
 ## HUD corner groups, as x shifts inside the centred UI layer: left-anchored elements move by hud_left(),
@@ -81,8 +90,11 @@ static func hstrip(ci: CanvasItem, y: float, h: float) -> Rect2:
 	return Rect2(sr.position.x, y, sr.size.x, h)
 
 
-## An input event moved into a layout that sits `dx` px right of the screen origin.
+## An input event moved into a layout that sits `dx` canvas px right of the screen origin (the layer's offset.x). On a
+## big canvas (LxPresent) the layer is also scaled by layer_k and moved down by the fill margin: undone here too.
 static func shift_event(ev: InputEvent, dx: float) -> InputEvent:
+	if layer_k != 1.0 or LxPresent.margin.y != 0.0:
+		return ev.xformed_by(Transform2D(0.0, Vector2.ONE / layer_k, 0.0, -Vector2(dx, LxPresent.margin.y) / layer_k))
 	if dx == 0.0:
 		return ev
 	return ev.xformed_by(Transform2D(0.0, Vector2(-dx, 0.0)))
@@ -90,12 +102,31 @@ static func shift_event(ev: InputEvent, dx: float) -> InputEvent:
 
 ## Whether wide mode should be on for this run: mobile builds, or `-- wide` on desktop.
 static func wanted() -> bool:
-	return OS.has_feature("mobile") or OS.get_cmdline_user_args().has("wide")
+	return OS.has_feature("mobile") or OS.get_cmdline_user_args().has("wide") or tall_arg() != Vector2i.ZERO
+
+
+## `-- tall=WxH` (capture only): the tall view's size in game pixels, ZERO without the arg.
+static func tall_arg() -> Vector2i:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("tall="):
+			var p: PackedStringArray = a.substr(5).split("x")
+			if p.size() == 2 and p[0].is_valid_int() and p[1].is_valid_int():
+				return Vector2i(clampi(p[0].to_int(), 90, 640), clampi(p[1].to_int(), 160, 960))
+	return Vector2i.ZERO
 
 
 ## Turns wide mode on for `win` (the root window). Desktop builds never call this without `-- wide`.
 static func enable(win: Window) -> void:
 	if win == null:
+		return
+	var tv: Vector2i = tall_arg()
+	if tv != Vector2i.ZERO: # capture-only tall view: fixed size, whole-number stretch, no centring of layers
+		tall = true
+		w = float(tv.x); h = float(tv.y)
+		win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+		win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+		win.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER
+		win.content_scale_size = tv
 		return
 	wide = true
 	win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
@@ -108,7 +139,9 @@ static func enable(win: Window) -> void:
 ## Back to the desktop 320x180 mode (tests).
 static func disable(win: Window) -> void:
 	wide = false
+	tall = false
 	w = BASE_W
+	h = BASE_H
 	safe_l = 0.0; safe_r = 0.0; safe_t = 0.0; safe_b = 0.0
 	if win != null:
 		win.content_scale_size = Vector2i(320, 180)
@@ -157,7 +190,7 @@ static func centre_layer(l: CanvasLayer) -> void:
 static func apply_size(win: Window, ws: Vector2i, safe: Rect2i) -> void:
 	# even widths keep the camera centre and the centred 320 layout on whole pixels (2868x1320 -> 392)
 	var target: int = clampi(roundi(BASE_H * float(ws.x) / maxf(1.0, float(ws.y)) * 0.5) * 2, int(BASE_W), MAX_W)
-	if win != null and win.content_scale_size != Vector2i(target, 180):
+	if win != null and not LxPresent.enabled and win.content_scale_size != Vector2i(target, 180): # LxPresent lays its own
 		win.content_scale_size = Vector2i(target, 180)
 	w = float(target)
 	safe_l = 0.0; safe_r = 0.0; safe_t = 0.0; safe_b = 0.0

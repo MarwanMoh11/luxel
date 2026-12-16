@@ -61,6 +61,7 @@ func _boot_services() -> void:
 	var audio_svc := LxAudioService.new(); audio_svc.name = "AudioService"; add_child(audio_svc); audio_svc.setup(); audio_svc.apply_settings(save_svc.settings); Lx.audio = audio_svc
 	var hitstop := LxHitstop.new(); hitstop.name = "Hitstop"; hitstop.game_speed = float(save_svc.settings.get("assist_game_speed", 1.0)); add_child(hitstop); Lx.hitstop = hitstop
 	var cam := LxCameraRig.new(); cam.name = "CameraRig"; cam.shake_scale = float(save_svc.settings.get("screen_shake", 100)) / 100.0; add_child(cam); Lx.camera = cam
+	LxInterp.install(self) # big screens A1: render interpolation (`-- interp=0` = off), luxel/core/frame_interp.gd
 	_director = _instantiate_script("res://luxel/enemies/attack_director.gd"); Lx.director = _director
 	_region_loader = _instantiate_node("res://luxel/world/region_loader.gd", "RegionLoader") as Node2D
 	if _region_loader != null: add_child(_region_loader); Lx.world = _region_loader
@@ -395,6 +396,7 @@ func _physics_process(delta: float) -> void:
 	step_sim(delta)
 
 func step_sim(raw_dt: float) -> void:
+	LxInterp.begin_tick()
 	if Lx.save != null: Lx.save.tick_autosave(raw_dt)
 	LxSold.current().tick_runtime(raw_dt)
 	if flow == Flow.INTRO:

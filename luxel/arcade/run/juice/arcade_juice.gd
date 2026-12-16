@@ -12,10 +12,10 @@ const VIEW := preload("res://luxel/arcade/run/arcade_view.gd")
 const SHAKE_MAX := 0.35
 const BOSS_SHAKE := 0.2
 const LEVEL_RING := 26.0
-## An elite's arrival plays its kind's own call (the jam's sounds).
+## An elite's arrival plays its kind's own call (its own sounds).
 const ELITE_CALL := {"owl": "owl_hoot", "toad": "toad_croak", "sporecap": "sporecap_swell", "gloam": "gloam_open",
 		"magpie": "magpie_chatter", "snuffer": "snuffer_spawn"}
-## Swarm deaths: the code-drawn kinds pop, the jam-art ones (snuff, husk) clatter.
+## Swarm deaths: the code-drawn kinds pop, the Snuffer-clip ones (snuff, husk) clatter.
 const DEATH_SOUND := {"snuff": "snuffer_pop", "husk": "snuffer_clatter", "snuffer": "snuffer_pop"}
 
 var run ## arcade_run.gd, duck-typed

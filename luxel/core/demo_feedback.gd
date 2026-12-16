@@ -4,7 +4,7 @@ extends RefCounted
 ## parameters (Tally hidden fields; the field names are in docs/fullgame/compete/work/WP1.md). Numbers only, no
 ## names. The form is Marwan's to make: swap FORM_URL for its link (keep the ? out; params are appended).
 
-const FORM_URL: String = "https://tally.so/r/LUXEL_DEMO_FORM"   # PLACEHOLDER: the real Tally form link goes here
+const FORM_URL: String = "https://discord.gg/XD4Pkkz7uR"   # the Luxel Discord invite (a Tally form link also works)
 const MAX_PARAMS: int = 1500           # characters of the query string (decoded) the summary may use
 const VERSION_FALLBACK: String = "0.1.0-demo"
 
@@ -82,7 +82,8 @@ static func summary_text() -> String:
 	return "\n".join(lines) + "\n"
 
 
-static func build_url(src: String) -> String:
+## The save summary as an encoded query string (what a Tally form takes as hidden fields).
+static func query(src: String) -> String:
 	var q: PackedStringArray = PackedStringArray()
 	var used: int = 0
 	for f: Array in fields(src):
@@ -94,10 +95,18 @@ static func build_url(src: String) -> String:
 			val = val.substr(0, room)
 		used += str(f[0]).length() + val.length() + 2
 		q.append("%s=%s" % [str(f[0]), val.uri_encode()])
-	return FORM_URL + ("&" if FORM_URL.contains("?") else "?") + "&".join(q)
+	return "&".join(q)
 
 
-## Opens the form in the browser (desktop: OS.shell_open; web: a new tab). Returns the URL.
+## A Tally form gets the summary as parameters; any other link (the Discord invite) opens as it is, and the summary
+## goes to the clipboard and the log file.
+static func build_url(src: String) -> String:
+	if not FORM_URL.contains("tally.so"):
+		return FORM_URL
+	return FORM_URL + ("&" if FORM_URL.contains("?") else "?") + query(src)
+
+
+## Opens the link in the browser (desktop: OS.shell_open; web: a new tab). Returns the URL.
 static func open_form(src: String) -> String:
 	var url: String = build_url(src)
 	last_url = url

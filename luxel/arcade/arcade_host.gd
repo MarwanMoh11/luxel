@@ -2,7 +2,7 @@ extends CanvasLayer
 ## Runs LUXEL ARCADE over the game without touching its state: the main scene is put to sleep (process disabled,
 ## its layers hidden, its sounds paused where they are), the arcade plays in its own SubViewport the size of the real view
 ## (320x180; wider on a phone, LxView: the cards keep their 320 layout, centred by LxView.centre_layer) (its own
-## World2D, physics space and camera, so the jam's island never meets Bell Isle), and on leaving everything is put
+## World2D, physics space and camera, so the arena never meets Bell Isle), and on leaving everything is put
 ## back as it was: the title, or Wick on the islet with the night exactly where he left it.
 ## Every key, pad and mouse event is taken here first and handed to the arcade (arcade_game.gd handle_event), so
 ## no main-game node sees input while the arcade is open.

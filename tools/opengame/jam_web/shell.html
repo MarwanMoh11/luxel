@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+	<title>$GODOT_PROJECT_NAME</title>
+	<style>
+		:root { --void: #0d0b1e; --night: #211a3b; --plum: #6a3d6f; --gold: #ffd98c; --cream: #fff4dc; }
+		html, body { margin: 0; height: 100%; background: var(--void); overflow: hidden; }
+		#page { position: fixed; inset: 0; background: var(--void); }
+		#box { position: absolute; }
+		#canvas { display: block; width: 100%; height: 100%; outline: none; image-rendering: pixelated; }
+		#cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+			justify-content: center; gap: 2.2vmin; background: var(--void); color: var(--cream);
+			font: 600 2.4vmin/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.3em; user-select: none; }
+		#cover.hidden { display: none; }
+		#name { font-size: 9vmin; letter-spacing: 0.45em; color: var(--gold); text-shadow: 0 0 2.5vmin #ffd98c55; }
+		#bar { width: 34vmin; height: 1.1vmin; background: var(--night); border: 0.35vmin solid var(--plum); }
+		#fill { width: 0; height: 100%; background: var(--gold); transition: width 0.15s linear; }
+		#go { display: none; padding: 1.4vmin 3.2vmin; border: 0.35vmin solid var(--gold); color: var(--gold);
+			cursor: pointer; animation: pulse 1.6s ease-in-out infinite; }
+		#cover.ready #go { display: block; }
+		#cover.ready #bar { display: none; }
+		#note { font-size: 1.7vmin; color: #a59ab5; }
+		#cover.error #go, #cover.error #bar { display: none; }
+		@keyframes pulse { 50% { opacity: 0.55; } }
+	</style>
+	$GODOT_HEAD_INCLUDE
+</head>
+<body>
+	<div id="page">
+		<div id="box"><canvas id="canvas" tabindex="0">Your browser does not support the canvas element.</canvas></div>
+		<div id="cover">
+			<div id="name">LUXEL</div>
+			<div id="bar"><div id="fill"></div></div>
+			<div id="go">CLICK TO PLAY</div>
+			<div id="note">MOUSE AND KEYBOARD</div>
+		</div>
+	</div>
+	<script src="$GODOT_URL"></script>
+	<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+(function () {
+	'use strict';
+	// The game's own picture is 320x180. From twice that size up the game renders at the screen's resolution,
+	// so the canvas takes the biggest 16:9 box the window holds; below that it stays 320x180, scaled up.
+	const W = 320, H = 180;
+	const page = document.getElementById('page');
+	const box = document.getElementById('box');
+	const canvas = document.getElementById('canvas');
+	const cover = document.getElementById('cover');
+	const fill = document.getElementById('fill');
+	const note = document.getElementById('note');
+	let sized = '';
+
+	function fit() {
+		const ratio = window.devicePixelRatio || 1;
+		const area = page.getBoundingClientRect();
+		const aw = Math.floor(area.width * ratio + 0.01), ah = Math.floor(area.height * ratio + 0.01);
+		if (aw <= 0 || ah <= 0) return;
+		const tag = aw + 'x' + ah + '@' + ratio;
+		if (tag === sized) return;
+		sized = tag;
+		const boxW = Math.max(1, Math.min(aw, Math.floor(ah * 16 / 9)));
+		const boxH = Math.max(1, Math.round(boxW * 9 / 16));
+		const big = Math.min(aw / W, ah / H) >= 2;
+		canvas.width = big ? boxW : W;
+		canvas.height = big ? boxH : H;
+		box.style.left = Math.floor((aw - boxW) / 2) / ratio + 'px';
+		box.style.top = Math.floor((ah - boxH) / 2) / ratio + 'px';
+		box.style.width = boxW / ratio + 'px';
+		box.style.height = boxH / ratio + 'px';
+	}
+
+	function show_error(text) {
+		cover.classList.remove('hidden', 'ready');
+		cover.classList.add('error');
+		note.textContent = text;
+	}
+
+	const engine = new Engine(Object.assign({}, GODOT_CONFIG, {
+		canvas: canvas,
+		onProgress: function (done, total) {
+			if (total > 0) fill.style.width = Math.min(100, (100 * done) / total) + '%';
+		},
+	}));
+	const exe = GODOT_CONFIG['executable'];
+	const pck = GODOT_CONFIG['mainPack'] || exe + '.pck';
+	let phase = 'loading';
+
+	function play() {
+		if (phase !== 'ready') return;
+		phase = 'playing';
+		cover.classList.add('hidden');
+		fit();
+		canvas.focus({ preventScroll: true });
+		// engine.start() runs inside the click so the browser lets the game's audio play at once.
+		engine.start({ 'args': ['--main-pack', pck].concat(GODOT_CONFIG['args'] || []) }).then(function () {
+			sized = '';
+			fit();
+			canvas.focus({ preventScroll: true });
+		}, function (err) {
+			show_error('THE GAME COULD NOT START: ' + String(err && err.message || err).toUpperCase());
+		});
+	}
+
+	cover.addEventListener('click', play);
+	window.addEventListener('keydown', (e) => {
+		if (phase === 'ready' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); play(); }
+		if (phase === 'playing' && [' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) >= 0) e.preventDefault();
+	});
+	page.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+	window.addEventListener('resize', fit);
+	if (window.ResizeObserver) new ResizeObserver(fit).observe(page);
+	fit();
+
+	const lacking = Engine.getMissingFeatures({ 'threads': GODOT_THREADS_ENABLED });
+	if (lacking.length > 0) {
+		show_error('THIS BROWSER IS MISSING: ' + lacking.join(', ').toUpperCase());
+		return;
+	}
+	Promise.all([engine.init(exe), engine.preloadFile(pck, pck)]).then(function () {
+		phase = 'ready';
+		fill.style.width = '100%';
+		cover.classList.add('ready');
+	}, function (err) {
+		show_error('THE DOWNLOAD FAILED. RELOAD THE PAGE TO TRY AGAIN.');
+	});
+}());
+	</script>
+</body>
+</html>

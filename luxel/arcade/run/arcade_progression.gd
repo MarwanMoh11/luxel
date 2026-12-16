@@ -1,193 +1,73 @@
 extends RefCounted
-## The arcade's level, light and XP curve (a copy of the jam's scripts/game/run/progression.gd, no GAMER MODE). XP
-## gems on the floor feed the light (pickups/gems.gd: prog.add_light); a full lantern adds a pending level-up that the
-## run turns into a pick. The jam's power multipliers, shots, pierce and hearts are kept at their base for the code
-## that still reads them (the light's forms, the player's hearts); the VS build's stat block does the rest.
+## The lantern's experience over one Arcade night. Gems pour light in; every time the light reaches this level's need
+## a level is banked as `pending`, and the run turns banked levels into card picks one at a time.
 
-const EPS := 0.000001
-# The VS curve (ARCADE_VS_SPEC.md 3.8) with a late cubic term (INTEGRATE): need(L) = round(VS_BASE + VS_LINEAR n +
-# VS_SQUARE n^2 + VS_CUBE n^3), n = L - 1: 4, 9, 15 ... 292 at L21, 685 at L31; ~22,000 light to L45, ~31,000 to L50
-# (the spec's square curve alone let a good night reach L68).
-const VS_BASE := 4.0
-const VS_LINEAR := 5.0
-const VS_SQUARE := 0.23
-const VS_CUBE := 0.012
+const CURVE := [4.0, 4.5, 0.31, 2.6] ## need = a + b n + c n^d, n = level - 1
+const EPS := 1.0e-6
 
-# Base stats (design 6); damage is an int x10 so small % powers count.
-const BASE_DAMAGE := 10
-const BASE_FIRE := 0.34
-const BASE_SPEED := 85.0
-const BASE_ACCEL := 1000.0
-const BASE_RANGE := 150.0
-const BASE_LIFE := 0.8
-const BASE_HP: int = preload("res://luxel/arcade/run/arcade_player.gd").BASE_HP # one base for reset, sales and previews
-
-var run ## the Run (run.gd), duck-typed
-
+var run ## arcade_run.gd
 var level := 1
-var light := 0.0 ## light toward the next level
-var need := VS_BASE ## light the current level needs
-var mult := {"damage": 1.0, "fire": 1.0, "speed": 1.0, "range": 1.0} ## compounded: x (1 + v) per sale
-var shots := 1 ## shots per volley
-var pierce := 0
-var hearts := 0 ## extra hearts from sales
-var pending := 0 ## gauge fills not yet turned into menus (take_level_up)
-var total_light := 0.0 ## every bit of light landed this run (stats.light)
-var clock_fill := -1.0 ## closing: the run's clock fill shown by fill(); -1 = off
+var light := 0.0 ## toward the next level
+var need := 0.0 ## this level's requirement
+var pending := 0 ## full lanterns not yet turned into picks
+var total_light := 0.0 ## everything that landed this night
 
 
-## Keeps the back-reference to the run.
-func setup(r) -> void:
-	run = r
+func setup(owner_run) -> void:
+	run = owner_run
 
 
-## Back to level 1 with no powers.
 func reset() -> void:
-	level = 1
+	_at_level(1)
 	light = 0.0
-	need = need_for(1)
-	mult = {"damage": 1.0, "fire": 1.0, "speed": 1.0, "range": 1.0}
-	shots = 1
-	pierce = 0
-	hearts = 0
 	pending = 0
-	total_light = 0.0
-	clock_fill = -1.0
+	total_light = light
 
 
-## Light needed to leave `lvl` (design 7.3; the VS curve once gems feed the levels).
-func need_for(lvl: int) -> float:
-	var n := float(maxi(lvl, 1) - 1)
-	return roundf(VS_BASE + VS_LINEAR * n + VS_SQUARE * n * n + VS_CUBE * n * n * n)
+## Light needed to leave level `at_level` (rounded to a whole number).
+func need_for(at_level: int) -> float:
+	var n := float(maxi(at_level - 1, 0))
+	return float(roundi(CURVE[0] + CURVE[1] * n + CURVE[2] * pow(n, CURVE[3])))
 
 
-## Adds light; returns the level-ups gained (overflow carries over; each one also adds to `pending`).
-func add_light(v: float) -> int:
-	if v <= 0.0:
+## Pours `amount` light in; returns the levels it completed (they join `pending`).
+func add_light(amount: float) -> int:
+	if amount <= 0.0:
 		return 0
-	total_light += v
-	light += v
-	var ups := 0
-	while light >= need - EPS:
+	total_light += amount
+	light += amount
+	var made := 0
+	while light + EPS >= need:
 		light = maxf(light - need, 0.0)
-		level += 1
-		ups += 1
-		need = need_for(level)
-	pending += ups
-	return ups
+		_at_level(level + 1)
+		made += 1
+	pending += made
+	return made
 
 
-## The lantern spills: empties the gauge and returns its light. Taken off total_light too, so picking the shards
-## back up (add_light) never counts it twice.
-func spill() -> float:
-	var v := light
-	light = 0.0
-	total_light = maxf(total_light - v, 0.0)
-	return v
-
-
-## Takes one pending level-up for a menu; returns the level that menu is for (0 if none is pending).
+## Takes the oldest banked level-up; returns the level it stands for, 0 when none waits.
 func take_level_up() -> int:
-	if pending <= 0:
+	if pending == 0:
 		return 0
 	pending -= 1
-	return level - pending
+	var oldest := level - pending
+	return oldest
 
 
-## Gauge fill 0..1 toward the next level, for the HUD: full while a level-up waits, the clock in the closing.
+## How full the gauge reads: brim-full while a level-up waits.
 func fill() -> float:
-	if clock_fill >= 0.0:
-		return clampf(clock_fill, 0.0, 1.0)
-	if pending > 0:
-		return 1.0
-	return light_fill()
+	return light_fill() if pending == 0 else 1.0
 
 
-## The true fill (light / need), overflow after a level-up included.
 func light_fill() -> float:
-	return clampf(light / need, 0.0, 1.0)
+	return 0.0 if need <= 0.0 else clampf(light / need, 0.0, 1.0)
 
 
-## The fill once `v` more light lands, capped at 1 (the shard that fills the lantern reads 1: the top of the ladder).
-func fill_after(v: float) -> float:
-	return clampf((light + v) / need, 0.0, 1.0)
+## The gauge's fill once `more` light has landed (capped at full).
+func fill_after(more: float) -> float:
+	return 1.0 if need <= 0.0 else minf((light + maxf(more, 0.0)) / need, 1.0)
 
 
-## Applies a sale's power dictionary (damage, fire, speed, range multiply; hearts, shots, pierce add).
-## `heal` false (HEALING sold): new hearts come empty.
-func gain(power: Dictionary, heal: bool) -> void:
-	for key: String in power:
-		var v: float = power[key]
-		match key:
-			"damage", "fire", "speed", "range":
-				mult[key] = float(mult[key]) * (1.0 + v)
-			"hearts":
-				hearts += int(v)
-				_grow_hearts(int(v), heal)
-			"shots":
-				shots += int(v)
-			"pierce":
-				pierce += int(v)
-			_:
-				push_warning("progression: unknown power '%s'" % key)
-
-
-## The powers a sale of `power` would leave, without applying it (the menu's NEW: tags): {mult, shots, pierce}.
-## Same rules as gain().
-func preview(power: Dictionary) -> Dictionary:
-	var m: Dictionary = mult.duplicate()
-	var s := shots
-	var p := pierce
-	for key: String in power:
-		var v: float = power[key]
-		match key:
-			"damage", "fire", "speed", "range":
-				m[key] = float(m[key]) * (1.0 + v)
-			"shots":
-				s += int(v)
-			"pierce":
-				p += int(v)
-	return {"mult": m, "shots": s, "pierce": p}
-
-
-## Shot damage (absolute, x10 scale).
-func damage() -> int:
-	return roundi(BASE_DAMAGE * float(mult["damage"]))
-
-
-## Seconds between volleys.
-func fire_interval() -> float:
-	return BASE_FIRE / float(mult["fire"])
-
-
-## Wick's top speed in px/s.
-func speed() -> float:
-	return BASE_SPEED * float(mult["speed"])
-
-
-## Wick's acceleration in px/s^2 (the player applies MOVEMENT's ice factor on top).
-func accel() -> float:
-	return BASE_ACCEL * float(mult["speed"])
-
-
-## Auto-aim range in px.
-func range_px() -> float:
-	return BASE_RANGE * float(mult["range"])
-
-
-## A shot's lifetime in seconds.
-func shot_life() -> float:
-	return BASE_LIFE * float(mult["range"])
-
-
-## Wick's heart count with every sold heart.
-func max_hp() -> int:
-	return BASE_HP + hearts
-
-
-func _grow_hearts(n: int, heal: bool) -> void:
-	if run == null or run.get("player") == null:
-		return
-	run.player.max_hp = max_hp()
-	if heal and n > 0:
-		run.player.heal(n)
+func _at_level(n: int) -> void:
+	level = n
+	need = need_for(n)

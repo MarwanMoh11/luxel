@@ -53,6 +53,8 @@ func _ensure_dir() -> void:
 
 func slot_path(slot_num: int) -> String:
 	var n: int = clampi(slot_num, 1, SLOT_COUNT)
+	if LxDemo.jam(): # the jam build keeps its own saves (debug runs their own too)
+		return "%s/%sjam_slot_%d.json" % [SAVE_DIR, "debug_" if debug_mode else "", n]
 	if debug_mode:
 		return "%s/debug_slot_%d.json" % [SAVE_DIR, n]
 	if LxDemo.active(): return "%s/demo_slot_%d.json" % [SAVE_DIR, n]
@@ -442,6 +444,7 @@ static func default_settings() -> Dictionary:
 		"flash_reduction": false,
 		"cursor_size": 1,
 		"cursor_color": "gold",
+		"vsync": "on", "frame_cap": -1, "smooth_motion": true, "picture": LxDisplayOpts.default_picture(), "scaling": "fill", # LxDisplayOpts (clamped on read)
 		"touch_size": 1, "touch_look": 1, "touch_stick": 0, # LxTouchOptions
 		"pad_rumble": 1, "pad_deadzone": 1, # LxTouchOptions pad rows (LxInputService.rumble / stick_deadzone)
 		"bindings": {},

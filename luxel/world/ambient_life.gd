@@ -226,7 +226,7 @@ func tick(dt: float, cam_center: Vector2) -> void:
 		var vel: Vector2 = (s["vel"] as Vector2) * maxf(0.0, 1.0 - float(s["drag"]) * dt)
 		vel.y -= float(s["buoy"]) * dt
 		s["vel"] = vel
-		s["pos"] = (s["pos"] as Vector2) + vel * dt
+		s["prev"] = s["pos"]; s["pos"] = (s["pos"] as Vector2) + vel * dt # prev: LxInterp draws it between ticks (A2)
 		s["age"] = age
 	_age_pool(_rings, dt)
 	_age_pool(_pillars, dt)
@@ -255,7 +255,8 @@ func _draw() -> void:
 		return
 	var relit_ow: bool = not _is_dungeon and Lx.state != null and Lx.state.relit_islands.has(_island_id)
 	var cam_c: Vector2 = Lx.camera.global_position if (Lx.camera != null and is_instance_valid(Lx.camera)) else _cam_center
-	for p: Particle in _items:
+	var fine: bool = get_node_or_null("FxHiFine") != null # big screens D2 `-- fineparticles=1`: LxFineParticles draws these
+	for p: Particle in ([] if fine else _items):
 		var pt: Vector2 = p.pos.round()
 		if Rect2(284.0, 0.0, 36.0, 15.0).has_point(pt - cam_c + Vector2(160.0, 90.0)):
 			continue
@@ -295,9 +296,9 @@ func _draw() -> void:
 		_draw_ring(r)
 	for sl: Dictionary in _slashes:
 		_draw_slash(sl)
-	for ob: Dictionary in _shard_orbs:
+	for ob: Dictionary in ([] if fine else _shard_orbs):
 		_draw_shard_orb(ob)
-	for s: Dictionary in _sparks:
+	for s: Dictionary in ([] if fine else _sparks):
 		_draw_spark(s)
 
 func _draw_pillar(pl: Dictionary) -> void:
@@ -343,7 +344,7 @@ func _draw_spark(s: Dictionary) -> void:
 	var s0: int = int(s["sz"])
 	var sz: int = s0 if u < 0.35 else (maxi(1, s0 - 1) if u < 0.72 else 1)
 	var off: float = floor(float(sz) * 0.5)
-	draw_rect(Rect2((s["pos"] as Vector2).round() - Vector2(off, off), Vector2(float(sz), float(sz))), col)
+	draw_rect(Rect2(LxInterp.snap(LxInterpDraw.blend(s.get("prev", s["pos"]) as Vector2, s["pos"] as Vector2)) - Vector2(off, off), Vector2(float(sz), float(sz))), col)
 
 func _draw_slash(sl: Dictionary) -> void:
 	var u: float = clampf(float(sl["age"]) / maxf(0.01, float(sl["dur"])), 0.0, 1.0)
@@ -399,11 +400,11 @@ func _tick_shard_orbs(dt: float) -> void:
 			var spd: float = minf(260.0, 115.0 + (age - float(ob["delay"])) * 240.0)
 			v = v.lerp((to_p / d) * spd, minf(1.0, dt * 11.0))
 			p += v * dt
-		ob["pos"] = p
+		ob["prev"] = ob["pos"]; ob["pos"] = p
 		ob["vel"] = v
 
 func _draw_shard_orb(ob: Dictionary) -> void:
-	var p: Vector2 = (ob["pos"] as Vector2).round()
+	var p: Vector2 = LxInterp.snap(LxInterpDraw.blend(ob.get("prev", ob["pos"]) as Vector2, ob["pos"] as Vector2))
 	var bright: bool = LxHudFx.flash_reduced() or fmod(float(ob["age"]) * 8.0, 1.0) < 0.55
 	draw_rect(Rect2(p + Vector2(-1.0, 0.0), Vector2(3.0, 1.0)), PAL["gold"])
 	draw_rect(Rect2(p + Vector2(0.0, -1.0), Vector2(1.0, 3.0)), PAL["gold"])
@@ -438,12 +439,10 @@ func _emit_juice(shake: float, hitstop: float = 0.0) -> void:
 	if hitstop > 0.0:
 		Lx.events.hitstop_requested.emit(hitstop)
 
+func _process(_d: float) -> void: LxInterpDraw.redraw_if_on(self); LxFineParticles.sync(self) # A2: sparks/orbs between ticks; D2 fine
 func _player_pos() -> Vector2:
 	if Lx.player != null and is_instance_valid(Lx.player):
-		if Lx.player is Node2D:
-			return (Lx.player as Node2D).global_position
-		if Lx.player.has_method("get_pos"):
-			return Lx.player.call("get_pos") as Vector2
+		return (Lx.player as Node2D).global_position if Lx.player is Node2D else (Lx.player.call("get_pos") as Vector2 if Lx.player.has_method("get_pos") else _cam_center)
 	return _cam_center
 
 func _interactable_pos(id: String, fallback_kind: String = "") -> Vector2:

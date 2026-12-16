@@ -1,28 +1,30 @@
 extends RefCounted
-## Specials, elites and the magpie chest carrier (ARCADE_VS_SPEC.md 2.6-2.7): the jam's brains spawned by the
-## director through run.spawn(). Every brain HORDE spawns carries metas for the run's kill info (INTEGRATE reads them
-## in on_kill): `lx_xp` (its kind's gem), and for elites `lx_elite` (+ `lx_boss`, `lx_scale` for minute bosses,
-## `lx_chest_tier` when not the default). An elite has ELITE_HP x its hp, a gold ring under its feet with a slow
-## apricot pulse and a 3x2 gold crown pip over its head; its death (seen here as `e.dead`) drops a chest (tier 1,
-## bosses tier 2, the Magpie King 3) through run.pickups.drop_chest and an ELITE_XP gem (pickups.drop_gem, once the
-## jam's shards are off). A brain that leaves the field alive (the magpie flying off) drops nothing.
-## Owned by HORDE.
+## Specials, elites and chest-carrying Collectors (Bell Isle light-thieves): spawned through run.spawn().
+## Every foe carries metas read by on_kill: `lx_xp` (kind gem), plus for elites `lx_elite`, `lx_boss`, `lx_scale`,
+## `lx_chest`, `lx_chest_tier`, `lx_max_hp`. Elites get ELITE_HP x hp, a gold feet ring with apricot pulse and a
+## 3x2 gold crown pip; killing one drops a chest and an ELITE_XP gem. Leaving alive drops nothing.
 
-const XP := {"owl": 3.0, "toad": 6.0, "sporecap": 4.0, "gloam": 2.0, "magpie": 0.0, "snuffer": 1.0}
-const ELITE_XP := 25.0 ## the elite's gem, on top of its kind's
-const ELITE_HP := 5.0 ## x the brain's hp at the clock ... (INTEGRATE: was 8 + 0.5 a minute; few elites ever fell)
-const ELITE_HP_MIN := 0.4 ## ... + this per minute
-const RING := Vector2(9.0, 3.0) ## the elite ring's half-width, half-height under the feet (x the body scale)
-const PULSE := 1.6 ## s per apricot pulse
+const XP := {"watcher": 3.0, "pincushion": 6.0, "snuffer": 3.0, "grate_hound": 5.0, "collector": 0.0}
+const ELITE_SFX := {
+	"watcher": "owl_hoot",
+	"pincushion": "toad_croak",
+	"snuffer": "snuffer_spawn",
+	"grate_hound": "gloam_open",
+	"collector": "magpie_chatter",
+}
+const ELITE_XP := 25.0
+const ELITE_HP := 5.0
+const ELITE_HP_MIN := 0.4
+const RING := Vector2(9.0, 3.0)
+const PULSE := 1.6
 const CHEST_TIER := 1
 const BOSS_CHEST_TIER := 2
-const WARM: Array[String] = ["owl", "toad", "sporecap", "gloam", "magpie", "snuffer"]
 
 var horde ## arcade_horde.gd
 var run
-var list: Array = [] ## live elites and bosses (brains), oldest first
-var killed := 0 ## elites killed this night (bosses included)
-var warm_ms := 0.0 ## what warm() took at setup
+var list: Array = [] ## live elites and bosses, oldest first
+var killed := 0
+var warm_ms := 0.0
 var _ground: Node2D
 var _above: Node2D
 var _t := 0.0
@@ -36,16 +38,11 @@ func setup(h) -> void:
 	warm()
 
 
-## Loads every clip of the brains the director sends (enemy_kit builds a clip, loading its sheets, on first use), so a
-## kind's first spawn in a night doesn't stall a step (6-20 ms each, measured). Once per arcade launch.
+## Preloads the light-thief December sheets once at launch so first spawns never hitch a step.
 func warm() -> void:
 	var t0 := Time.get_ticks_usec()
-	for id: String in WARM:
-		var kit = run.enemies_host.kit(id)
-		for anim: String in kit.data["animations"]:
-			for dir: String in kit.dirs(anim):
-				for look: String in kit.looks:
-					kit.clip(anim, dir, look)
+	if run.enemies_host != null and run.enemies_host.has_method("warm"):
+		run.enemies_host.warm()
 	warm_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 
@@ -58,18 +55,18 @@ func clear() -> void:
 	list.clear()
 
 
-## A plain special of kind `id` (a jam brain at the clock's hp, its gem in `lx_xp`); null when the run said no.
+## A plain special of kind `id` at the clock's hp, its gem in `lx_xp`; null when spawn refused.
 func special(id: String) -> RefCounted:
 	var anchor: Vector2 = horde.spawns.edge_point(true)
 	if anchor == Vector2.INF:
-		anchor = run.edge_point()
+		anchor = run.entry_point()
 	var e: RefCounted = run.spawn(id, anchor)
 	if e != null:
 		e.set_meta("lx_xp", float(XP.get(id, 1.0)))
 	return e
 
 
-## An elite of kind `id`: a special marked, tougher, ringed and crowned; its death drops a chest.
+## An elite of kind `id`: tougher, ringed and crowned; its death drops a chest.
 func elite(id: String, chest := true) -> RefCounted:
 	var e: RefCounted = special(id)
 	if e == null:
@@ -80,20 +77,26 @@ func elite(id: String, chest := true) -> RefCounted:
 	return e
 
 
-## Marks brain `e` elite (and boss): its metas, the list, the event.
+## Marks foe `e` elite (or boss): sets metas, adds to list, emits elite_spawned, plays arrival call.
 func mark(e: RefCounted, boss: bool, chest := true, name := "") -> void:
 	e.set_meta("lx_elite", true)
 	e.set_meta("lx_boss", boss)
 	e.set_meta("lx_chest", chest)
-	e.set_meta("lx_xp", float(XP.get(e.id, 1.0))) # its kind's gem (on_kill); the ELITE_XP gem drops on its death here
+	e.set_meta("lx_xp", float(XP.get(e.id, 1.0)))
 	e.set_meta("lx_max_hp", int(e.hp))
+	if "max_hp" in e:
+		e.max_hp = int(e.hp)
 	list.append(e)
+	if not boss and run.fx != null:
+		var sfx := str(ELITE_SFX.get(e.id, ""))
+		if sfx != "" and run.fx.has_sound(sfx):
+			run.fx.play(sfx, 0.0)
 	if run.events != null:
 		run.events.elite_spawned.emit({"id": e.id, "pos": e.pos, "boss": boss, "name": name})
 	run.stat("elites_spawned")
 
 
-## Watches the list: a dead elite drops its chest, a gone one (left alive) drops nothing.
+## Watches the list: a dead elite drops its chest and bonus gem; one that leaves alive drops nothing.
 func step(dt: float) -> void:
 	_t += dt
 	for j in range(list.size() - 1, -1, -1):
@@ -104,9 +107,9 @@ func step(dt: float) -> void:
 			run.stat("elites_killed")
 			var boss: bool = e.get_meta("lx_boss", false)
 			if run.pickups != null:
-				if e.get_meta("lx_chest", true): # PICKUPS emits chest_dropped
+				if e.get_meta("lx_chest", true):
 					run.pickups.drop_chest(e.pos, int(e.get_meta("lx_chest_tier", BOSS_CHEST_TIER if boss else CHEST_TIER)))
-				run.pickups.drop_gem(e.pos + Vector2(6.0, 2.0), ELITE_XP) # its kind's gem comes through on_kill (lx_xp)
+				run.pickups.drop_gem(e.pos + Vector2(6.0, 2.0), ELITE_XP)
 			if boss:
 				horde.bosses_mod.on_boss_dead(e)
 		elif e.gone or not e.listed:
@@ -114,12 +117,10 @@ func step(dt: float) -> void:
 			run.stat("elites_left")
 
 
-## The scale a brain is drawn at (x2 walker bosses).
 static func scale_of(e) -> float:
 	return float(e.get_meta("lx_scale", 1.0))
 
 
-## The hit centre of a (maybe scaled) brain: its x1 centre's offset from the feet, scaled about the feet.
 static func centre_of(e) -> Vector2:
 	var s := scale_of(e)
 	var c: Vector2 = e.centre()
@@ -144,7 +145,6 @@ func _paint_ground(ci: Node2D) -> void:
 		_ellipse(ci, feet, (RING + Vector2(4.0, 1.5) * pulse * 2.0) * s, apricot if pulse < 0.7 else gold, 0.5)
 
 
-## The crown pip over every elite's head (and the flyers' ring, drawn here since their bodies are above the props).
 func _paint_above(ci: Node2D) -> void:
 	if list.is_empty():
 		return
@@ -165,7 +165,6 @@ func _paint_above(ci: Node2D) -> void:
 			_ellipse(ci, c.round(), Vector2(8.0, 8.0) * s, gold, 0.8)
 
 
-## A 1 px pixel ellipse outline (`a` = alpha); integer points only.
 static func _ellipse(ci: CanvasItem, at: Vector2, r: Vector2, c: Color, a := 1.0) -> void:
 	c.a = a
 	var steps := clampi(int((r.x + r.y) * 1.6), 12, 48)

@@ -27,8 +27,8 @@ const TABLE: Array[Dictionary] = [
 	{"id": "a_gold_1k", "unlocks": ["stall:greed"], "kind": "ARCADE_M_KIND_STALL"},
 ]
 ## HORDE's minute-boss ids (summary "bosses_killed") for the boss achievements.
-const BOSS_ACH := {"great_toad": "a_toad", "spore_mother": "a_mother", "parliament": "a_parliament",
-	"magpie_king": "a_king"}
+const BOSS_ACH := {"iron_quill": "a_toad", "furnace_hound": "a_mother", "belfry_watch": "a_parliament",
+	"grand_collector": "a_king"}
 const EVOLVE_ALL := 9
 const NO_HIT_SECS := 180.0
 

@@ -3,7 +3,6 @@
   "decisions": {
     "structure": "zelda_8_islands",
     "prism_mode": "bounce_bolts_marked_surfaces",
-    "act1_ported": true,
     "ending_mode": "display_off",
     "aim_assist_allowed": false,
     "hearts_start": 4,

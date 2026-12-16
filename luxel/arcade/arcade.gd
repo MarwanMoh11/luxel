@@ -1,6 +1,6 @@
 class_name LxArcade
 extends RefCounted
-## LUXEL ARCADE, the hidden easter egg: the jam's survivor night as an endless arcade (luxel/arcade/*). Unlocked by
+## LUXEL ARCADE, the hidden easter egg: a survivor night as an endless arcade (luxel/arcade/*). Unlocked by
 ## the old switch on Bell Isle's lost islet (arcade_switch.gd); once unlocked it stays unlocked for every slot and
 ## new game (its own file, not a slot save), and the title menu shows ARCADE.
 ## The record (best score, time, combo, runs) lives in the same file: user://luxel1/arcade.cfg, debug runs
@@ -173,16 +173,23 @@ static func submit(summary: Dictionary) -> bool:
 	return new_best
 
 
-## True if this build can run the arcade: it needs the jam's island and cast (phones play it with arcade_touch.gd).
+## True if this build can run the arcade: it needs its arena (phones play it with arcade_touch.gd).
 static func available() -> bool:
 	if _available < 0:
-		_available = int(ResourceLoader.exists("res://scenes/world/island.tscn"))
+		_available = int(ResourceLoader.exists("res://luxel/arcade/world/arena_ground.png")
+			and FileAccess.file_exists("res://luxel/arcade/world/arena.json"))
 	return _available == 1
 
 
-## Unlocked and playable here (the title's ARCADE, the switch's PLAY).
+## The OpenGame jam build (feature tag `jam`, or `-- jam` on the command line; LxDemo.jam): the arcade is open from
+## the start.
+static func jam() -> bool:
+	return LxDemo.jam()
+
+
+## Unlocked (or the jam build) and playable here (the title's ARCADE, the switch's PLAY).
 static func offered() -> bool:
-	return unlocked() and available()
+	return (unlocked() or jam()) and available()
 
 
 ## True while the arcade is open over the game.

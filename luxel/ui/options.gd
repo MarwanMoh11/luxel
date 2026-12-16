@@ -8,9 +8,9 @@ signal closed()
 signal settings_changed(settings: Dictionary)
 signal rebind_requested()
 
-enum Tab { AUDIO, DISPLAY, CONTROLS, ASSIST }
+enum Tab { AUDIO, DISPLAY, CONTROLS, ASSIST, GRAPHICS }
 
-const TAB_KEYS: Array[String] = ["OPT_TAB_AUDIO", "OPT_TAB_DISPLAY", "OPT_TAB_CONTROLS", "OPT_TAB_ASSIST"]
+const TAB_KEYS: Array[String] = ["OPT_TAB_AUDIO", "OPT_TAB_DISPLAY", "OPT_TAB_CONTROLS", "OPT_TAB_ASSIST", "OPT_TAB_GRAPHICS"]
 const COLOR_LABEL_KEYS: Dictionary = {
 	"gold": "OPT_COL_GOLD", "cream": "OPT_COL_CREAM", "ice": "OPT_COL_ICE", "lime": "OPT_COL_LIME",
 	"coral": "OPT_COL_CORAL", "rose": "OPT_COL_ROSE", "sky": "OPT_COL_SKY", "apricot": "OPT_COL_APRICOT",
@@ -65,6 +65,7 @@ func _rows_for_tab(tab: int) -> Array[String]:
 			return LxTouchOptions.CONTROL_ROWS if LxTouchOptions.on() else LxTouchOptions.KBM_CONTROL_ROWS
 		Tab.ASSIST:
 			return ["assist_damage_mult", "assist_tell_scale", "assist_game_speed", "hard_mode"]
+		Tab.GRAPHICS: return LxDisplayOpts.rows() # vsync, frame cap, smooth motion, picture, scaling (options_display.gd)
 		_:
 			return []
 
@@ -297,7 +298,7 @@ func _adjust_row(row_id: String, dir: int) -> void:
 		"hard_mode":
 			LxPipHints.toggle_hard(cfg)
 		_:
-			if not LxTouchOptions.adjust(cfg, row_id, dir): return
+			if not LxTouchOptions.adjust(cfg, row_id, dir) and not LxDisplayOpts.adjust(cfg, row_id, dir): return
 	_apply_and_save(cfg)
 	if row_id == "sfx_vol" and Lx.audio != null:
 		Lx.audio.play_sfx("shard_pickup", Vector2.ZERO, false, false)
@@ -511,7 +512,7 @@ func _row_label(row_id: String) -> String:
 		"assist_tell_scale": return LxStrings.text("OPT_ASSIST_TELLS")
 		"assist_game_speed": return LxStrings.text("OPT_ASSIST_SPEED")
 		"hard_mode": return LxStrings.text("OPT_HARD_MODE")
-		_: return LxTouchOptions.label(row_id) if LxTouchOptions.has(row_id) else LxStrings.text("OPT_BACK")
+		_: return LxTouchOptions.label(row_id) if LxTouchOptions.has(row_id) else LxDisplayOpts.label(row_id)
 
 
 func _row_value_text(row_id: String, cfg: Dictionary) -> String:
@@ -551,7 +552,7 @@ func _row_value_text(row_id: String, cfg: Dictionary) -> String:
 		"assist_game_speed":
 			return LxStrings.fmt("FMT_PCT", [roundi(float(cfg.get(row_id, 1.0)) * 100.0)])
 		_:
-			return LxTouchOptions.value(cfg, row_id)
+			return LxDisplayOpts.value(cfg, row_id) if LxDisplayOpts.has(row_id) else LxTouchOptions.value(cfg, row_id)
 
 
 func _hold_label(cfg: Dictionary, action_id: String) -> String:
@@ -561,7 +562,7 @@ func _hold_label(cfg: Dictionary, action_id: String) -> String:
 
 
 func _tab_rect(i: int) -> Rect2:
-	return Rect2(26.0 + float(i) * 68.0, 27.0, 64.0, 11.0)
+	return Rect2(26.0 + float(i) * floorf(272.0 / TAB_KEYS.size()), 27.0, floorf(272.0 / TAB_KEYS.size()) - 4.0, 11.0)
 
 
 func _row_rect(i: int) -> Rect2:

@@ -150,6 +150,24 @@ static func _ground_for(owner: CanvasItem) -> LxTellOverlay:
 	return o
 
 
+## Big screens A2: with render interpolation on, every owner showing a shape redraws each rendered frame (its _draw then
+## pushes the shape from where it is drawn), so a shape never trails its foe between ticks. Off: nothing (as before).
+func _process(_d: float) -> void:
+	if under or not LxInterpDraw.on(): # the layer above the night asks for both layers' owners
+		return
+	for id: Variant in _lists.keys():
+		if int((_lists[id] as Dictionary)["ep"]) == int(_epoch.get(id, -1)):
+			var o: Object = instance_from_id(int(id))
+			if o is CanvasItem and (o as CanvasItem).is_visible_in_tree():
+				(o as CanvasItem).queue_redraw()
+	var g: LxTellOverlay = _ground if _alive(_ground) else null
+	if g != null:
+		for id: Variant in g._lists.keys():
+			var o2: Object = instance_from_id(int(id))
+			if o2 is CanvasItem and (o2 as CanvasItem).is_visible_in_tree() and int((g._lists[id] as Dictionary)["ep"]) == int(g._epoch.get(id, -1)):
+				(o2 as CanvasItem).queue_redraw()
+
+
 func _exit_tree() -> void:
 	if _dither.is_valid():
 		RenderingServer.free_rid(_dither)

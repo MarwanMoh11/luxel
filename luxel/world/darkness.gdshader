@@ -85,6 +85,17 @@ uniform vec3 fight_tint_out = vec3(0.62, 0.70, 0.92);
 uniform vec3 fight_tint_in = vec3(0.76, 0.64, 0.80);
 uniform sampler2D fight_mask : hint_default_white, filter_linear; // walkable floor 1, walls ~0.4, void 0 (a texel a tile)
 uniform vec2 fight_mask_px = vec2(1.0, 1.0);
+// Big screens C (LxLightField, WP_C.md): on the big canvas the light is worked out at each screen pixel's own world
+// position (no game-pixel rounding) with a fine dither; false = the code as before.
+uniform bool px_smooth = false;
+uniform float px_dither = 1.0;
+// ... and (outside the Bell Isle night, demo_lighting false) the relit zones and the light pools come from LxLightField's
+// light field (light_field.gdshader field_mode 1: tile 0 r lit, a warm_glow * 4), read bilinear: no per-pixel loops.
+uniform bool use_field = false;
+uniform sampler2D field_tex : hint_default_black, filter_linear, repeat_disable;
+uniform vec2 field_origin = vec2(0.0);
+uniform vec2 field_tile = vec2(326.0, 186.0);
+uniform float field_res = 1.0;
 
 // Locked Last Light palette tint colours
 uniform vec3 col_void = vec3(0.05098, 0.04314, 0.11765);   // #0d0b1e
@@ -144,7 +155,7 @@ void fragment() {
 		COLOR = vec4(graded_src, 1.0);
 	} else {
 		src = graded_src;
-		vec2 screen_px = floor(UV * view_size) + vec2(0.5);
+		vec2 screen_px = px_smooth ? UV * view_size : floor(UV * view_size) + vec2(0.5);
 		vec2 world_px = cam_origin + screen_px;
 		float dawn = 0.0;
 		float dusk = 0.0;
@@ -157,6 +168,13 @@ void fragment() {
 
 		// Softly feathered relit zones (wide 84 px smoothstep avoids hard rectangle edges)
 		float lit = 0.0;
+		float field_glow = 0.0;
+		if (use_field) {
+			vec2 ft = (world_px - field_origin) * field_res;
+			vec4 fz = texture(field_tex, vec2(ft.x / (5.0 * field_tile.x), ft.y / field_tile.y));
+			lit = fz.r;
+			field_glow = fz.a * 0.25;
+		} else
 		for (int i = 0; i < 8; i++) {
 			if (i >= lit_zone_count) break;
 			float f = lit_zone_fade[i];
@@ -189,7 +207,7 @@ void fragment() {
 		float night_haze_amt = 0.0;
 		float near_lantern = lantern_count > 0 ? 0.0 : 0.5;
 		for (int i = 0; i < 24; i++) {
-			if (i >= light_count) break;
+			if (use_field || i >= light_count) break;
 			vec4 L = lights[i];
 			if (L.z <= 1.0 || L.w <= 0.001) continue;
 			float dist = distance(world_px, L.xy);
@@ -224,6 +242,7 @@ void fragment() {
 			warm_glow = max(warm_glow, halo * min(L.w, 1.2) * 0.14);
 		}
 
+		warm_glow = max(warm_glow, field_glow);
 		float nd = demo_lighting ? night_depth : 0.0;
 		float shade_base = darkness_strength;
 		float lift_rim = 0.0;
@@ -518,6 +537,12 @@ void fragment() {
 			out_col = mix(out_col, col_void, clamp(transition_fade, 0.0, 1.0));
 		}
 
+		if (px_smooth) {
+			vec2 fq = FRAGCOORD.xy;
+			float dn = fract(52.9829189 * fract(0.06711056 * fq.x + 0.00583715 * fq.y))
+				+ fract(52.9829189 * fract(0.06711056 * (fq.x + 17.0) + 0.00583715 * (fq.y + 59.0))) - 1.0;
+			out_col = clamp(out_col + vec3(dn * px_dither / 255.0), vec3(0.0), vec3(1.0));
+		}
 		COLOR = vec4(out_col, 1.0);
 	}
 }

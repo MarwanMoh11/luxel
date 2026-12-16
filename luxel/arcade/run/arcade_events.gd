@@ -3,7 +3,7 @@ extends RefCounted
 ## (docs/fullgame/arcade/ARCADE_VS_SPEC.md section 6). The run and each stream emit here; anyone listens. Nothing in
 ## the run waits on a listener, so an unconnected signal costs nothing.
 ## Hot signals (foe_hit, pickup) take plain arguments, never a Dictionary: they fire hundreds of times a second.
-## Positions are world px (the island's 1280x720). `uid` is a target id (arcade_targets.gd): > 0 swarm, < 0 a brain.
+## Positions are world px (the arena's, world/arena.json). `uid` is a target id (arcade_targets.gd): > 0 swarm, < 0 a brain.
 
 ## A new night began (after every module's reset). `loadout` = what META handed the run (character, ranks).
 signal run_started(seed_val: int, loadout: Dictionary)
@@ -50,3 +50,9 @@ signal gold_changed(total: int, delta: int)
 signal banner(text: String, sub: String, colour: String)
 ## Ask for a screen shake of `secs` (the view clamps it; reduced flashes respected by the view).
 signal shake(secs: float)
+
+## Relight the night (world/arena_lamps.gd): lamp `i` was lit by Wick / starts to flicker (the dark will take it) /
+## went out (`cause` = "dark" or the foe kind that put it out).
+signal lamp_lit(i: int)
+signal lamp_dooming(i: int)
+signal lamp_out(i: int, cause: String)

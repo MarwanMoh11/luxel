@@ -14,6 +14,7 @@ const SKIP_KINDS: Array[String] = ["chandelier"]
 
 static var _node: LxContactShadows = null
 var _region: LxRegionLoader = null
+var _soft: bool = false # big screens D2: the soft path drew last (LxSoftShadows, `-- softshadow=1`)
 
 
 static func tick(region: LxRegionLoader) -> void:
@@ -31,9 +32,33 @@ static func tick(region: LxRegionLoader) -> void:
 	_node.queue_redraw()
 
 
+## Big screens D2: the contact layer is up in a room (LxSoftShadows.claim_wick asks before Wick skips his own shadow).
+static func live() -> bool:
+	return _node != null and is_instance_valid(_node) and _node.visible and _node.is_inside_tree() and _node._region != null
+
+
+## Big screens A2: with render interpolation on it redraws every rendered frame, under the foes where they are drawn.
+func _process(_d: float) -> void:
+	LxInterpDraw.redraw_if_on(self)
+	if LxFxHi.shadows_on() != _soft:
+		queue_redraw()
+
+
+func _exit_tree() -> void:
+	if _soft:
+		LxSoftShadows.restore(_region)
+
+
 func _draw() -> void:
 	if _region == null or not is_instance_valid(_region):
 		return
+	if LxFxHi.shadows_on() or _soft: # big screens D2: soft shadows at screen resolution; off = today's dither below
+		_soft = LxFxHi.shadows_on()
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if _soft else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+		if _soft:
+			LxSoftShadows.draw(self, _region)
+			return
+		LxSoftShadows.restore(_region)
 	var core := Color(LxPalette.PAL["void"] as Color, CORE_A)
 	var edge := Color(LxPalette.PAL["void"] as Color, EDGE_A)
 	for e: LxEnemyBrain in _region.get_enemies():
@@ -42,7 +67,7 @@ func _draw() -> void:
 		if SKIP_KINDS.has(e.kind) or e.is_flying() or (e.has_method("is_airborne") and bool(e.call("is_airborne"))):
 			continue
 		var half: float = clampf(roundf(e.body_radius * 0.85), 4.0, 16.0)
-		var at: Vector2 = (to_local(e.global_position) + Vector2(0.0, 1.0)).round()
+		var at: Vector2 = LxInterp.snap(to_local(e.global_position) + Vector2(0.0, 1.0))
 		for yy: int in range(-1, 2):
 			var hw: float = half * sqrt(maxf(0.0, 1.0 - pow(float(yy) / 2.0, 2.0)))
 			for xx: int in range(-int(hw), int(hw) + 1):

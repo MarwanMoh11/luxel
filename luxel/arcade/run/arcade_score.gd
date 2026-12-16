@@ -5,11 +5,11 @@ extends RefCounted
 ## info knows them; the run's on_kill doesn't). The run keeps `score`, `combo`,
 ## `combo_t`, `best_combo`, multiplier() and combo_window() as forwards, so the HUD and the cards read them as before.
 
-## Points per kill by kind: the jam's brains, then the swarm's kinds (ARCADE_VS_SPEC.md 5.8).
-const KILL_POINTS := {"snuffer": 10, "owl": 40, "toad": 80, "sporecap": 50, "gloam": 20, "magpie": 150,
+## Points per kill by kind: the five light-thieves, then the swarm's kinds.
+const KILL_POINTS := {"snuffer": 35, "watcher": 40, "pincushion": 80, "grate_hound": 60, "collector": 150,
 		"mite": 5, "snuff": 10, "moth": 5, "husk": 40, "wisp": 10, "cinder": 20}
 ## The kinds that show a score pop on every kill (the swarm never does: hundreds a minute would bury the screen).
-const POP_KINDS := {"owl": true, "toad": true, "sporecap": true, "magpie": true}
+const POP_KINDS := {"watcher": true, "pincushion": true, "grate_hound": true, "collector": true, "snuffer": true}
 const ELITE_X := 5 ## an elite scores this many times its kind's points
 const BOSS_POINTS := 2000 ## + a minute boss's fall (then x the multiplier)
 const SHARD_POINTS := 3.0 # x a shard's light, x the multiplier

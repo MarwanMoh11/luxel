@@ -18,11 +18,13 @@ const WALK: Dictionary = {"ground": true, "path": true, "bridge": true, "stairs"
 	"grate": true, "foliage": true}
 const FALL: Dictionary = {"pit": true, "void": true, "phantom": true}
 const LIP_COL: String = "sky"
-const LIP_A: float = 0.42 # the lip's strength: a thin dim line, never a lit border
+const LIP_A: float = 0.30 # the lip's strength: a thin dim line, never a lit border (DARKFIX: 0.42 read as a pale bar on big screens)
 const SCAN_IN: int = 20 # px scanned on the floor side of the tile boundary (a 3/4 cliff face sits there)
 const SCAN_OUT: int = 6 # and over the drop
 const JUMP_MAX: int = 3 # px a column's lip may stray from its tile side's median
 const STEP_MIN: float = 0.07 # the least luminance drop (0..1, two-pixel means) that counts as the painted lip
+const DROP_MAX: float = 0.30 # DARKFIX: the drop side of a lip is dark (cliff face, sky); a step down onto mid-tone paving
+                             # or grass (mortar, a kerb) is not the lip: those drew pale lines across lit paving
 const WICK_COL: String = "gold"
 const WICK_A: float = 0.62
 const WICK_FADE: float = 0.25
@@ -176,8 +178,9 @@ static func _lip(out: Image, ground: Image, s: Vector4i, ts: int, col: Color) ->
 				var c: Color = ground.get_pixelv(q)
 				lum[j] = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * c.a
 			for j: int in range(1, lum.size() - 3):
-				var dd: float = (lum[j - 1] + lum[j]) * 0.5 - (lum[j + 2] + lum[j + 3]) * 0.5
-				if dd > best_d:
+				var lo_side: float = (lum[j + 2] + lum[j + 3]) * 0.5
+				var dd: float = (lum[j - 1] + lum[j]) * 0.5 - lo_side
+				if dd > best_d and lo_side <= DROP_MAX:
 					best_d = dd
 					best_t = j - SCAN_IN
 		offs[i] = best_t if best_t > -1000 else 1000
@@ -255,7 +258,8 @@ func _draw_wick() -> void:
 	var bot: float = minf(used.end.y, feet)
 	if bot <= used.position.y:
 		return
-	_wick_node.draw_set_transform_matrix(_wick_hx * Transform2D(0.0, _wick_rec[4] as Vector2, 0.0, _wick_rec[3] as Vector2))
+	var hx: Transform2D = (Lx.player as Node2D).get_global_transform() if (LxInterpDraw.on() and is_instance_valid(Lx.player) and Lx.player is Node2D) else _wick_hx # A2: drawn Wick
+	_wick_node.draw_set_transform_matrix(hx * Transform2D(0.0, _wick_rec[4] as Vector2, 0.0, _wick_rec[3] as Vector2))
 	var y0: float = used.position.y
 	_wick_node.draw_texture_rect_region(tex, Rect2(dst.position + Vector2(0.0, y0), Vector2(dst.size.x, bot - y0)),
 		Rect2(src.position + Vector2(0.0, y0), Vector2(src.size.x, bot - y0)), Color(0.33, 1.0, 0.0, wick_a))

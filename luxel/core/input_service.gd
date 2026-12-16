@@ -171,7 +171,7 @@ func _input(event: InputEvent) -> void:
 func _mouse_takes_over(event: InputEvent) -> bool:
 	if last_device != "gamepad" or not (event is InputEventMouseMotion):
 		return true
-	_mouse_travel += (event as InputEventMouseMotion).relative.length()
+	_mouse_travel += (event as InputEventMouseMotion).relative.length() / maxf(1.0, LxView.layer_k) # game px on a big canvas too
 	return _mouse_travel >= MOUSE_SWITCH_PX
 
 

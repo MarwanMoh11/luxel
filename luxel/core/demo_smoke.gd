@@ -17,6 +17,7 @@ const ISLAND: int = 1
 const STEP_SECS: float = 2.0
 const MAX_FRAMES_PER_ROOM: int = 900
 const TEST_SLOT: int = 3
+const ARCADE_SECS: float = 60.0
 
 
 ## Counts errors from every thread (Godot 4.5+ Logger).
@@ -59,10 +60,10 @@ func _fail(msg: String) -> void:
 	print("DEMO SMOKE: " + msg)
 
 
-func _play(secs: float) -> void:
+func _play(secs: float, max_frames: int = MAX_FRAMES_PER_ROOM) -> void:
 	var t: float = 0.0
 	var frames: int = 0
-	while t < secs and frames < MAX_FRAMES_PER_ROOM:
+	while t < secs and frames < max_frames:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		frames += 1
@@ -94,6 +95,8 @@ func _run() -> void:
 		var e1: int = _tally.errors + _tally.script_errors
 		print("DEMO SMOKE room %s ok %d ms errors %d" % [reg, Time.get_ticks_msec() - t0, e1 - e0])
 	Lx.save.delete_slot(TEST_SLOT)
+	if OS.get_cmdline_user_args().has("arcade"):
+		await _arcade_pass()
 	OS.remove_logger(_tally)
 	for line: String in _tally.first:
 		print("DEMO SMOKE error: " + line)
@@ -104,3 +107,36 @@ func _run() -> void:
 	var verdict: String = "PASS" if _failures.is_empty() and loaded == ROOMS.size() else "FAIL"
 	print("LUXEL DEMO SMOKE %s rooms=%d script_errors=%d errors=%d" % [verdict, loaded, _tally.script_errors, _tally.errors])
 	get_tree().quit(0 if verdict == "PASS" else 1)
+
+
+## `-- arcade`: opens LUXEL ARCADE from this build and plays a night (cards taken as they come) for ARCADE_SECS,
+## so a pack missing anything the arcade loads fails here. Its record goes to debug_arcade.cfg (debug saves).
+func _arcade_pass() -> void:
+	if not LxArcade.offered():
+		_fail("arcade: not offered in this build")
+		return
+	var e0: int = _tally.errors + _tally.script_errors
+	LxArcade.launch("title")
+	await _play(0.5)
+	if not LxArcade.running():
+		_fail("arcade: did not open")
+		return
+	var game: Node = LxArcade.host.get("game")
+	game.call("start")
+	var t: float = 0.0
+	var picks: int = 0
+	while t < ARCADE_SECS and LxArcade.running():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var flow: int = int(game.get("flow"))
+		if flow == 2: # Flow.PICK
+			game.call("take", 0)
+			picks += 1
+		elif flow == 5: # Flow.CHEST
+			game.call("close_chest")
+		elif flow == 4: # Flow.OVER
+			break
+	var e1: int = _tally.errors + _tally.script_errors
+	print("DEMO SMOKE arcade ok %.0f s picks %d errors %d" % [t, picks, e1 - e0])
+	if picks == 0:
+		_fail("arcade: no level-up in %.0f s" % t)

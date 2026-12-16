@@ -1,0 +1,12 @@
+{
+  "_doc": "BIG SCREENS D1 GRADE (docs/fullgame/bigscreen/WP_D1.md), off unless `-- grade=1`. A place is '<island>:<region>'; the first `places` entry whose `match` glob fits wins, else `default`. shadow/high: split-tone tints (normalised to luma 1, so they shift hue, never level); sat: saturation; gain: multiplier; gamma: exponent (> 1 deepens the mids); lift: signed, fades to 0 at black (the night is never lifted); k: how much. Calibrated on the kitchen (1:manor_r4) and the forecourt / Curfew Bell frame so his reference frames keep their levels (WP_D1.md has the numbers).",
+  "default": {"shadow": [0.99, 0.975, 1.05], "high": [1.04, 1.0, 0.93], "sat": 1.04, "gain": [1.0, 1.0, 1.0], "gamma": [1.0, 1.0, 1.0], "lift": [0.0, 0.0, 0.0], "k": 1.0},
+  "places": [
+    {"match": "1:manor_r4", "shadow": [1.0, 0.97, 1.06], "high": [1.05, 0.99, 0.90], "sat": 1.05, "gamma": [1.02, 1.02, 1.0], "k": 1.0},
+    {"match": "1:manor_*", "shadow": [1.01, 0.96, 1.07], "high": [1.05, 0.99, 0.91], "sat": 1.04, "gamma": [1.02, 1.02, 1.0], "k": 1.0},
+    {"match": "1:belfry_forecourt", "shadow": [0.99, 0.97, 1.05], "high": [1.04, 1.0, 0.93], "sat": 1.03, "k": 1.0},
+    {"match": "1:cliff_foundry", "shadow": [0.98, 0.98, 1.05], "high": [1.07, 0.98, 0.86], "sat": 1.05, "k": 1.0},
+    {"match": "1:overworld", "shadow": [0.95, 0.99, 1.08], "high": [1.05, 0.99, 0.91], "sat": 1.03, "k": 1.0},
+    {"match": "1:*", "shadow": [0.99, 0.975, 1.05], "high": [1.04, 1.0, 0.93], "sat": 1.03, "k": 1.0}
+  ]
+}

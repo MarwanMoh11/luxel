@@ -41,6 +41,10 @@ var _cine_from: Vector2 = Vector2.ZERO
 var _cine_to: Vector2 = Vector2.ZERO
 var _cine_move_t: float = 0.0
 var _cine_move_s: float = 0.0
+# Render interpolation (LxInterp, big screens A1): the tick's unrounded centre, the centre drawn this frame, and a cut.
+var _sim_center: Vector2 = Vector2(160.0, 90.0)
+var _draw_center: Vector2 = Vector2(160.0, 90.0)
+var _interp_cut: bool = true
 
 
 func _ready() -> void:
@@ -68,6 +72,10 @@ func snap_to(pos: Vector2) -> void:
 	_shake_clock = 0.0
 	_reset_cinematic()
 	_target_pos = _clamp_center(pos)
+	_sim_center = _target_pos
+	_draw_center = _target_pos
+	_interp_cut = true
+	LxInterp.cut_camera(_target_pos)
 	global_position = _target_pos.round()
 
 
@@ -92,6 +100,8 @@ func set_cinematic_focus(world_pos: Vector2, blend_s: float = 0.8) -> void:
 			_cine_point = world_pos
 	_cine_on = true
 	_start_weight(1.0, bs)
+	if bs <= 0.0:
+		_interp_cut = true # a cut, never a slide (LxInterp)
 
 
 ## Hands the camera back to Wick-follow over `blend_s` (smoothstep); 0 snaps back at once.
@@ -100,6 +110,8 @@ func clear_cinematic_focus(blend_s: float = 0.6) -> void:
 		return
 	_cine_on = false
 	_start_weight(0.0, maxf(0.0, blend_s))
+	if blend_s <= 0.0:
+		_interp_cut = true
 
 
 func is_cinematic() -> bool:
@@ -214,7 +226,42 @@ func follow(target: Vector2, dt: float) -> void:
 	else:
 		_kick_offset = Vector2.ZERO
 		_kick_vel = Vector2.ZERO
-	global_position = (_target_pos + shake_off + _kick_offset).round()
+	_sim_center = _target_pos + shake_off + _kick_offset
+	global_position = _sim_center.round()
+
+
+## The tick's camera centre before rounding (LxInterp blends it between ticks).
+func sim_center() -> Vector2:
+	return _sim_center
+
+
+## The centre drawn this frame, unrounded (interpolated when LxInterp is on). Package B presents from this for a
+## sub-pixel camera; darkness and overlays that place things on screen should use it too (A2/A3).
+func draw_center() -> Vector2:
+	return _draw_center if LxInterp.enabled() else _sim_center
+
+
+## LxInterp: draw this frame at `c` (rounded to the present grid: whole game pixels until package B).
+func interp_show(c: Vector2) -> void:
+	_draw_center = c
+	var p: Vector2 = LxInterp.snap(c)
+	if global_position != p:
+		global_position = p
+
+
+## LxInterp: back to the tick's own (rounded) position before the next tick, so gameplay reads what it always did.
+func interp_restore() -> void:
+	_draw_center = _sim_center
+	var p: Vector2 = _sim_center.round()
+	if global_position != p:
+		global_position = p
+
+
+## True once after a snap or a cut (snap_to, a zero-blend cinematic focus): LxInterp shows it at once.
+func take_interp_cut() -> bool:
+	var c: bool = _interp_cut
+	_interp_cut = false
+	return c
 
 
 ## Where the camera centre should be for `pos` (Wick), i.e. `pos` clamped to the map edge.

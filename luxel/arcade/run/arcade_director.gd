@@ -1,49 +1,73 @@
-extends "res://scripts/game/run/director.gd"
-## The arcade's night (HORDE, ARCADE_VS_SPEC.md 2.6): the minute table in run/horde/wave_table.gd to 15:00, then the
-## dawn (run.end_night()) or, on MOONLESS NIGHT, THE LAST DARK. Steady pressure works like VS's minimum enemies: the
-## swarm is topped up to the row's `min_alive` (at most MAX_SHORT a step, in packs), else `per_tick` come every
-## `every` s; timed events add streams, rings, swarms, elites, the chest-carrying magpie, minute bosses and the
-## vacuums. Specials (the jam brains) come under their row's caps. `stage` = the acts passed (1-4 at 3:00, 6:00,
-## 9:00, 12:00). Keeps what the run and the brains call on it: step, reset, time, stage, hp(id), drops(id), paused,
-## lab, history. Extends the jam's director for its ROSTER (brain base hp, sizes, shard drops).
+extends RefCounted
+## The Arcade's wave director: drives wave_table.gd to 15:00, then dawn
+## (run.end_night()) or MOONLESS's THE LAST DARK. Steady swarm top-up to min_alive, trickle above it, timed events,
+## light-thief specials under caps, chest-carrying Collectors, minute bosses, and acts (stage 0..4).
 
 const TABLE := preload("res://luxel/arcade/run/horde/wave_table.gd")
 const SWARM := preload("res://luxel/arcade/run/horde/horde_kinds.gd")
-const MAX_SHORT := 40 ## swarm foes a step may add toward min_alive
-const REFILL_S := 8.0 ## s to refill the whole min_alive from nothing (INTEGRATE: an unbounded refill fed a strong build
-## 85,000 kills and level 87 in a night; this keeps the top-up to min_alive / REFILL_S foes a second)
-const REFILL_LATE := 4.0 ## ... and from REFILL_FROM to REFILL_TO minutes it falls to this (a full build clears the late swarm)
+
+const MAX_SHORT := 40
+const REFILL_S := 8.5
+const REFILL_LATE := 6.2
 const REFILL_FROM := 5.0
 const REFILL_TO := 10.0
 const PACK := Vector2i(3, 8)
-const WEB_SCALE := 0.7 ## min_alive and per_tick on the web
+const WEB_SCALE := 0.7
 const MOONLESS_ALIVE := 1.25
 const MOONLESS_HP := 1.5
 const MOONLESS_SPEED := 1.1
-const BRAIN_CAP := 24 ## specials (jam brains) alive at most
-const TEMPO_PER_MIN := 0.01 ## the brains' tempo x (1 + this m), at most TEMPO_MAX
+const BRAIN_CAP := 24
+const TEMPO_PER_MIN := 0.01
 const TEMPO_MAX := 1.15
-const CARRIER_HP := 2.0 ## the chest magpie's hp x (it must be catchable before it flies off)
-const CARRIER_STAY := 20.0 ## s the chest magpie stays before it flies off with the chest (the jam's magpie: 9)
-const CARRIER_GAP := 150.0 ## s from one chest magpie to the next the specials may bring (the 8:20 one is timed)
+const CARRIER_HP := 2.0
+const CARRIER_STAY := 20.0
+const CARRIER_GAP := 150.0
+
+## Base HP (x10 scale) and gem XP for the five Bell Isle light-thieves.
+const FOE_ROSTER := {
+	"watcher": {"hp": 30, "xp": 3.0},
+	"pincushion": {"hp": 52, "xp": 6.0},
+	"snuffer": {"hp": 38, "xp": 3.0},
+	"grate_hound": {"hp": 46, "xp": 5.0},
+	"collector": {"hp": 36, "xp": 0.0},
+}
+const FOE_IDS: Array[String] = ["watcher", "pincushion", "snuffer", "grate_hound", "collector"]
+const FALLBACK_FOE := "snuffer"
+
+var run ## arcade_run.gd, duck-typed
+var paused := false
+var start_at := 0.0
+var lab := ""
+var history: PackedStringArray = PackedStringArray()
 
 var stage := 0 ## acts passed (0-4)
-var web := OS.has_feature("web") ## the web's smaller night (min_alive and per_tick x WEB_SCALE); checks may set it
+var web := OS.has_feature("web")
 var moonless := false
 var curse := 1.0
 var dawn_done := false
-var row := 0 ## the minute row in use
-var _ev := 0 # next EVENTS entry
+var row := 0
+var _ev := 0
 var _tick := 0.0
-var _refill := 0.0 # foes the top-up may add now
+var _refill := 0.0
 var _special_t := 0.0
-var _carrier_at := -INF # clock of the last chest magpie
+var _carrier_at := -INF
 var _night_read := false
-var _alive_x := 1.0 # min_alive and per_tick factor (web, moonless, curse)
+var _alive_x := 1.0
+
+
+func setup(r, args := PackedStringArray()) -> void:
+	run = r
+	for a: String in args:
+		if a.begins_with("lab="):
+			lab = a.substr(4)
+		elif a.begins_with("at="):
+			start_at = maxf(float(a.substr(3)), 0.0)
+	reset()
 
 
 func reset() -> void:
-	super.reset()
+	paused = false
+	history.clear()
 	stage = 0
 	dawn_done = false
 	row = 0
@@ -52,33 +76,35 @@ func reset() -> void:
 	_refill = 0.0
 	_special_t = TABLE.SPECIAL_EVERY
 	_carrier_at = -INF
-	for ev: Dictionary in TABLE.EVENTS: # the specials' carriers wait out CARRIER_GAP after the timed one
+	for ev: Dictionary in TABLE.EVENTS:
 		if ev["do"] == "carrier":
 			_carrier_at = float(ev["at"])
 			break
 	_night_read = false
 
 
-## The night's mode, read on its first step (META's loadout and BUILDS' stats are set by then).
+func time() -> float:
+	return start_at + (float(run.run_time) if run != null else 0.0)
+
+
 func _night() -> void:
 	_night_read = true
-	var lo: Dictionary = run.loadout if run.loadout != null else {}
+	var lo: Dictionary = run.loadout if run != null and run.loadout != null else {}
 	moonless = str(lo.get("night", "night")) == "moonless"
 	curse = float((lo.get("stats", {}) as Dictionary).get("curse", 1.0))
-	if run.build != null and run.build.stats is Dictionary:
+	if run != null and run.build != null and run.build.stats is Dictionary:
 		curse = float(run.build.stats.get("curse", curse))
 	_alive_x = (WEB_SCALE if web else 1.0) * (MOONLESS_ALIVE if moonless else 1.0) * curse
 	while _ev < TABLE.EVENTS.size() and float(TABLE.EVENTS[_ev]["at"]) < start_at:
-		_ev += 1 # a night started late (at=, checks) skips the events before its start
-	var horde = run.horde
+		_ev += 1
+	var horde = run.horde if run != null else null
 	if horde != null:
 		horde.hp_mult = (MOONLESS_HP if moonless else 1.0) * curse
 		horde.speed_mult = (MOONLESS_SPEED if moonless else 1.0) * curse
 
 
-## The table: acts, timed events, the steady swarm, specials. World seconds.
 func step(dt: float) -> void:
-	if paused:
+	if paused or run == null:
 		return
 	if not _night_read:
 		_night()
@@ -110,9 +136,10 @@ func _steady(dt: float) -> void:
 	var want := int(float(r["min_alive"]) * _alive_x)
 	var alive: int = horde.count()
 	if alive < want:
-		_refill = minf(_refill + dt * float(want) / remap(clampf(time() / 60.0, REFILL_FROM, REFILL_TO), REFILL_FROM, REFILL_TO, REFILL_S, REFILL_LATE), float(MAX_SHORT))
+		var refill_s := remap(clampf(time() / 60.0, REFILL_FROM, REFILL_TO), REFILL_FROM, REFILL_TO, REFILL_S, REFILL_LATE)
+		_refill = minf(_refill + dt * float(want) / refill_s, float(MAX_SHORT))
 		var short := mini(want - alive, int(_refill))
-		if short < mini(PACK.x, want - alive): # gather a pack's worth first
+		if short < mini(PACK.x, want - alive):
 			return
 		_refill -= float(short)
 		while short > 0:
@@ -129,11 +156,9 @@ func _steady(dt: float) -> void:
 
 
 func _pick_kind(r: Dictionary) -> int:
-	var mix: Dictionary = r["mix"]
-	return SWARM.index(KIT.pick(mix))
+	return SWARM.index(_pick_weight(r["mix"] as Dictionary))
 
 
-## Specials under the row's caps, one try every SPECIAL_EVERY s.
 func _specials(dt: float, t: float) -> void:
 	_special_t -= dt
 	if _special_t > 0.0:
@@ -145,29 +170,21 @@ func _specials(dt: float, t: float) -> void:
 	var caps: Dictionary = r["specials"]
 	for id: String in caps:
 		var cap_n := int(caps[id])
-		if id == "gloam":
-			if run.alive("gloam") < cap_n * TABLE.GLOAM_PACK.x and randf() < 0.5:
-				var n := randi_range(TABLE.GLOAM_PACK.x, TABLE.GLOAM_PACK.y)
-				var anchor: Vector2 = run.edge_point()
-				for i in n:
-					var e: RefCounted = run.spawn("gloam", anchor, i, n)
-					e.set_meta("lx_xp", 2.0)
-				history.append("%s gloam x%d" % [_stamp(t), n])
-			continue
 		if run.alive(id) >= cap_n or randf() >= 0.5:
 			continue
-		if id == "magpie": # the magpie special is the chest carrier, one per CARRIER_GAP (about 16 chests a night)
+		if id == "collector":
 			if t - _carrier_at < CARRIER_GAP:
-				continue
-			_carrier()
+				run.horde.elites.special("collector")
+			else:
+				_carrier()
 		else:
 			run.horde.elites.special(id)
 		history.append("%s %s" % [_stamp(t), id])
 
 
-## The chest carrier: a magpie marked elite with a chest (hp x CARRIER_HP: it flies off when its time is up).
+## The chest carrier: a Collector marked elite with a chest (leaves after CARRIER_STAY s if uncaught).
 func _carrier() -> void:
-	var e: RefCounted = run.horde.elites.special("magpie")
+	var e: RefCounted = run.horde.elites.special("collector")
 	if e == null:
 		return
 	_carrier_at = time()
@@ -207,7 +224,6 @@ func _fire_event(ev: Dictionary) -> void:
 	history.append("%s %s %s x%d" % [_stamp(time()), what, id, n])
 
 
-## 15:00: the night is won (every foe burns away), or MOONLESS's LAST DARK comes.
 func _dawn() -> void:
 	dawn_done = true
 	if moonless:
@@ -223,7 +239,6 @@ func _dawn() -> void:
 	run.end_night()
 
 
-## Lab mode: only `lab` (a swarm kind or a brain), a pack every 2 s up to the row's min_alive.
 func _lab(dt: float) -> void:
 	_tick -= dt
 	if _tick > 0.0:
@@ -232,25 +247,45 @@ func _lab(dt: float) -> void:
 	var k := SWARM.index(lab)
 	if k >= 0:
 		run.horde.spawns.pack(k, randi_range(PACK.x, PACK.y))
-	elif KINDS_JAM.has(lab):
+	elif FOE_IDS.has(lab):
 		run.horde.elites.special(lab)
 
 
-const KINDS_JAM: Array[String] = ["snuffer", "owl", "toad", "sporecap", "gloam", "magpie"]
-const KIT := preload("res://scripts/cast/enemies/enemy_kit.gd")
-
-
-## A new brain's hp at the clock (x10): its ROSTER base on the swarm's curve (horde_kinds.gd), x curse and moonless.
+## A new light-thief's hp at the clock (x10 scale): FOE_ROSTER base on the swarm curve, x moonless and curse.
 func hp(id: String) -> int:
 	var m := time() / 60.0
-	var base := float(ROSTER.get(id, ROSTER[FALLBACK])["hp"])
+	var entry: Dictionary = FOE_ROSTER.get(id, FOE_ROSTER[FALLBACK_FOE])
+	var base := float(entry["hp"])
 	var mult := (MOONLESS_HP if moonless else 1.0) * curse
 	return maxi(ceili(base * (1.0 + SWARM.HP_LINEAR * m + SWARM.HP_SQUARE * m * m) * mult), 1)
 
 
-## The jam director's drop table for a kill of `id` (kept for callers of the jam API): a swarm kind pays its gem.
+## Gem drop table for a kill of `id` (swarm kind or light-thief).
 func drops(id: String) -> Array:
 	var k := SWARM.index(id)
 	if k >= 0:
 		return [[1, SWARM.xp_at(k, time())]]
-	return super.drops(id)
+	var entry: Dictionary = FOE_ROSTER.get(id, FOE_ROSTER[FALLBACK_FOE])
+	return [[1, float(entry["xp"])]]
+
+
+static func _pick_weight(weights: Dictionary) -> String:
+	var total := 0.0
+	for k in weights:
+		total += maxf(float(weights[k]), 0.0)
+	if total <= 0.0:
+		return ""
+	var r := randf() * total
+	var acc := 0.0
+	var last := ""
+	for k in weights:
+		last = str(k)
+		acc += maxf(float(weights[k]), 0.0)
+		if r <= acc:
+			return last
+	return last
+
+
+static func _stamp(t: float) -> String:
+	var s := maxi(int(t), 0)
+	return "%d:%02d" % [s / 60, s % 60]

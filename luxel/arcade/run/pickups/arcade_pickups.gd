@@ -99,7 +99,7 @@ func drop_chest(pos: Vector2, tier: int) -> void:
 	run.events.chest_dropped.emit(pos, tier)
 
 
-## A magpie's star reached the lantern at `pos`: a run up the chime ladder and one level-up, as the jam's star.
+## A magpie's star reached the lantern at `pos`: a run up the chime ladder and one level-up, as a star does.
 func star(pos: Vector2) -> void:
 	run.shard_fx.drink(pos, true)
 	run.shard_audio.star_run(run.prog.light_fill())

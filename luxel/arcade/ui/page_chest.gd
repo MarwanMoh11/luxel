@@ -10,7 +10,7 @@ extends "res://luxel/arcade/ui/arcade_page.gd"
 
 const ART := preload("res://luxel/arcade/run/pickups/pickup_art.gd")
 const ICONS := preload("res://luxel/arcade/ui/item_icons.gd")
-const ITEMS := preload("res://luxel/arcade/run/build/build_items.gd")
+const ITEMS := preload("res://luxel/arcade/run/kit/build_items.gd")
 const BURST := 0.4
 const ITEM_SECS := 0.9
 const SPIN_SECS := 0.62

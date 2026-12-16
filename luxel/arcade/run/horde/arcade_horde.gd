@@ -1,7 +1,7 @@
 extends RefCounted
 ## The batched swarm (HORDE, ARCADE_VS_SPEC.md section 2): hundreds of cheap foes as packed arrays (a slot per live foe,
 ## swap-removed), one spatial hash (horde_hash.gd), one draw layer per slot (horde_draw.gd, with the death pops), no
-## Node per foe. The jam's brains stay in run.enemies as specials, elites and bosses (elites.gd, bosses.gd). Weapons
+## Node per foe. The light-thieves stay in run.enemies as specials, elites and bosses (elites.gd, bosses.gd). Weapons
 ## hit the swarm only through run.targets. A kill marks the slot DEAD at once (its uid stops answering); the slot is
 ## compacted away next step, so a weapon's uid list stays valid while it deals out hits. Timers are stamps on the
 ## horde's `clock`; walls come from horde_spawns.gd's copy of the view's walk grid.

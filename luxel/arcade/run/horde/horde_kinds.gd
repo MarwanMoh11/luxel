@@ -1,7 +1,7 @@
 extends RefCounted
-## The swarm's kinds (ARCADE_VS_SPEC.md 2.2), data only. hp is x10 scale (the jam's brains' scale); contact always
-## costs 1 heart. `look` = "code" (baked by horde_draw.gd from PIXELS below) or "snuffer" (the jam's Snuffer sheets
-## in the looks listed). `cy` = the hit centre's height over the feet, `r` = the body radius around it.
+## The swarm's kinds (ARCADE_VS_SPEC.md 2.2), data only. hp is x10 scale (the light-thieves' scale); contact always
+## costs 1 heart. `look` = "code" (baked by horde_draw.gd from PIXELS below) or "snuffer" (the swarm Snuffer's clips,
+## snuffer_kit.gd, in the looks listed). `cy` = the hit centre's height over the feet, `r` = the body radius around it.
 ## Owned by HORDE.
 
 ## Kind index = position here (the swarm's `kind` array holds the index).
@@ -13,7 +13,7 @@ const HUSK := 3
 const WISP := 4
 const CINDER := 5
 
-## hp (x10), speed px/s, radius px, gem xp, knockback taken, flyer, look, the jam looks, centre height, score points.
+## hp (x10), speed px/s, radius px, gem xp, knockback taken, flyer, look, the Snuffer looks, centre height, score points.
 const KINDS: Array[Dictionary] = [
 	{"hp": 8, "speed": 40.0, "r": 3.0, "xp": 1.0, "knock": 1.0, "flyer": false, "look": "code", "cy": 4.0, "points": 5},
 	{"hp": 20, "speed": 32.0, "r": 5.0, "xp": 1.0, "knock": 1.0, "flyer": false, "look": "snuffer",

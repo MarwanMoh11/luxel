@@ -4,7 +4,7 @@
   "comment": "Bell Isle demo: the feedback button, the end card's run lines, the door and hunt objectives (docs/fullgame/compete/work/WP1.md, D4K_HUNT.md).",
   "strings": {
     "DEMO_FEEDBACK": "SEND FEEDBACK",
-    "DEMO_FEEDBACK_OPENED": "THE FEEDBACK FORM OPENED IN YOUR BROWSER",
+    "DEMO_FEEDBACK_OPENED": "THE LUXEL DISCORD OPENED IN YOUR BROWSER",
     "DEMO_OBJ_DOOR": "CARRY THE CLAPPER TO THE BELFRY DOOR",
     "DEMO_OBJ_HUNT": "FACE THE CURFEW KEEPER",
     "DEMO_OBJ_DOOR_HOME": "WALK UP TO THE BELFRY DOOR",

@@ -1,0 +1,20 @@
+{
+  "pack_id": "display_opts",
+  "owner": "bigscreen-F",
+  "strings": {
+    "OPT_TAB_GRAPHICS": "GRAPHICS",
+    "OPT_VSYNC": "VSYNC",
+    "OPT_VSYNC_ADAPTIVE": "ADAPTIVE",
+    "OPT_FRAME_CAP": "FRAME CAP",
+    "OPT_FPS_FMT": "%d FPS",
+    "OPT_CAP_DISPLAY": "MATCH DISPLAY",
+    "OPT_SMOOTH_MOTION": "SMOOTH MOTION",
+    "OPT_PICTURE": "PICTURE",
+    "OPT_PIC_FULL": "FULL RES",
+    "OPT_PIC_BALANCED": "BALANCED",
+    "OPT_PIC_PIXEL": "PIXEL 320x180",
+    "OPT_SCALING": "SCALING",
+    "OPT_SCALE_FILL": "FILL SCREEN",
+    "OPT_SCALE_PIXEL": "PIXEL PERFECT"
+  }
+}

@@ -78,7 +78,7 @@ func open() -> void:
 
 
 func set_view(v: int) -> void:
-	_view = clampi(v, View.ARCHIPELAGO, View.DUNGEON)
+	_view = clampi(v, View.ISLAND if LxDemo.jam() else View.ARCHIPELAGO, View.DUNGEON) # jam: Bell Isle is the world
 	if _view == View.ISLAND:
 		_enter_island(_selected_island)
 	elif _view == View.DUNGEON and (_floor_did.is_empty() or Lx.packs == null or int(Lx.packs.dungeon(_floor_did).get("island", -1)) != _selected_island):
@@ -95,7 +95,7 @@ func select_island(isl: int) -> void:
 ## Zoom one step: dir < 0 out (floor -> island -> world), dir > 0 in.
 func zoom(dir: int) -> void:
 	if dir < 0:
-		if _view == View.ARCHIPELAGO: _play_ui_sfx("denied"); return
+		if _view == View.ARCHIPELAGO or (_view == View.ISLAND and LxDemo.jam()): _play_ui_sfx("denied"); return
 		if _view == View.DUNGEON:
 			_view = View.ISLAND
 			for m: Dictionary in _island_nodes:

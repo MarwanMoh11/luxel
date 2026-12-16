@@ -1,15 +1,15 @@
 extends RefCounted
 ## The swarm's drawing (ARCADE_VS_SPEC.md 2.5): every visible swarm foe as one draw_texture_rect_region call, y-sorted
 ## by a counting sort over the visible rows with the props, Wick and the walking brains: the rows are cut into bands,
-## each a node in the island's y-sorted Sort layer (sync_bands), plus the death pops; one GROUND layer of shade rects under the walkers (shade.gdshader,
+## each a node in the island's y-sorted Sort layer (sync_bands), plus the death pops; one GROUND layer of shadow marks under the walkers (shadow_step.gdshader,
 ## like the view's shadows). The code-drawn kinds are baked at setup into one palette-only atlas: per kind 2 frames
 ## x 5 twins (plain, flash = all cream, elite = a 1 px gold rim, ice = frozen, gloam = THE GLOAM TIDE's cold
-## cinders). The Snuffer and the husk draw the jam's Snuffer hop clips (rimmed body, flash; frozen = the flash sheet
+## cinders). The Snuffer and the husk draw the Snuffer clips from snuffer_kit.gd (rimmed body, flash; frozen = the flash sheet
 ## tinted to ice). The death pops live here too (a ring of POP_CAP).
 ## Owned by HORDE.
 
 const KINDS := preload("res://luxel/arcade/run/horde/horde_kinds.gd")
-const SHADE := preload("res://scripts/cast/shade.gdshader")
+const SHADOW := preload("res://luxel/arcade/world/shadow_step.gd")
 const CELL := 10 ## atlas cell (px): every code kind fits with its 1 px rim
 const TWINS := 5 ## plain, flash, elite, ice, gloam
 const PLAIN := 0
@@ -82,9 +82,7 @@ func setup(h) -> void:
 	_ice_mod = Color(ice.r / cream.r, ice.g / cream.g, ice.b / cream.b) # cream flash x this = ice
 	_count.resize(ROWS + 1)
 	ground_layer = run.view.add_layer(run.view.Slot.GROUND, _paint_ground)
-	var shade := ShaderMaterial.new()
-	shade.shader = SHADE
-	ground_layer.material = shade
+	ground_layer.material = SHADOW.material()
 	for prop: Node in run.island.get_node("Sort").get_children():
 		if prop is Sprite2D: # props never move
 			var sp := prop as Sprite2D
@@ -143,7 +141,7 @@ static func _solid(rows: Array, x: int, y: int) -> bool:
 	return (rows[y] as String)[x] != "."
 
 
-## The jam Snuffer's hop clips per look and view, and its death pop.
+## The swarm Snuffer's hop clips per look and view, and its death pop.
 func _load_clips() -> void:
 	var kit = run.enemies_host.kit("snuffer")
 	for look in SNUFF_LOOKS:

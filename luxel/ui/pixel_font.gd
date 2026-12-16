@@ -1,7 +1,7 @@
 class_name LxPixelFont
 extends RefCounted
 ## 3x5 bitmap pixel font renderer for Luxel 1.0.
-## Loads res://luxel/art/ui/font.png or res://art/ui/font.png when available,
+## Loads res://luxel/art/ui/font.png when available,
 ## and falls back to crisp procedural 3x5 glyphs built in memory so it always renders.
 
 const CHARS: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-:x/.+="
@@ -242,7 +242,6 @@ static func _ensure_textures() -> void:
 	_tried_load = true
 	var candidates: Array[Array] = [
 		["res://luxel/art/ui/font.png", "res://luxel/art/ui/font_outline.png"],
-		["res://art/ui/font.png", "res://art/ui/font_outline.png"],
 	]
 	for pair: Array in candidates:
 		var fp: String = str(pair[0])

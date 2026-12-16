@@ -230,6 +230,7 @@ func reset_for_room(at_pos: Vector2) -> void:
 	if is_mounted(): dismount(at_pos)
 	if is_carrying(): drop_carried()
 	global_position = at_pos; last_pos = at_pos
+	LxInterp.reset(self) # big screens A1: a teleport is shown at once, never slid
 	_last_safe_pos = at_pos if WickCombat.is_safe_ground(_world_ctx, at_pos) else Vector2.ZERO
 	velocity = Vector2.ZERO; knock = Vector2.ZERO
 	_external_vel = Vector2.ZERO; _external_source = ""; _field_vel = Vector2.ZERO
@@ -354,7 +355,7 @@ func _update_manual_aim() -> void:
 		if mv.length_squared() > 0.01: facing = mv.normalized()
 		return
 	if Lx.input == null: return
-	var mw: Vector2 = get_global_mouse_position() if is_inside_tree() else (global_position + facing * 32.0)
+	var mw: Vector2 = LxPresent.mouse_world(self) if is_inside_tree() else (global_position + facing * 32.0)
 	var aim: Vector2 = Lx.input.get_aim_dir(global_position, mw)
 	if aim.length_squared() > 0.0001: facing = aim.normalized()
 

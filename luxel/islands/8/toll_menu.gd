@@ -1,7 +1,6 @@
 class_name LxTollMenu
 extends CanvasLayer
 ## "THE LANTERN ASKS" — Island 8 Toll Menu UI (the settings menu as a building).
-## Callback to the jam game's Settings Shop, rebuilt in Luxel 1.0's Last Light 20-colour craft.
 ## Renders on CanvasLayer 15 (ABOVE LxSoldFx layer 7 and LxUiRoot layer 10) so the ledger
 ## always remains sharp and readable even when palette_4, fps_step, or display_pixels are sold.
 ## Esc ALWAYS closes/cancels (Sacred Unsellables law).

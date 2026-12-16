@@ -32,6 +32,7 @@ const TAG_MARGIN := Vector2(2.0, 170.0)
 const TRAY_STEP: float = 21.0
 
 static var _active: int = -1
+static var _jam: int = -1
 static var _last_notice_ms: int = -100000
 
 var _seal_node: Node2D = null
@@ -48,8 +49,18 @@ var hunt: LxDemoHunt = null
 
 static func active() -> bool:
 	if _active < 0:
-		_active = 1 if (OS.has_feature("demo") or OS.get_cmdline_user_args().has("demo")) else 0
+		_active = 1 if (OS.has_feature("demo") or jam() or OS.get_cmdline_user_args().has("demo")) else 0
 	return _active == 1
+
+
+## The OpenGame jam build (feature `jam` or `-- jam`; docs/fullgame/opengame/BRIEF_JAM_BUILD.md): the demo's content
+## (active() is true too) presented as a whole short game. Presentation only: no DEMO tag or badge, no version, the
+## JAM_* string overrides (luxel/data/packs/jam.json, read by LxStrings.text), Bell Isle as the whole map, its own
+## saves, and PLAY THE ARCADE on the end card.
+static func jam() -> bool:
+	if _jam < 0:
+		_jam = 1 if (OS.has_feature("jam") or OS.get_cmdline_user_args().has("jam")) else 0
+	return _jam == 1
 
 
 static func is_sealed(island_id: int, region_id: String, exit_id: String) -> bool:
@@ -172,7 +183,7 @@ func _ready() -> void:
 
 ## The window / browser tab reads "Luxel Demo" (project name stays Luxel for the full build).
 func _label_window() -> void:
-	var t: String = "Luxel Demo"
+	var t: String = "Luxel" if jam() else "Luxel Demo"
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.title = '%s'" % t)
 	elif DisplayServer.get_name() != "headless":
@@ -257,7 +268,9 @@ func show_thanks(opaque: bool) -> void:
 
 func _show_card() -> void:
 	_showing = true
-	_choice = 0 # FEEDBACK is the default
+	_choice = 0 # FEEDBACK is the default (jam: PLAY THE ARCADE when the build has it)
+	if jam() and _card_buttons().has(CARD_ARCADE):
+		_choice = _card_buttons().find(CARD_ARCADE)
 	Lx.state.story_flags[FLAG_END] = true
 	LxPlaytestLog.note("end_card", {"summary": LxDemoFeedback.rooms_field(300)})
 	if LxPlaytestLog.current != null:
@@ -287,22 +300,37 @@ func _close_card(to_title: bool) -> void:
 
 
 const CARD_BUTTONS: Array[String] = ["DEMO_FEEDBACK", "DEMO_END_LEAVE"]
+const CARD_ARCADE: String = "JAM_CARD_ARCADE"
 const CARD_LINES: Array[String] = ["DEMO_END_1", "DEMO_END_2"]
 
 
+## The card's buttons: the jam build adds PLAY THE ARCADE between FEEDBACK and the title when the build can run it.
+static func _card_buttons() -> Array[String]:
+	if not jam() or not LxArcade.available():
+		return CARD_BUTTONS
+	var out: Array[String] = ["DEMO_FEEDBACK", CARD_ARCADE, "DEMO_END_LEAVE"] # typed var: web builds drop untyped literals
+	return out
+
+
 func _card_step(d: int) -> void:
-	_choice = (_choice + d + CARD_BUTTONS.size()) % CARD_BUTTONS.size()
+	var n: int = _card_buttons().size()
+	_choice = (_choice + d + n) % n
 	_canvas.queue_redraw()
 	if Lx.audio != null:
 		Lx.audio.play_sfx("ui_move", Vector2.ZERO, false)
 
 
-## 0 = FEEDBACK (opens the form; the card stays), 1 = back to the title. The demo is over: no "keep exploring".
+## FEEDBACK opens the form (the card stays); the title; the arcade (jam: over the title, so leaving it lands there).
+## The demo is over: no "keep exploring".
 func _card_activate(i: int) -> void:
-	if i == 0:
+	var ids: Array[String] = _card_buttons()
+	var id: String = ids[clampi(i, 0, ids.size() - 1)]
+	if id == "DEMO_FEEDBACK":
 		LxDemoFeedback.open_form("end")
 		return
 	_close_card(true)
+	if id == CARD_ARCADE:
+		LxArcade.launch("title")
 
 
 ## Keys: arrows move, Enter/Space/E press the button, Esc (gamepad B or Start) goes straight back to the title.
@@ -379,15 +407,18 @@ func draw_card(ci: CanvasItem) -> void:
 		LxPixelFont.draw_centered(ci, ln, cx, y, LxPalette.color("stone"))
 		y += 9.0
 	_btn_rects.clear()
-	for i: int in CARD_BUTTONS.size():
-		var label: String = LxStrings.text(CARD_BUTTONS[i])
+	var buttons: Array[String] = _card_buttons()
+	var top: float = 106.0 if buttons.size() <= 2 else 96.0
+	for i: int in buttons.size():
+		var label: String = LxStrings.text(buttons[i])
 		var w: float = float(LxPixelFont.width(label)) + 12.0
-		var r := Rect2(cx - floorf(w * 0.5), 106.0 + 15.0 * i, w, 12.0)
+		var r := Rect2(cx - floorf(w * 0.5), top + 15.0 * i, w, 12.0)
 		_btn_rects.append(r)
 		var on: bool = i == _choice
 		LxPixelFont.draw_panel(ci, r, "night" if on else "dusk", "gold" if on else "mauve", "void")
 		LxPixelFont.draw_centered(ci, label, cx, r.position.y + 4.0, LxPalette.color("gold" if on else "cream"))
-	LxPixelFont.draw_centered(ci, "V" + LxDemoFeedback.version().to_upper(), cx, panel.end.y - 8.0, LxPalette.color("mauve"))
+	if not jam():
+		LxPixelFont.draw_centered(ci, "V" + LxDemoFeedback.version().to_upper(), cx, panel.end.y - 8.0, LxPalette.color("mauve"))
 
 
 ## Title main menu: a PRE-ALPHA DEMO badge under the subtitle. Everywhere else: a small DEMO tag in a corner.
@@ -398,6 +429,10 @@ func draw_tag(ci: CanvasItem) -> void:
 	if flow is int and int(flow) == LxMain.Flow.TITLE:
 		var ts: Variant = Lx.ui.get("title") if Lx.ui != null else null
 		if ts is LxTitleScreen and int((ts as LxTitleScreen).mode) == LxTitleScreen.Mode.MAIN:
+			if jam(): # the jam build: no badge or version, only the private-window warning
+				if not OS.is_userfs_persistent():
+					LxPixelFont.draw_centered(ci, LxStrings.text("DEMO_SAVES_NO_KEEP"), 160.0, 64.0, LxPalette.color("coral"))
+				return
 			var txt: String = LxStrings.text("DEMO_BADGE")
 			var w: float = float(LxPixelFont.width(txt)) + 12.0
 			var r := Rect2(floorf(160.0 - w * 0.5), 60.0, w, 11.0)
@@ -406,6 +441,8 @@ func draw_tag(ci: CanvasItem) -> void:
 			LxPixelFont.draw_left(ci, "V" + LxDemoFeedback.version().to_upper(), Vector2(r.end.x + 4.0, r.position.y + 3.0), LxPalette.color("mauve"))
 			if not OS.is_userfs_persistent(): # SHIP-13: a private window or blocked site storage
 				LxPixelFont.draw_centered(ci, LxStrings.text("DEMO_SAVES_NO_KEEP"), 160.0, r.end.y + 3.0, LxPalette.color("coral"))
+		return
+	if jam():
 		return
 	var tag: String = LxStrings.text("DEMO_TAG")
 	var tw: float = float(LxPixelFont.width(tag)) + 6.0

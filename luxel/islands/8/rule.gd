@@ -259,6 +259,16 @@ func _tick(dt: float) -> void:
 				_hud_node.queue_redraw()
 
 
+## Wayfinder (+12% move speed) / Stair Quick Step: a small extra step along Wick's velocity while he moves.
+func _speed_nudge(w: LxWick, dt: float) -> void:
+	if w.velocity.length_squared() > 1.0:
+		var mult: float = sold.modify_stat("move_speed", 1.0)
+		if stair != null:
+			mult = stair.modify_stair_stat("move_speed", mult)
+		if mult > 1.001:
+			w.global_position += w.velocity * (mult - 1.0) * dt * 0.5
+
+
 func _tick_wick_powers(dt: float) -> void:
 	_bind_wick()
 	if _bound_wick == null or not is_instance_valid(_bound_wick) or sold == null:
@@ -291,12 +301,8 @@ func _tick_wick_powers(dt: float) -> void:
 						eo.set_meta("_lx_silent_applied", true)
 						eo.set("notice_radius", base_r * 0.70)
 	# Apply Wayfinder (+12% move speed) / Stair Quick Step subtle velocity assist when moving
-	if w.velocity.length_squared() > 1.0:
-		var mult: float = sold.modify_stat("move_speed", 1.0)
-		if stair != null:
-			mult = stair.modify_stair_stat("move_speed", mult)
-		if mult > 1.001:
-			w.global_position += w.velocity * (mult - 1.0) * dt * 0.5
+	if not LxInterp.enabled(): # big screens A2: with render interpolation on it runs at the tick rate (_RuleTickDriver._physics_process)
+		_speed_nudge(w, dt)
 	# Suppress Wick dash afterimages cleanly when dash_trail is sold
 	if sold.is_sold("dash_trail") and w.get("_fx") != null:
 		var fx_v: Variant = w.get("_fx")
@@ -451,3 +457,7 @@ class _RuleTickDriver:
 	func _process(dt: float) -> void:
 		if owner_rule != null:
 			owner_rule._tick(dt)
+
+	func _physics_process(dt: float) -> void:
+		if owner_rule != null and LxInterp.enabled() and owner_rule._bound_wick != null and is_instance_valid(owner_rule._bound_wick) and owner_rule.sold != null:
+			owner_rule._speed_nudge(owner_rule._bound_wick, dt)

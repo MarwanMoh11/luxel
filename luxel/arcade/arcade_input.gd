@@ -1,77 +1,38 @@
 extends RefCounted
-## The arcade's input words (owned by INTEGRATE): what a key, pad button or mouse press means here, whatever the
-## flow. arcade_game.gd and the pages (ui/page_*.gd) only ever see these words, never raw events. A stream that needs
-## a new word (e.g. META's "tab") adds it here through INTEGRATE.
+## Turns one raw input event into an Arcade word ("accept", "dash", "back", ...) so the game and its pages never
+## read raw events. Every binding is a row in a table below; anything unbound reads as "".
 
-## The press an event means here ("" = none): accept, back, pause, dash, restart, left/right/up/down, num0-num3 (the
-## keys 1-4), banish (B, pad LB), skip (Backspace, pad Back), click. In a pick, "restart" (R, pad Y) means REROLL.
+const KEY_WORDS := {
+	KEY_ENTER: "accept", KEY_KP_ENTER: "accept",
+	KEY_SPACE: "dash", KEY_SHIFT: "dash",
+	KEY_ESCAPE: "back", KEY_P: "pause", KEY_R: "restart",
+	KEY_LEFT: "left", KEY_A: "left", KEY_RIGHT: "right", KEY_D: "right",
+	KEY_UP: "up", KEY_W: "up", KEY_DOWN: "down", KEY_S: "down",
+	KEY_1: "num0", KEY_KP_1: "num0", KEY_2: "num1", KEY_KP_2: "num1",
+	KEY_3: "num2", KEY_KP_3: "num2", KEY_4: "num3", KEY_KP_4: "num3",
+	KEY_B: "banish", KEY_BACKSPACE: "skip",
+}
+
+const PAD_WORDS := {
+	JOY_BUTTON_A: "accept", JOY_BUTTON_B: "back", JOY_BUTTON_START: "pause",
+	JOY_BUTTON_RIGHT_SHOULDER: "dash", JOY_BUTTON_X: "dash", JOY_BUTTON_Y: "restart",
+	JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right",
+	JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_DOWN: "down",
+	JOY_BUTTON_LEFT_SHOULDER: "banish", JOY_BUTTON_BACK: "skip",
+}
+
+
+## The word for `event`, or "" when it means nothing to the Arcade (releases, echoes, motion).
 static func keyish(event: InputEvent) -> String:
 	if event is InputEventKey:
-		var e := event as InputEventKey
-		if not e.pressed or e.echo:
+		var k := event as InputEventKey
+		if not k.pressed or k.echo:
 			return ""
-		match e.keycode:
-			KEY_ENTER, KEY_KP_ENTER:
-				return "accept"
-			KEY_SPACE, KEY_SHIFT:
-				return "dash"
-			KEY_ESCAPE:
-				return "back"
-			KEY_P:
-				return "pause"
-			KEY_R:
-				return "restart"
-			KEY_LEFT, KEY_A:
-				return "left"
-			KEY_RIGHT, KEY_D:
-				return "right"
-			KEY_UP, KEY_W:
-				return "up"
-			KEY_DOWN, KEY_S:
-				return "down"
-			KEY_1, KEY_KP_1:
-				return "num0"
-			KEY_2, KEY_KP_2:
-				return "num1"
-			KEY_3, KEY_KP_3:
-				return "num2"
-			KEY_4, KEY_KP_4:
-				return "num3"
-			KEY_B:
-				return "banish"
-			KEY_BACKSPACE:
-				return "skip"
-		return ""
+		return str(KEY_WORDS.get(k.keycode, KEY_WORDS.get(k.physical_keycode, "")))
 	if event is InputEventJoypadButton:
 		var j := event as InputEventJoypadButton
-		if not j.pressed:
-			return ""
-		match j.button_index:
-			JOY_BUTTON_A:
-				return "accept"
-			JOY_BUTTON_B:
-				return "back"
-			JOY_BUTTON_START:
-				return "pause"
-			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X:
-				return "dash"
-			JOY_BUTTON_Y:
-				return "restart"
-			JOY_BUTTON_DPAD_LEFT:
-				return "left"
-			JOY_BUTTON_DPAD_RIGHT:
-				return "right"
-			JOY_BUTTON_DPAD_UP:
-				return "up"
-			JOY_BUTTON_DPAD_DOWN:
-				return "down"
-			JOY_BUTTON_LEFT_SHOULDER:
-				return "banish"
-			JOY_BUTTON_BACK:
-				return "skip"
-		return ""
+		return str(PAD_WORDS.get(j.button_index, "")) if j.pressed else ""
 	if event is InputEventMouseButton:
 		var m := event as InputEventMouseButton
-		if m.pressed and m.button_index == MOUSE_BUTTON_LEFT:
-			return "click"
+		return "click" if m.pressed and m.button_index == MOUSE_BUTTON_LEFT else ""
 	return ""

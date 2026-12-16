@@ -47,7 +47,7 @@ func _draw_ties() -> void:
 	for e: LxEnemyBrain in w.get_enemies():
 		if not is_instance_valid(e) or not e.is_alive() or not e.visible:
 			continue
-		var at: Vector2 = e.global_position.round()
+		var at: Vector2 = LxInterp.snap(e.global_position) # A2: the drawn foe (whole px; 1/S on package B's big canvas)
 		if e is LxFiredogBrain:
 			var f: LxFiredogBrain = e as LxFiredogBrain
 			if f.andiron != null and f.andiron.morph < 0.5:

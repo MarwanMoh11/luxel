@@ -1,0 +1,14 @@
+{
+  "pack_id": "jam",
+  "owner": "JAM",
+  "comment": "OpenGame Jam #1 build (LxDemo.jam(); docs/fullgame/opengame/BRIEF_JAM_BUILD.md). JAM_<ID> replaces <ID> in jam mode only (LxStrings.text); other ids are new. No 'demo' wording: Bell Isle is the whole game.",
+  "strings": {
+    "JAM_DEMO_SEALED": "THE OLD BARS WILL NOT GIVE.",
+    "JAM_DEMO_HOUSE_SHUT": "THE WICK HOUSE DOOR IS LOCKED TIGHT.",
+    "JAM_DEMO_END_1": "THE CURFEW KEEPER HAS THE LAST LIGHT.",
+    "JAM_DEMO_END_2": "BELL ISLE SLEEPS IN THE DARK. FOR NOW.",
+    "JAM_MAP_GOAL_ONWARD": "EXPLORE BELL ISLE",
+    "JAM_MAP_TITLE": "BELL ISLE",
+    "JAM_CARD_ARCADE": "PLAY THE ARCADE"
+  }
+}

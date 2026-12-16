@@ -198,6 +198,7 @@ func _process(_dt: float) -> void:
 	var on: bool = par == null or par.visible
 	if _layer != null and _layer.visible != on:
 		_layer.visible = on
+	if _layer != null and on: LxInterpDraw.redraw_tree(_layer) # A2: rims, reads, edges on the drawn foes
 
 
 func _tick(region: LxRegionLoader, candidates: Array[Dictionary], cam_center: Vector2, night: bool, indoor: bool, dt: float) -> void:
@@ -273,7 +274,7 @@ func _tick(region: LxRegionLoader, candidates: Array[Dictionary], cam_center: Ve
 				var ep: Vector2 = _keeper_eye_world(e)
 				if ep.is_finite():
 					var pv: Array = dr["pool"] as Array
-					eye_pools.append({"d": -3000.0, "v": Vector4(ep.x, ep.y, float(pv[0]), float(pv[1])), "c": LxLightRefine.TINT_KEEPER_EYE})
+					eye_pools.append({"d": -3000.0, "v": Vector4(ep.x, ep.y, float(pv[0]), float(pv[1])), "c": LxLightRefine.TINT_KEEPER_EYE, "o": e})
 		if stunned or staged or threat > 0.5 or (warm != null and steady):
 			amt = 0.0 # D7: while it tells its whole edge is the threat colour; D11 refine: the warm edge replaces the moon rim
 		if stunned:
@@ -295,7 +296,7 @@ func _tick(region: LxRegionLoader, candidates: Array[Dictionary], cam_center: Ve
 	LxKeepRead2.add_pools(region, candidates) # D11 KEEPREAD2: and the floor in front of him (refine only)
 	for p: Dictionary in pools:
 		pooled.append(p["e"] as LxEnemyBrain)
-		candidates.append({"d": p["d"], "v": p["v"], "c": LxLightRefine.foe_tint((p["e"] as LxEnemyBrain).kind)})
+		candidates.append({"d": p["d"], "v": p["v"], "c": LxLightRefine.foe_tint((p["e"] as LxEnemyBrain).kind), "o": p["e"]}) # "o": it rides the foe (A3)
 	_rim.queue_redraw()
 	_eyes.queue_redraw()
 

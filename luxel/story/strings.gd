@@ -448,6 +448,10 @@ const TABLE: Dictionary = {
 
 
 static func text(id: String) -> String:
+	if LxDemo.jam() and Lx.packs != null: # the jam build's wording (luxel/data/packs/jam.json: JAM_<id> overrides <id>)
+		var j: String = Lx.packs.string("JAM_" + id)
+		if not j.is_empty():
+			return j
 	if TABLE.has(id):
 		return str(TABLE[id])
 	if Lx.packs != null:

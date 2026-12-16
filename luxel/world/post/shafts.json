@@ -1,0 +1,4 @@
+{
+  "_doc": "BIG SCREENS D1 SHAFTS (LxPostShafts): extra light shafts per room ('<island>:<region>': [{pos, dir, len, w, spread, k, col, kind 0 beam / 1 rays}]) and rooms where the automatic ones (windows, doorways to the night, lit beacons) are turned off ('off'). Off unless `-- shafts=1`.",
+  "off": []
+}

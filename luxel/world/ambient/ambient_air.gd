@@ -9,6 +9,9 @@ extends Node2D
 ## Palette only, 1 px marks, low alpha, slow (nothing blinks faster than ~1 Hz). Reduced flashes halves the alpha.
 ## Knobs: MIST_MAX / MIST_A (mist), MOTE_A (dust), EMBER_PER_FIRE, GUST_EVERY (s).
 ## Created and ticked by LxBiomeWeather on island 1.
+## Big screens D2 (luxel/world/fx_hi/, WP_D2.md): `-- fineparticles=1` draws these marks sub-pixel and finer on a
+## linear child layer (_draw_marks(ci, true)); `-- air=1` adds LxAirMist (screen-res mist, the 1 px strips hide) and
+## fine dust in indoor lamp pools. Both off (default): nothing below changes.
 
 const PAL: Dictionary = LxPalette.PAL
 const MIST_MAX: int = 14
@@ -30,12 +33,15 @@ var _cam: Vector2 = Vector2.ZERO
 var _mists: Array[Dictionary] = []
 var _mists_placed: bool = false
 var _lamps: Array[Vector4] = []
+var _dust_pools: Array[Vector4] = [] # D2 air: every room light pool worth some dust (no lamp-kind filter)
 var _fires: Array[Vector2] = []
 var _gust_t: float = -10.0
 var _gust_cd: float = 6.0
 var _gust_y: float = 0.0
 var _gust_dir: float = 1.0
 var _rng := RandomNumberGenerator.new()
+var _mist_hi: LxAirMist = null # big screens D2 `-- air=1`
+static var dust_drawn: int = 0 # D2: pool dust motes drawn by the last frame (fx_hi_check)
 
 
 func _ready() -> void:
@@ -66,6 +72,29 @@ func configure(region: Node, indoor: bool, cam_center: Vector2) -> void:
 	_gust_cd = _rng.randf_range(GUST_EVERY.x * 0.5, GUST_EVERY.y)
 	_gust_t = -10.0
 	_mists_placed = indoor # the map may not be built yet when the weather is configured: placed on the first scan
+	if _mist_hi != null:
+		_mist_hi.configure(region, indoor)
+
+
+## Big screens D2: the fx_hi children exist only while their flag is on (checked every rendered frame).
+func _process(_d: float) -> void:
+	var air: bool = LxFxHi.air_on()
+	if air and _mist_hi == null and _region != null and is_instance_valid(_region):
+		_mist_hi = LxAirMist.new()
+		_mist_hi.name = "FxHiMist"
+		add_child(_mist_hi)
+		_mist_hi.configure(_region, _indoor)
+		if _low != null: _low.queue_redraw()
+	elif not air and _mist_hi != null:
+		_mist_hi.queue_free()
+		_mist_hi = null
+		if _low != null: _low.queue_redraw()
+	if _mist_hi != null:
+		_mist_hi.tick(0.0, Lx.camera.global_position if (Lx.camera != null and is_instance_valid(Lx.camera)) else _cam)
+	var hi: bool = LxFxHi.fine_on() or air
+	if (get_node_or_null("FxHiFine") != null) != hi:
+		queue_redraw()
+	LxFxHiLayer.ensure(self, "FxHiFine", hi, _draw_marks.bind(true))
 
 
 func tick(dt: float, cam_center: Vector2) -> void:
@@ -92,6 +121,8 @@ func tick(dt: float, cam_center: Vector2) -> void:
 	queue_redraw()
 	if _low != null:
 		_low.queue_redraw()
+	if _mist_hi != null:
+		_mist_hi.tick(dt, cam_center)
 
 
 ## Mist banks sit where open ground meets water or the drop off the island.
@@ -138,6 +169,7 @@ func _place_mists() -> void:
 func _scan_lights() -> void:
 	_lamps.clear()
 	_fires.clear()
+	_dust_pools.clear()
 	if _region == null or not is_instance_valid(_region):
 		return
 	# Interactables light the air only if they are lamps or fires; a walking butler's lamp, a chest's or a bell's
@@ -156,6 +188,8 @@ func _scan_lights() -> void:
 				_fires.append(Vector2(lp.x, lp.y + 6.0))
 	if _region.has_method("get_light_pools"):
 		for p: Vector4 in (_region.call("get_light_pools") as Array[Vector4]):
+			if p.z >= 20.0 and p.w >= 0.2:
+				_dust_pools.append(p)
 			if p.z >= 30.0 and p.w >= 0.55 and bool(own.get(p, true)):
 				_lamps.append(p)
 
@@ -176,7 +210,7 @@ func _alpha_scale() -> float:
 
 
 func _draw_low() -> void:
-	if _mists.is_empty():
+	if _mists.is_empty() or _mist_hi != null:
 		return
 	var fr: float = _alpha_scale()
 	var c_ice: Color = PAL["ice"] as Color
@@ -200,10 +234,28 @@ func _draw_low() -> void:
 
 
 func _draw() -> void:
+	if get_node_or_null("FxHiFine") == null:
+		_draw_marks(self, false)
+
+
+## A mark: today a 1 px (or w x 1) rect on the game grid; fine (D2) a soft sub-pixel dot or streak on the linear layer.
+func _mark(ci: CanvasItem, p: Vector2, col: Color, fine: bool, w: float = 1.0) -> void:
+	if not fine:
+		ci.draw_rect(Rect2(p.round(), Vector2(w, 1.0)), col)
+	elif w > 1.5:
+		LxFxHi.blot(ci, LxFxHi.dot(), p + Vector2(w * 0.5, 0.5), Vector2(w * 0.55, 0.5), col)
+	else:
+		LxFxHi.blot(ci, LxFxHi.dot(), p + Vector2(0.5, 0.5), Vector2(0.75, 0.75), col)
+
+
+func _draw_marks(ci: CanvasItem, fine: bool) -> void:
 	var fr: float = _alpha_scale()
 	var c_gold: Color = PAL["gold"] as Color
 	var c_cream: Color = PAL["cream"] as Color
 	var c_apr: Color = PAL["apricot"] as Color
+	var marks: bool = not fine or LxFxHi.fine_on() # air alone: the marks stay on the grid (self), only the dust is added
+	if fine and not marks:
+		_draw_marks(ci, false)
 	var li: int = 0
 	for lp: Vector4 in _lamps:
 		li += 1
@@ -212,6 +264,8 @@ func _draw() -> void:
 			continue
 		var fi: float = float(li)
 		if _indoor:
+			if not marks:
+				continue
 			# Dust turning in the lamp's light: a few motes inside its inner pool, brighter near the flame.
 			var n: int = 6 if lp.z >= 120.0 else 3
 			var rr: float = minf(lp.z * 0.42, 46.0)
@@ -220,17 +274,29 @@ func _draw() -> void:
 				var off := Vector2(sin(_clock * 0.11 + ph) * rr * 0.8, fposmod(ph * 31.0 - _clock * 1.8, rr * 1.6) - rr * 0.8)
 				var a: float = MOTE_A * (1.0 - clampf(off.length() / rr, 0.0, 1.0)) * (0.6 + 0.4 * sin(_clock * 0.5 + ph)) * fr
 				if a > 0.02:
-					draw_rect(Rect2((c + off).round(), Vector2.ONE), Color(c_cream if k % 3 == 0 else c_gold, a))
-		else:
+					_mark(ci, c + off, Color(c_cream if k % 3 == 0 else c_gold, a), fine)
+		elif marks:
 			# A moth or two round the lamp head.
 			for k: int in range(2 if lp.z >= 50.0 else 1):
 				var ph2: float = fi * 2.1 + float(k) * 3.1
 				var sp: float = 1.1 + 0.35 * float(k)
 				var mp := c + Vector2(cos(_clock * sp + ph2) * (7.0 + 3.0 * float(k)), -2.0 + sin(_clock * sp * 1.3 + ph2) * 4.0)
-				mp = mp.round()
-				draw_rect(Rect2(mp, Vector2.ONE), Color(c_cream, 0.70 * fr))
+				if not fine:
+					mp = mp.round()
+				_mark(ci, mp, Color(c_cream, 0.70 * fr), fine)
 				var wing: float = 1.0 if fposmod(_clock * 3.0 + ph2, 1.0) < 0.5 else -1.0
-				draw_rect(Rect2(mp + Vector2(wing, 0.0), Vector2.ONE), Color(c_gold, 0.35 * fr))
+				_mark(ci, mp + Vector2(wing * (0.6 if fine else 1.0), 0.0), Color(c_gold, 0.35 * fr), fine)
+	if fine and _indoor and LxFxHi.air_on(): # D2 air: dust in every indoor pool, Wick's own lantern's too
+		var di: int = 0
+		for dp: Vector4 in _dust_pools:
+			di += 1
+			if _on_screen(Vector2(dp.x, dp.y), dp.z * 0.5):
+				_draw_pool_dust(ci, Vector2(dp.x, dp.y), dp.z, float(di) * 1.3, fr)
+		var w: LxWick = Lx.player as LxWick
+		if w != null and is_instance_valid(w) and w.has_lantern() and (w.lantern == null or w.lantern.is_in_hand()):
+			_draw_pool_dust(ci, LxInterp.vis(w) + Vector2(0.0, -10.0), 96.0, 0.7, fr)
+	if not marks:
+		return
 	var fj: int = 0
 	for f: Vector2 in _fires:
 		fj += 1
@@ -241,9 +307,8 @@ func _draw() -> void:
 			var ph3: float = float(fj) * 0.9 + float(k) * 1.31
 			var u: float = fposmod(_clock + ph3, per) / per
 			var x: float = sin(ph3 * 7.3) * 12.0 + sin(_clock * 1.4 + ph3) * 2.5 * u
-			var ep: Vector2 = (f + Vector2(x, -u * (18.0 + 6.0 * float(k % 3)))).round()
-			var a2: float = (1.0 - u) * 0.75 * fr
-			draw_rect(Rect2(ep, Vector2.ONE), Color(c_apr if u < 0.55 else c_gold, a2))
+			var ep: Vector2 = f + Vector2(x, -u * (18.0 + 6.0 * float(k % 3)))
+			_mark(ci, ep, Color(c_apr if u < 0.55 else c_gold, (1.0 - u) * 0.75 * fr), fine)
 	if not _indoor and _gust_t >= 0.0 and _gust_t < 1.8:
 		var g: float = _gust_t / 1.8
 		var ga: float = sin(g * PI) * 0.13 * fr
@@ -251,4 +316,18 @@ func _draw() -> void:
 			var gx: float = _cam.x - _gust_dir * 190.0 + _gust_dir * (g * 380.0 + float(k) * 26.0)
 			var gy: float = _gust_y + float(k) * 9.0 - float(k * k) * 2.0
 			var gl: float = 10.0 + float(k) * 5.0
-			draw_rect(Rect2(Vector2(gx - gl * 0.5, gy).round(), Vector2(gl, 1.0)), Color(PAL["ice"] as Color, ga))
+			_mark(ci, Vector2(gx - gl * 0.5, gy), Color(PAL["ice"] as Color, ga), fine, gl)
+
+
+## D2 `-- air=1`, indoors: fine dust hanging in a lamp's pool, smaller and slower than the motes, densest by the flame.
+func _draw_pool_dust(ci: CanvasItem, c: Vector2, r: float, fi: float, fr: float) -> void:
+	var rr: float = minf(r * 0.55, 60.0)
+	var n: int = 14 if r >= 120.0 else 8
+	var t: float = _clock * LxFxHi.motion_k()
+	for k: int in range(n):
+		var ph: float = fi * 3.3 + float(k) * 1.618
+		var off := Vector2(sin(t * 0.07 + ph * 2.1) * rr * 0.85, fposmod(ph * 47.0 - t * 0.9, rr * 1.7) - rr * 0.85)
+		var a: float = 0.62 * (1.0 - clampf(off.length() / rr, 0.0, 1.0)) * (0.55 + 0.45 * sin(t * 0.37 + ph * 1.7)) * fr
+		if a > 0.015:
+			dust_drawn += 1
+			LxFxHi.blot(ci, LxFxHi.dot(), c + off, Vector2(0.55, 0.55), Color(PAL["cream"] as Color, a))

@@ -107,14 +107,14 @@ static func append_move_candidates(candidates: Array[Dictionary], cam_center: Ve
 					if d2_bl <= 57600.0:
 						var is_p: Variant = b.get("is_prism") if (b is Dictionary or b is Object) else null
 						var bounced: bool = is_p is bool and bool(is_p)
-						candidates.append({"d": d2_bl + (3200.0 if bounced else 5000.0), "v": Vector4(bpos.x, bpos.y, 48.0 if bounced else 34.0, 1.18 if bounced else 0.85)})
+						candidates.append({"d": d2_bl + (3200.0 if bounced else 5000.0), "v": Vector4(bpos.x, bpos.y, 48.0 if bounced else 34.0, 1.18 if bounced else 0.85), "o": b}) # "o": what it rides (LxLightFrame, big screens A3)
 		var beam_v: Variant = Lx.player.get("move_beam")
 		if beam_v is Object and is_instance_valid(beam_v):
 			var bo: Object = beam_v as Object
 			if bo.get("charging") == true and bo.has_method("charge_progress"):
 				var cprog: float = float(bo.call("charge_progress"))
 				var ppos_c: Vector2 = player_pos()
-				candidates.append({"d": ppos_c.distance_squared_to(cam_center) - 2000.0, "v": Vector4(ppos_c.x, ppos_c.y - 6.0, lerpf(46.0, 92.0, cprog), lerpf(0.70, 1.38, cprog))})
+				candidates.append({"d": ppos_c.distance_squared_to(cam_center) - 2000.0, "v": Vector4(ppos_c.x, ppos_c.y - 6.0, lerpf(46.0, 92.0, cprog), lerpf(0.70, 1.38, cprog)), "o": Lx.player})
 			var bt: float = get_f(bo, "beam_vis_t", 0.0)
 			if bt > 0.0:
 				var bf: float = clampf(bt / maxf(0.01, get_f(bo, "beam_vis_max", 0.01)), 0.0, 1.0)
@@ -126,7 +126,7 @@ static func append_move_candidates(candidates: Array[Dictionary], cam_center: Ve
 				candidates.append({"d": m2.distance_squared_to(cam_center) - 2200.0, "v": Vector4(m2.x, m2.y, 62.0 * bf, 1.45 * bf)})
 		if Lx.player.has_method("is_zipping") and bool(Lx.player.call("is_zipping")):
 			var zp: Vector2 = player_pos()
-			candidates.append({"d": zp.distance_squared_to(cam_center) - 2400.0, "v": Vector4(zp.x, zp.y - 6.0, 76.0, 1.42)})
+			candidates.append({"d": zp.distance_squared_to(cam_center) - 2400.0, "v": Vector4(zp.x, zp.y - 6.0, 76.0, 1.42), "o": Lx.player})
 		var flare_v: Variant = Lx.player.get("move_sunflare")
 		if flare_v is Object and is_instance_valid(flare_v):
 			var fo_obj: Object = flare_v as Object

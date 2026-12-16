@@ -144,7 +144,7 @@ func finish(region: LxRegionLoader) -> void:
 			and Engine.get_process_frames() - int(w.get_meta(&"lx_rec_frame", -9)) <= 1:
 		var rec: Array = w.get_meta(&"lx_rec_draws") as Array
 		if not rec.is_empty():
-			_maybe_occluder(rec[rec.size() - 1] as Array, w.get_global_transform(), w.global_position.y, false, boxes)
+			_maybe_occluder(rec[rec.size() - 1] as Array, w.get_global_transform(), w.global_position.y, false, boxes, w)
 	if region == null or not is_instance_valid(region):
 		return
 	var near: Rect2 = boxes[0][0] as Rect2
@@ -157,17 +157,17 @@ func finish(region: LxRegionLoader) -> void:
 			continue
 		var en: Array = _prop_frame(p)
 		if not en.is_empty():
-			_maybe_occluder(en, p.get_global_transform(), p.global_position.y, p.layer_name != "sort", boxes)
+			_maybe_occluder(en, p.get_global_transform(), p.global_position.y, p.layer_name != "sort", boxes, p)
 
 
-func _maybe_occluder(en: Array, hx: Transform2D, y: float, always_front: bool, boxes: Array[Array]) -> void:
+func _maybe_occluder(en: Array, hx: Transform2D, y: float, always_front: bool, boxes: Array[Array], who: Node2D = null) -> void:
 	if en.size() < 5 or not (en[0] is Texture2D):
 		return
 	var xf: Transform2D = hx * Transform2D(0.0, en[4] as Vector2, 0.0, en[3] as Vector2)
 	var r: Rect2 = xf * (en[1] as Rect2)
 	for bx: Array in boxes:
 		if (always_front or y > float(bx[1])) and r.intersects(bx[0] as Rect2):
-			_occ.append([en[0], en[1], en[2], xf])
+			_occ.append([en[0], en[1], en[2], xf, who, Transform2D(0.0, en[4] as Vector2, 0.0, en[3] as Vector2)])
 			return
 
 
@@ -247,6 +247,7 @@ func _draw() -> void:
 
 func _draw_occluders() -> void:
 	for o: Array in _occ:
-		_restore.draw_set_transform_matrix(o[3] as Transform2D)
+		var who: Variant = o[4] # big screens A2: drawn back where it is drawn this frame (LxInterp), not where the tick saw it
+		_restore.draw_set_transform_matrix((who as Node2D).get_global_transform() * (o[5] as Transform2D) if (LxInterpDraw.on() and is_instance_valid(who)) else o[3] as Transform2D)
 		_restore.draw_texture_rect_region(o[0] as Texture2D, o[1] as Rect2, o[2] as Rect2)
 	_restore.draw_set_transform_matrix(Transform2D.IDENTITY)

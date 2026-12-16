@@ -336,6 +336,10 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	}
 
 	// --- Layout: the largest whole multiple of 320x180 that fits, in device pixels ------------------------------
+	// Big screens (luxel/core/present.gd, package E): the game draws at the screen's own resolution and fills any
+	// size itself, so from 2x up the canvas is the largest 16:9 fit in device pixels (no black bars at in-between
+	// sizes). `hires=0` in the page's args keeps the whole-multiple frame (the classic 320x180 picture).
+	const FILL = !(GODOT_CONFIG['args'] || []).some(function (a) { return a === 'hires=0'; });
 	let layoutKey = '';
 	let hintScale = 0;
 	let fsInBand = false;
@@ -360,7 +364,10 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		let k = Math.floor(Math.min(dw / BASE_W, dh / BASE_H));
 		let fw;
 		let fh;
-		if (k >= 2) {
+		if (k >= 2 && FILL) {
+			fw = Math.max(1, Math.min(dw, Math.floor((dh * 16) / 9)));
+			fh = Math.max(1, Math.min(dh, Math.round((fw * 9) / 16)));
+		} else if (k >= 2) {
 			fw = BASE_W * k;
 			fh = BASE_H * k;
 		} else {
@@ -371,8 +378,8 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		}
 		const left = Math.floor((dw - fw) / 2);
 		const top = Math.floor((dh - fh) / 2);
-		let bw = BASE_W * k;
-		let bh = BASE_H * k;
+		let bw = (k >= 2 && FILL) ? fw : BASE_W * k;
+		let bh = (k >= 2 && FILL) ? fh : BASE_H * k;
 		if (touchOnly) {
 			// Touch: the frame is the whole stage and the game fills it itself (Display._fit); only the loader stays 16:9.
 			frame.style.left = '0px';

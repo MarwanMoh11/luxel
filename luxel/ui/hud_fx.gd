@@ -83,7 +83,7 @@ static func sync_reticle_visibility(hud: Node) -> void:
 	var vp: Viewport = hud.get_viewport()
 	if vp == null:
 		return
-	var pos: Vector2 = (vp.get_mouse_position() - Vector2(LxView.pad() if LxView.wide else 0.0, 0.0)).round()
+	var pos: Vector2 = LxPresent.ui_point(vp.get_mouse_position(), Lx.ui as CanvasLayer).round() # the UI layer's units (wide pad, big canvas)
 	if Lx.input != null and Lx.input.last_device == "gamepad":
 		var center := Vector2(160.0, 90.0)
 		if Lx.player != null and Lx.camera != null and Lx.player is Node2D:

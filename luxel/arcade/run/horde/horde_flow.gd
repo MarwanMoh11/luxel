@@ -5,7 +5,7 @@ extends RefCounted
 ## flood answers meanwhile. Owned by HORDE.
 
 const CELL := 8.0
-const BUDGET := 900 ## squares flooded a step (the whole island is about 7,900)
+const BUDGET := 900 ## squares flooded a step (the arena has about 10,000 open ones)
 const LOOK := 72.0 ## px of open ground ahead before a walker leaves the way round
 const SEED_R := 3 ## squares round Wick searched for open ones when his own counts as blocked (beside a prop)
 

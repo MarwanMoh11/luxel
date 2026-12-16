@@ -1,45 +1,41 @@
 extends RefCounted
-## The minute bosses (ARCADE_VS_SPEC.md 2.8): elites with a HUD bar (horde.bosses()) and a tier-2 chest, and THE
-## GLOAM TIDE (a timed storm of rings, its bar the time left). Walker bosses draw at x2 (node scale about the feet,
-## meta `lx_scale`); targets and contact() use the scaled body, the jam's own x1 touches() still counts too.
-## A boss kill: +KILL_SCORE score, a banner, its id in `killed` (META pays the gold from the summary); JUICE plays its
-## fall (seal_break, sparks, a 0.3 s shake) from the kill info (INTEGRATE).
-## Owned by HORDE.
+## The minute bosses (big light-thieves with a HUD bar and a tier-2/3 chest), plus THE BLACK TIDE (timed swarm rings)
+## and THE LAST DARK (MOONLESS at 15:00). Walker bosses draw at x2 (`lx_scale` + node.scale); targets and contact()
+## scale to match. Boss kill: +KILL_SCORE, banner, id recorded in `killed`.
 
 const KINDS := preload("res://luxel/arcade/run/horde/horde_kinds.gd")
 const ELITES := preload("res://luxel/arcade/run/horde/elites.gd")
 const REAPER := preload("res://luxel/arcade/run/horde/reaper.gd")
 
-## body = the jam brain, count of them sharing one bar, hp each (x10), scale (walkers x2), name = string id.
 const BOSSES := {
-	"great_toad": {"name": "ARCADE_H_BOSS_TOAD", "body": "toad", "count": 1, "hp": 2400, "scale": 2.0},
-	"spore_mother": {"name": "ARCADE_H_BOSS_MOTHER", "body": "sporecap", "count": 1, "hp": 4500, "scale": 2.0},
-	"parliament": {"name": "ARCADE_H_BOSS_PARLIAMENT", "body": "owl", "count": 3, "hp": 2000, "scale": 1.0},
-	"magpie_king": {"name": "ARCADE_H_BOSS_KING", "body": "magpie", "count": 1, "hp": 9000, "scale": 1.0},
-	"gloam_tide": {"name": "ARCADE_H_BOSS_TIDE", "tide": true},
+	"iron_quill": {"name": "ARCADE_F_BOSS_QUILL", "body": "pincushion", "count": 1, "hp": 2400, "scale": 2.0},
+	"furnace_hound": {"name": "ARCADE_F_BOSS_HOUND", "body": "grate_hound", "count": 1, "hp": 2800, "scale": 2.0},
+	"belfry_watch": {"name": "ARCADE_F_BOSS_WATCH", "body": "watcher", "count": 3, "hp": 2200, "scale": 1.0},
+	"grand_collector": {"name": "ARCADE_F_BOSS_COLLECTOR", "body": "collector", "count": 1, "hp": 5000, "scale": 2.0},
+	"gloam_tide": {"name": "ARCADE_F_BOSS_TIDE", "tide": true},
 }
-const ESCORT := 12 ## the toad's ring of swarm Snuffers
-const BUD_EVERY := 8.0 ## s: the Spore Mother buds a sporecap
+const ESCORT := 12 ## the Iron Quill's ring of swarm Snuffers
+const BUD_EVERY := 8.0 ## s: the Furnace Hound summons a Snuffer
 const BUDS := 3
-const STORM := 60 ## the Parliament's mite storm
+const STORM := 60 ## the Belfry Watch's mite storm
 const TIDE_RINGS := 10
 const TIDE_EVERY := 5.0
 const TIDE_N := 30
 const TIDE_HP := 1.5
 const TIDE_LEN := 50.0
-const KING_TIER := 3 ## BUILDS' build_chest.gd: a 5-item chest
-const STEAL_R := 10.0 ## px round the King's body: floor gems it touches are his (pickups.steal_gems)
-const PAY_BACK := 2.0 ## x the stolen light, dropped as gems on his death
-const PAY_GEMS := 8 ## at most, in a ring round him
+const KING_TIER := 3 ## tier-3 chest (5 items) for the Grand Collector
+const STEAL_R := 18.0 ## px round the Grand Collector's body
+const PAY_BONUS_CAP := 200.0 ## returns 100% stolen + up to this bonus (avoids exponential hoard doubling)
+const PAY_GEMS := 8
 const KILL_SCORE := 2000
 const SHAKE_ARRIVE := 0.2
 
-signal boss_changed(id: String, alive: bool) ## a boss arrived (alive) or fell / ended
+signal boss_changed(id: String, alive: bool)
 
 var horde ## arcade_horde.gd
 var run
-var active: Array[Dictionary] = [] ## {"id", "brains": [], "max_hp", "t", "rings"}
-var killed: Array[String] = [] ## boss ids killed this night
+var active: Array[Dictionary] = []
+var killed: Array[String] = []
 var reaper: REAPER
 
 
@@ -60,7 +56,6 @@ func clear() -> void:
 	reaper.clear()
 
 
-## Boss `id` arrives (the director, at its minute).
 func start(id: String) -> void:
 	if not BOSSES.has(id):
 		return
@@ -80,8 +75,8 @@ func start(id: String) -> void:
 				e.set_meta("lx_scale", s)
 				if e.node != null:
 					e.node.scale = Vector2(s, s)
-			if id == "magpie_king":
-				e.set("leave_after", 1.0e9) # the King never flies off
+			if id == "grand_collector":
+				e.set("leave_after", 1.0e9)
 				e.set_meta("lx_chest_tier", KING_TIER)
 			horde.elites.mark(e, true, k == int(b["count"]) - 1, str(b["name"]))
 			(entry["brains"] as Array).append(e)
@@ -90,9 +85,9 @@ func start(id: String) -> void:
 			return
 	active.append(entry)
 	match id:
-		"great_toad":
+		"iron_quill":
 			horde.spawns.ring(KINDS.SNUFF, ESCORT, 120.0)
-		"parliament":
+		"belfry_watch":
 			horde.spawns.blob(KINDS.MITE, STORM)
 	_banner(str(b["name"]), "ARCADE_H_BOSS_SUB", "coral")
 	run.fx.play("formation", 0.0, 0.8)
@@ -101,7 +96,6 @@ func start(id: String) -> void:
 	boss_changed.emit(id, true)
 
 
-## THE LAST DARK (MOONLESS at 15:00).
 func start_reaper() -> void:
 	reaper.start()
 	_banner("ARCADE_H_LAST_DARK", "ARCADE_H_LAST_DARK_SUB", "ice")
@@ -116,9 +110,9 @@ func step(dt: float) -> void:
 		if id == "gloam_tide":
 			_tide(entry)
 			continue
-		if id == "spore_mother":
-			_bud(entry)
-		elif id == "magpie_king":
+		if id == "furnace_hound":
+			_summon(entry)
+		elif id == "grand_collector":
 			_steal(entry)
 
 
@@ -133,44 +127,45 @@ func _tide(entry: Dictionary) -> void:
 		boss_changed.emit("gloam_tide", false)
 
 
-func _bud(entry: Dictionary) -> void:
+func _summon(entry: Dictionary) -> void:
 	var buds: Array = entry["buds"]
 	for k in range(buds.size() - 1, -1, -1):
 		if buds[k].dead or buds[k].gone or not buds[k].listed:
 			buds.remove_at(k)
-	var mother = null
+	var leader = null
 	for e in entry["brains"]:
 		if not e.dead:
-			mother = e
-	if mother == null or buds.size() >= BUDS:
+			leader = e
+	if leader == null or buds.size() >= BUDS:
 		return
 	var due := int(float(entry["t"]) / BUD_EVERY)
 	if due <= int(entry.get("budded", 0)):
 		return
 	entry["budded"] = due
-	var p: Vector2 = mother.pos + Vector2.from_angle(randf() * TAU) * 26.0
+	var p: Vector2 = leader.pos + Vector2.from_angle(randf() * TAU) * 28.0
 	if run.view.blocked_fast(p):
-		p = mother.pos
-	var bud: RefCounted = run.spawn("sporecap", p)
-	if bud != null:
-		bud.set_meta("lx_xp", float(ELITES.XP["sporecap"]))
-		buds.append(bud)
+		p = leader.pos
+	var helper: RefCounted = run.spawn("snuffer", p)
+	if helper != null:
+		helper.set_meta("lx_xp", float(ELITES.XP["snuffer"]))
+		buds.append(helper)
 
 
-## The King takes the floor gems he touches (paid back x PAY_BACK on his death). Needs PICKUPS'
-## `steal_gems(p, r) -> float` (the lying gems within r of p taken off the floor, their light returned); without it
-## he steals nothing (a request for INTEGRATE in HORDE.md).
 func _steal(entry: Dictionary) -> void:
 	if run.pickups == null or not run.pickups.has_method("steal_gems"):
 		return
 	for e in entry["brains"]:
 		if not e.dead:
-			entry["stolen"] = float(entry.get("stolen", 0.0)) + float(run.pickups.steal_gems(ELITES.centre_of(e), STEAL_R))
+			var took := float(run.pickups.steal_gems(ELITES.centre_of(e), STEAL_R))
+			if took > 0.0:
+				entry["stolen"] = float(entry.get("stolen", 0.0)) + took
+				if "stolen_xp" in e:
+					e.stolen_xp = float(entry["stolen"])
 
 
-## His hoard back on the floor: PAY_BACK x the stolen light in up to PAY_GEMS gems round `at`.
 func _pay_back(entry: Dictionary, at: Vector2) -> void:
-	var v := float(entry.get("stolen", 0.0)) * PAY_BACK
+	var stolen := float(entry.get("stolen", 0.0))
+	var v := stolen + minf(stolen, PAY_BONUS_CAP)
 	if v <= 0.0 or run.pickups == null:
 		return
 	var gems := clampi(ceili(v / 10.0), 1, PAY_GEMS)
@@ -178,7 +173,6 @@ func _pay_back(entry: Dictionary, at: Vector2) -> void:
 		run.pickups.drop_gem(at + Vector2.from_angle(TAU * k / gems) * 14.0, v / gems)
 
 
-## A boss brain died (elites.gd saw it): when its whole bar is down, the boss falls.
 func on_boss_dead(e) -> void:
 	for entry in active:
 		var brains: Array = entry["brains"]
@@ -189,17 +183,16 @@ func on_boss_dead(e) -> void:
 				return
 		active.erase(entry)
 		var id: String = entry["id"]
-		if id == "magpie_king":
+		if id == "grand_collector":
 			_pay_back(entry, e.pos)
 		killed.append(id)
 		run.score += KILL_SCORE
-		_banner(str(BOSSES[id]["name"]), "ARCADE_H_BOSS_DOWN", "gold") # its seal_break and shake: JUICE, on the kill info
+		_banner(str(BOSSES[id]["name"]), "ARCADE_H_BOSS_DOWN", "gold")
 		run.stat("boss_killed_" + id)
 		boss_changed.emit(id, false)
 		return
 
 
-## The bars for the HUD, oldest first: {"name": string id, "hp", "max_hp"} (the tide: tenths of a second left).
 func bars() -> Array:
 	var out := []
 	for entry in active:
@@ -215,12 +208,13 @@ func bars() -> Array:
 	return out
 
 
-## A scaled boss's body touching Wick's (its kind id), or THE LAST DARK ("" = none).
 func contact(body: Vector2, radius: float) -> String:
 	for entry in active:
 		for e in entry["brains"]:
 			if e.dead or ELITES.scale_of(e) == 1.0 or not e.aimable():
 				continue
+			if e.has_method("touches") and bool(e.touches(body, radius)):
+				return e.id
 			var r: float = float(e.reach()) * ELITES.scale_of(e) + radius
 			if body.distance_squared_to(ELITES.centre_of(e)) < r * r:
 				return e.id

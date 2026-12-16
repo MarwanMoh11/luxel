@@ -119,7 +119,7 @@ func sync_bosses(live_bosses: Array) -> void:
 		var stag_on: bool = b.state == LxEnemyBrain.State.STAGGER
 		var ph_v: Array = prev_hold.get(iid, [from_hp, 0.0]) as Array
 		var hold: float = BOSS_LOSS_HOLD if float(ph_v[0]) > ch + 0.0001 else float(ph_v[1])
-		var sp: Vector2 = (b.get_viewport().get_canvas_transform() * b.global_position) if b.is_inside_tree() else Vector2(160.0, 90.0) # D6: where it stands on screen
+		var sp: Vector2 = (b.get_viewport().get_canvas_transform() * b.global_position / LxView.layer_k) if b.is_inside_tree() else Vector2(160.0, 90.0) # D6: where it stands on screen
 		var pb: Dictionary = prev_band.get(iid, {}) as Dictionary
 		var top: bool = bool(pb.get("top", b.get("bar_top") == true or b.get("yard_guard") == true))
 		var under: bool = LxBossHud.under_band(sp, top)

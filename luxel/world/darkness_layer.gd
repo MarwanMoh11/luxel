@@ -68,16 +68,19 @@ var _demo_lighting: bool = false
 var _bell_light_times := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
 var _bell_lights := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
 var _bell_ride: Array[Dictionary] = [{}, {}, {}] # Dusk's night rides its bell's ring wave (LxBellNight, D4J 2026-12-05)
+var light_frame: LxLightFrame = LxLightFrame.new() # big screens A3: per rendered frame, the lights where their owners are drawn
 
 func _ready() -> void:
 	layer = 5
 	active_instance = self
 	_ensure_veil()
+	LxLightField.attach(self) # big screens C: the light field and the split composite (WP_C.md)
 	_sync_events()
 	var sounds := LxAmbientSounds.new() # N3: Bell Isle's room beds, resting music and far one-shots
 	sounds.name = "AmbientSounds"
 	add_child(sounds)
 
+func _process(_d: float) -> void: light_frame.apply() # big screens A3 (no-op unless LxInterp is on)
 func _exit_tree() -> void:
 	if active_instance == self:
 		active_instance = null
@@ -302,12 +305,8 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 	if _demo_lighting:
 		flicker = 0.993 + 0.007 * sin(_clock * 2.4)
 	var lights := PackedVector4Array()
-	LxNightLightSources.append_player_lights(lights, flicker, is_dng, _demo_lighting)
-	_mat.set_shader_parameter("lantern_count", lights.size() if _demo_lighting else 0)
-	if is_instance_valid(Lx.player) and is_instance_valid(Lx.companion) and Lx.companion.has_method("get_light_pool"):
-		var pip: Vector4 = Lx.companion.call("get_light_pool") as Vector4
-		if pip.z > 1.0 and pip.w > 0.001:
-			lights.append(Vector4(pip.x, pip.y, pip.z * flicker, pip.w))
+	var lan_n: int = light_frame.player_lights(lights, flicker, is_dng, _demo_lighting) # Wick's lantern lights, then Pip's
+	_mat.set_shader_parameter("lantern_count", lan_n if _demo_lighting else 0)
 
 	var candidates: Array[Dictionary] = []
 	for b: Dictionary in _burst_lights:
@@ -338,7 +337,7 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 				var d2_e: float = bp.distance_squared_to(cam_center)
 				if d2_e <= 102400.0:
 					var ph_b: float = float(maxi(0, e.phase - 1))
-					candidates.append({"d": d2_e - 2400.0, "v": Vector4(bp.x, bp.y, (70.0 + ph_b * 10.0) * flicker, 0.94 + ph_b * 0.12)})
+					candidates.append({"d": d2_e - 2400.0, "v": Vector4(bp.x, bp.y, (70.0 + ph_b * 10.0) * flicker, 0.94 + ph_b * 0.12), "o": e})
 
 	if LxBiomeRules.active_instance != null and is_instance_valid(LxBiomeRules.active_instance):
 		for bpool: Vector4 in LxBiomeRules.active_instance.get_light_pools():
@@ -400,12 +399,14 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 		if lights.size() >= MAX_LIGHTS:
 			break
 		lights.append(entry["v"] as Vector4)
+		light_frame.own(entry.get("o", null))
 
 	var lcount: int = mini(lights.size(), MAX_LIGHTS)
 	lights.resize(MAX_LIGHTS)
 	_mat.set_shader_parameter("lights", lights)
 	_mat.set_shader_parameter("light_count", lcount)
 	if LxLightRefine.on: LxLightRefine.send(_mat, region, lights, lcount, base_n, int(_mat.get_shader_parameter("lantern_count")), candidates, is_dng)
+	light_frame.capture(_mat, lights, lcount, view_sz)
 
 	var zrects := PackedVector4Array()
 	var zfades := PackedFloat32Array()
@@ -552,10 +553,6 @@ func _boss_pos(boss_id: String) -> Vector2:
 				if e is Node2D and is_instance_valid(e) and (str((e as Object).get("kind")) == boss_id or (e as Object).get("is_boss") == true):
 					return (e as Node2D).global_position
 	return _player_pos()
-
-static func _get_f(obj: Object, prop: String, fb: float = 0.0) -> float:
-	var v: Variant = obj.get(prop)
-	return float(v) if (v is float or v is int) else fb
 
 func _on_enemy_hit(enemy: Object, _hit: Object, result: int) -> void:
 	if result == 2 and enemy is Node2D and is_instance_valid(enemy):

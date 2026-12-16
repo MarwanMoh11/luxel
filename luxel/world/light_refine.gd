@@ -17,6 +17,9 @@ extends RefCounted
 ## It also keeps the contact shadows (LxContactShadows) and the foes' warm edges (LxFoeWarmEdge) running.
 
 const SHADER: Shader = preload("res://luxel/world/darkness_refine.gdshader")
+## Big screens C (WP_C.md): the same look as SHADER at screen resolution, reading LxLightField's light field; swapped in
+## while the split runs (LxLightField.composite), same uniforms.
+const COMPOSITE: Shader = preload("res://luxel/world/darkness_composite.gdshader")
 const MAX_LIGHTS: int = 24
 const TINT_LANTERN: Vector3 = Vector3(1.08, 0.95, 0.74) ## today's lantern pool grade, kept at the art's value (no added gold)
 const TINT_LAMP: Vector3 = Vector3(1.08, 0.97, 0.80) ## lamps, braziers, beacons, candles, room props
@@ -42,7 +45,10 @@ const NOT_FIXTURES: Array[String] = ["door", "tone_door", "chest", "wick_key", "
 const PUSH_STEPS: Array[Vector2i] = [Vector2i(0, 1), Vector2i(0, 2), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]
 
 static var on: bool = _arg()
+## DARKFIX: the deep night reads the art through an edge-keeping blur (darkness_refine/composite night_soft); `-- nightsmooth=0` = off.
+static var night_smooth: float = 0.0 if OS.get_cmdline_user_args().has("nightsmooth=0") else 1.0
 static var _mask: ImageTexture = null
+static var _mask_near: ImageTexture = null ## DARKFIX: occ_cls gets its own texture object (GL compat keeps the filter per texture: one object bound linear AND nearest is read nearest by both, the soft edges came out tile-hard)
 static var _mask_key: String = ""
 static var _mask_px: Vector2 = Vector2.ONE
 static var _tile: float = 16.0
@@ -91,14 +97,20 @@ static func _fixture_kind(k: String) -> bool:
 	return true
 
 
-## The shader the darkness layer should use now (refine only in the Bell Isle night look).
+## The shader the darkness layer should use now (refine only in the Bell Isle night look; its split composite while
+## LxLightField runs the split).
 static func shader_for(night: bool, base: Shader) -> Shader:
-	return SHADER if (on and night) else base
+	return (COMPOSITE if LxLightField.composite else SHADER) if (on and night) else base
+
+
+## The refine look, whole (SHADER) or split (COMPOSITE).
+static func is_refine(sh: Shader) -> bool:
+	return sh != null and (sh == SHADER or sh == COMPOSITE)
 
 
 static func send(mat: ShaderMaterial, region: LxRegionLoader, lights: PackedVector4Array, lcount: int, base_n: int,
 		lantern_n: int, candidates: Array[Dictionary], is_dng: bool) -> void:
-	if mat == null or mat.shader != SHADER:
+	if mat == null or not is_refine(mat.shader):
 		LxContactShadows.tick(null)
 		return
 	_ensure_mask(region)
@@ -123,10 +135,12 @@ static func send(mat: ShaderMaterial, region: LxRegionLoader, lights: PackedVect
 	mat.set_shader_parameter("light_tint", tints)
 	mat.set_shader_parameter("light_ex", ex)
 	mat.set_shader_parameter("occ_soft", _mask)
-	mat.set_shader_parameter("occ_cls", _mask)
+	mat.set_shader_parameter("occ_cls", _mask_near)
 	mat.set_shader_parameter("occ_px", _mask_px)
 	mat.set_shader_parameter("occ_tile", _tile)
 	mat.set_shader_parameter("occ_on", 1.0 if _mask != null else 0.0)
+	mat.set_shader_parameter("night_smooth", night_smooth)
+	LxDropMask.send(mat, region, is_dng) # DARKFIX r2: the drop from the painted cliff edge (outdoors)
 	mat.set_shader_parameter("rf_lit_shade", RF_LIT_SHADE_IN if is_dng else RF_LIT_SHADE_OUT)
 	mat.set_shader_parameter("rf_dark_shade", RF_DARK)
 	if LxSpookyLook.keeper_moment(region):
@@ -141,6 +155,7 @@ static func send(mat: ShaderMaterial, region: LxRegionLoader, lights: PackedVect
 static func _ensure_mask(region: LxRegionLoader) -> void:
 	if region == null or not is_instance_valid(region) or region.width <= 0 or region.height <= 0 or region.grid.size() < region.height:
 		_mask = null
+		_mask_near = null
 		_mask_key = ""
 		_w = 0
 		return
@@ -169,6 +184,7 @@ static func _ensure_mask(region: LxRegionLoader) -> void:
 			img.set_pixel(x, y, col)
 	_mask_px = Vector2(_w, _h) * _tile
 	_mask = ImageTexture.create_from_image(img)
+	_mask_near = ImageTexture.create_from_image(img)
 
 
 static func _wall_at(p: Vector2) -> bool:

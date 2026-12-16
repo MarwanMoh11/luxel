@@ -4,7 +4,7 @@ extends RefCounted
 ## value goes into the HOARD (one wine gem, made at that gem's spot the first time), which pays it all at once; the
 ## new gem lies where its foe fell, so the gems round the fight stay worth walking to (INTEGRATE). A gem hops out
 ## of its foe and floats. Inside the pickup radius (PICK_R x magnet) it kicks away from Wick, then rushes to the lantern
-## (KICK px/s outward, turned round at 900 px/s^2, to 320; Vampire Survivors' pull) and is taken 6 px from it: its light feeds the level-ups (prog.add_light) and the jam's chime ladder rings. A vacuum calls every gem in,
+## (KICK px/s outward, turned round at 900 px/s^2, to 320; Vampire Survivors' pull) and is taken 6 px from it: its light feeds the level-ups (prog.add_light) and the chime ladder rings. A vacuum calls every gem in,
 ## staggered by distance over VACUUM_SPREAD s. Steps in world seconds only; draws in the pickups' painters.
 
 const ART := preload("res://luxel/arcade/run/pickups/pickup_art.gd")

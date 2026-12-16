@@ -1,0 +1,14 @@
+{
+  "pack_id": "i1_arcade_foes",
+  "owner": "FOES (OpenGame Arcade redo, 2026-12-15)",
+  "comment": "LUXEL ARCADE light-thief foe names, minute bosses and combat cues (luxel/arcade/foes/, run/horde/bosses.gd).",
+  "strings": {
+    "ARCADE_F_BOSS_QUILL": "THE IRON QUILL",
+    "ARCADE_F_BOSS_HOUND": "THE FURNACE HOUND",
+    "ARCADE_F_BOSS_WATCH": "THE BELFRY WATCH",
+    "ARCADE_F_BOSS_COLLECTOR": "THE GRAND COLLECTOR",
+    "ARCADE_F_BOSS_TIDE": "THE BLACK TIDE",
+    "ARCADE_F_LAMP_OUT": "LAMP SNUFFED!",
+    "ARCADE_F_FLIPPED": "FLIPPED!"
+  }
+}

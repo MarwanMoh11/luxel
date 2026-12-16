@@ -101,6 +101,19 @@ uniform float in_far = 0.22;         // how much darker the base is far from eve
 uniform float in_floor_gain = 1.12;  // the readable base's level indoors (x the floor lift's colour)
 uniform float in_dusk_floor = 0.0;   // the Dusk bell takes this much of the base (0: it drains the lamps and cools the room, never black)
 uniform float rf_core = 0.22; // a light's core stands a little above the art (the pool stays the brightest thing on the floor)
+// DARKFIX (2026-12-16, Marwan on the big screen: "the dark areas ... its ugly"): in the deep night the ground art's own
+// two-tone dithers (grass shading, cliff faces, the sky's nebulae) read as a halftone dot screen. There the art is read
+// through a small edge-keeping blur (a 3x3 world-px tent, taps weighted by how close they are to the pixel's own tone)
+// on isolated pixels only (a dither dot or checker cell: no orthogonal neighbour of its tone): the dots merge, lines,
+// mortar, outlines and flat art stay as painted, faded in only where the night is deep: pools stay crisp.
+uniform float night_smooth = 1.0;
+// DARKFIX round 2: the drop per world px from the painted cliff edge (LxDropMask; walls keep the tile mask), and a
+// blurred copy of the ground that a drop's dithers are laid over in the deep night. drop_on 0 = the tile drop.
+uniform sampler2D drop_tex : hint_default_black, filter_linear;
+uniform sampler2D mason_tex : hint_default_black, filter_linear;
+uniform vec2 drop_px = vec2(1.0, 1.0);
+uniform float drop_on = 0.0;
+uniform sampler2D sky_tex : hint_default_black, filter_linear;
 
 uniform vec3 col_void = vec3(0.05098, 0.04314, 0.11765);
 uniform vec3 col_night = vec3(0.12941, 0.10196, 0.23137);
@@ -116,6 +129,68 @@ uniform vec3 col_plum = vec3(0.41569, 0.23922, 0.43529);
 
 float lum(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+// DARKFIX: the art at `suv` through the edge-keeping 3x3 world-px tent (a 1-px checker comes out flat), `k` of the way (see night_smooth).
+vec3 night_soft(vec3 src, vec2 suv, float k) {
+	if (k <= 0.004) {
+		return src;
+	}
+	vec2 o = vec2(1.0) / view_size; // one world px in screen uv
+	float l = lum(src);
+	// The four edge taps first: a pixel with two or more orthogonal neighbours of its own tone is a line, mortar or flat
+	// art (most pixels): kept as painted, no more taps. A dither dot or checker cell has at most one.
+	vec3 e0 = texture(screen_tex, suv + vec2(-o.x, 0.0)).rgb;
+	vec3 e1 = texture(screen_tex, suv + vec2(o.x, 0.0)).rgb;
+	vec3 e2 = texture(screen_tex, suv + vec2(0.0, -o.y)).rgb;
+	vec3 e3 = texture(screen_tex, suv + vec2(0.0, o.y)).rgb;
+	vec4 de = abs(vec4(lum(e0), lum(e1), lum(e2), lum(e3)) - vec4(l));
+	vec4 sim4 = vec4(1.0) - smoothstep(vec4(0.02), vec4(0.05), de);
+	float iso = 1.0 - smoothstep(1.2, 2.0, sim4.x + sim4.y + sim4.z + sim4.w);
+	if (iso <= 0.004) {
+		return src;
+	}
+	vec4 we = 2.0 * (vec4(1.0) - smoothstep(vec4(0.17), vec4(0.30), de));
+	vec3 acc = src * 4.0 + e0 * we.x + e1 * we.y + e2 * we.z + e3 * we.w;
+	float ws = 4.0 + we.x + we.y + we.z + we.w;
+	for (int i = 0; i < 4; i++) { // the corners (a 3x3 tent: a 1-px checker comes out flat, a lone dot at a quarter)
+		vec3 s = texture(screen_tex, suv + vec2(i % 2 == 0 ? -o.x : o.x, i < 2 ? -o.y : o.y)).rgb;
+		float w = 1.0 - smoothstep(0.17, 0.30, abs(lum(s) - l));
+		acc += s * w;
+		ws += w;
+	}
+	return mix(src, acc / ws, k * iso);
+}
+
+float drop_at(vec2 wp) {
+	vec2 uv = wp / drop_px;
+	if (uv.x < 0.0 || uv.y < 0.0 || uv.x >= 1.0 || uv.y >= 1.0) {
+		return 0.0;
+	}
+	return texture(drop_tex, uv).r;
+}
+
+vec2 drop_at2(vec2 wp) { // r drop, g masonry (a wall tile's pixels that aren't painted as ground)
+	vec2 uv = wp / drop_px;
+	if (uv.x < 0.0 || uv.y < 0.0 || uv.x >= 1.0 || uv.y >= 1.0) {
+		return vec2(0.0);
+	}
+	return vec2(texture(drop_tex, uv).r, texture(mason_tex, uv).r);
+}
+
+// DARKFIX r2: in the deep night a drop's painted dithers (the sky's gradients, the cliff's speckle) are laid over the
+// blurred ground: one smooth dark. Stars, props and actors (far from the blur's tone) stay as drawn.
+vec3 night_drop(vec3 src, vec2 wp, float k) {
+	if (drop_on < 0.5 || k <= 0.004) {
+		return src;
+	}
+	float dv = drop_at(wp);
+	if (dv <= 0.01) {
+		return src;
+	}
+	vec3 sk = texture(sky_tex, wp / drop_px).rgb;
+	float near = 1.0 - smoothstep(0.05, 0.12, abs(lum(src) - lum(sk)));
+	return mix(src, sk, dv * near * k);
 }
 
 float bell_reach(vec4 wave, vec2 world_px) {
@@ -175,6 +250,11 @@ void fragment() {
 			vec3 c = cls_at(world_px);
 			vec2 fuv = world_px / occ_px; // the floor weight is read soft (bilinear): no tile-square edges where the art doesn't follow the tiles
 			float g_soft = (fuv.x < 0.0 || fuv.y < 0.0 || fuv.x >= 1.0 || fuv.y >= 1.0) ? 1.0 : texture(occ_soft, fuv).g;
+			if (drop_on > 0.5) { // DARKFIX r2: the drop and the masonry where the art paints them (LxDropMask, outdoors)
+				vec2 dm = drop_at2(world_px);
+				c = dm.r > 0.5 ? vec3(0.0, 0.0, 1.0) : (dm.g > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0));
+				g_soft = clamp(1.0 - dm.r - dm.g, 0.0, 1.0);
+			}
 			on_floor = smoothstep(0.35, 0.90, g_soft);
 			if (c.r > 0.5 || c.b > 0.5) {
 				is_wall = c.b > 0.5 ? 0.0 : 1.0;
@@ -194,9 +274,10 @@ void fragment() {
 					}
 				}
 				recv = mix(recv, 1.0, smoothstep(0.15, 0.60, g_soft)); // feathered toward the floor at the tile's edge
-				if (c.b < 0.5) {
-					wall_out = (1.0 - indoor) * rf_wallfloor_out; // outdoor hedges and woods: part of the floor, in the dark only
-				}
+			}
+			if (indoor < 0.5) { // DARKFIX: outdoor hedges and woods: part of the floor, in the dark only, faded in over the tile edge
+				float r_soft = drop_on > 0.5 ? drop_at2(world_px).g : ((fuv.x < 0.0 || fuv.y < 0.0 || fuv.x >= 1.0 || fuv.y >= 1.0) ? 0.0 : texture(occ_soft, fuv).r);
+				wall_out = rf_wallfloor_out * smoothstep(0.35, 0.90, r_soft);
 			}
 		}
 
@@ -303,6 +384,8 @@ void fragment() {
 			shade = mix(LIFT_SHADE_OUT, rf_dark_shade, deep);
 		}
 		float shadow_amt = clamp((1.0 - lit) * shade, 0.0, 1.0);
+		src = night_soft(src, SCREEN_UV, night_smooth * smoothstep(0.35, 0.80, shadow_amt));
+		src = night_drop(src, world_px, smoothstep(0.35, 0.80, shadow_amt));
 
 		// The light's own colour on the art where it falls (the lantern's is today's warm pool grade).
 		vec3 tint = tint_w > 0.001 ? tint_acc / tint_w : vec3(1.0);

@@ -103,10 +103,10 @@ func _process(delta: float) -> void:
 		for p: Dictionary in _pops:
 			p["t"] = float(p["t"]) + delta
 		_pops = _pops.filter(func(p: Dictionary) -> bool: return float(p["t"]) < POP_LIFE)
-		for b: Dictionary in _banners:
-			b["t"] = float(b["t"]) + delta
-		while not _banners.is_empty() and float(_banners[0]["t"]) >= BANNER_LIFE:
-			_banners.pop_front()
+		if not _banners.is_empty(): # one at a time: a queued banner waits its turn and gets its whole life
+			_banners[0]["t"] = float(_banners[0]["t"]) + delta
+			if float(_banners[0]["t"]) >= BANNER_LIFE:
+				_banners.pop_front()
 		for w: Dictionary in _warns:
 			w["t"] = float(w["t"]) + delta
 		_warns = _warns.filter(func(w: Dictionary) -> bool: return float(w["t"]) < WARN_LIFE)
@@ -149,6 +149,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_draw_slots()
 	_draw_dash()
+	_draw_lamps()
 	_draw_pops()
 	_draw_warns()
 	_draw_banners()
@@ -305,6 +306,34 @@ func _draw_dash() -> void:
 	draw_rect(Rect2(at + Vector2(20, 1), Vector2(roundf(22.0 * r), 3)), _c(ink))
 
 
+## Relight the night: one small lamp per arena lamp, bottom right (dark, lit, or flickering as the dark takes it),
+## and an edge pip in rose toward a flickering lamp off screen (reach its post in time to save it).
+func _draw_lamps() -> void:
+	var lamps = run.lamps
+	if lamps == null:
+		return
+	var n: int = lamps.count()
+	var at := Vector2(_r - 4.0 - n * 5.0, 171.0 - _b)
+	var blink := fmod(run.anim_time, 0.25) < 0.125
+	for i in n:
+		var x := at.x + i * 5.0
+		var lit: bool = lamps.is_lit(i)
+		var doomed: bool = lit and lamps.dooming(i)
+		var glass := "rose" if doomed and blink else "wine" if doomed else "apricot" if lit else "night"
+		draw_rect(Rect2(x, at.y, 3, 4), _c("void"))
+		draw_rect(Rect2(x + 1, at.y + 4, 1, 2), _c("mauve"))
+		draw_rect(Rect2(x, at.y, 3, 3), _c(glass))
+		if lit and not doomed:
+			draw_rect(Rect2(x + 1, at.y + 1, 1, 1), _c("cream"))
+		else:
+			draw_rect(Rect2(x, at.y, 3, 1), _c("dusk"))
+	var o: Vector2 = run.view.origin() - Vector2(LxView.left_x(self), 0.0)
+	var rect: Rect2 = run.view_rect()
+	for i in n:
+		if lamps.is_lit(i) and lamps.dooming(i) and not rect.has_point(lamps.pos(i)):
+			_pip(lamps.pos(i) - o, "rose", false)
+
+
 func _draw_pops() -> void:
 	var o: Vector2 = run.view.origin() - Vector2(LxView.left_x(self), 0.0)
 	for p: Dictionary in _pops:
@@ -350,6 +379,10 @@ func _draw_banners() -> void:
 	var b: Dictionary = _banners[0]
 	var u: float = float(b["t"]) / BANNER_LIFE
 	var p := clampf(minf(u * 6.0, (1.0 - u) * 4.0), 0.0, 1.0)
+	# A dark band under the words, so damage numbers and swarm sparks behind them never read as letters.
+	var band_h := 28.0 if str(b["sub"]) != "" else 16.0
+	var band := Color(_c("void"), 0.72 * p)
+	draw_rect(Rect2(0.0, 41.0, VIEW.x, band_h), band)
 	LxPixelFont.draw_faded(self, str(b["text"]), Vector2(VIEW.x * 0.5, 44.0), p, str(b["colour"]), 2,
 		HORIZONTAL_ALIGNMENT_CENTER)
 	if str(b["sub"]) != "":

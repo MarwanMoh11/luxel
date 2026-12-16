@@ -1,6 +1,6 @@
 extends RefCounted
 ## One query over everything a weapon can hit (owned by HORDE, ARCADE_VS_SPEC.md 6.3): the swarm (run.horde, through
-## its spatial hash) and the jam's brains (run.enemies: specials, elites, bosses). Every BUILDS weapon finds and
+## its spatial hash) and the light-thieves (run.enemies: specials, elites, bosses). Every BUILDS weapon finds and
 ## damages foes only through this, never through run.enemies or the horde's arrays.
 ## A target is a `uid` (int): > 0 a swarm foe (never reused within a night), < 0 a brain, 0 = none. A brain's uid is
 ## uid_of(e): its instance id, which Godot 4 makes negative for every RefCounted (bit 63 set), negated if it isn't
@@ -216,8 +216,8 @@ func in_segment(a: Vector2, b: Vector2, half_w: float, out: PackedInt64Array) ->
 	return out.size()
 
 
-## Hurts `uid` for `dmg` (x10 hp scale), pushing it by `push` (px/s); `from` = where the blow comes from (the toad's
-## parasol may block it). Emits events.foe_hit; a kill reaches run.on_kill with the full info. Returns a Result.
+## Hurts `uid` for `dmg` (x10 hp scale), pushing it by `push` (px/s); `from` = where the blow comes from (guarded foes
+## still take reduced chip damage). Emits events.foe_hit; a kill reaches run.on_kill with the full info.
 func damage(uid: int, dmg: int, push: Vector2, from := Vector2.INF, weapon := "") -> int:
 	if uid > 0:
 		var h = run.horde
@@ -226,15 +226,26 @@ func damage(uid: int, dmg: int, push: Vector2, from := Vector2.INF, weapon := ""
 	var e = _brain(uid)
 	if e == null or dmg <= 0:
 		return Result.NONE
-	if from != Vector2.INF and e.blocks(from):
-		run.hurt_enemy(e, dmg, push, from) # plays the block
-		return Result.BLOCKED
 	var at: Vector2 = ELITES.centre_of(e)
-	var killed: bool = int(e.hp) <= dmg
+	if weapon == "lamp" and e.id == "grate_hound" and e.blocks(at):
+		return Result.BLOCKED
+	if from != Vector2.INF and e.blocks(from):
+		var chip := maxi(1, roundi(float(dmg) * (float(e.block_chip()) if e.has_method("block_chip") else 0.35)))
+		var hp_before: int = int(e.hp)
+		last_weapon = weapon
+		run.hurt_enemy(e, dmg, push, from)
+		var killed_b: bool = e.dead or int(e.hp) <= 0
+		var dealt_b: int = maxi(hp_before - maxi(int(e.hp), 0), chip)
+		if run.events != null and dealt_b > 0:
+			run.events.foe_hit.emit(at, dealt_b, killed_b, weapon)
+		return Result.KILLED if killed_b else Result.BLOCKED
+	var mult := float(e.damage_mult()) if e.has_method("damage_mult") else 1.0
+	var actual := maxi(1, roundi(float(dmg) * mult))
+	var killed: bool = int(e.hp) <= actual
 	last_weapon = weapon
-	run.hurt_enemy(e, dmg, push, from)
+	run.hurt_enemy(e, actual, push, from)
 	if run.events != null:
-		run.events.foe_hit.emit(at, dmg, killed, weapon)
+		run.events.foe_hit.emit(at, actual, killed, weapon)
 	return Result.KILLED if killed else Result.HIT
 
 
@@ -315,9 +326,7 @@ static func uid_of(e: Object) -> int:
 func _brain(uid: int):
 	if uid >= 0:
 		return null
-	var e = instance_from_id(uid) # a RefCounted's own (negative) id
-	if e == null:
-		e = instance_from_id(-uid)
+	var e = instance_from_id(uid) if is_instance_id_valid(uid) else null
 	if e == null or not ("dead" in e) or e.dead or not e.listed:
 		return null
 	return e
