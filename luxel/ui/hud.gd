@@ -282,6 +282,7 @@ func _process(delta: float) -> void:
 	if _sim_tick_frame != Engine.get_process_frames(): _tick_hud(delta)
 
 func _tick_hud(delta: float) -> void:
+	LxInteractCue.tick(delta, visible) # INTERACT: glint far, use outline near, flash on E (luxel/world/interact_cue.gd)
 	if not visible: _shard_ctr.sync_hidden(); return
 	_blink_t += delta
 	_hit_cue_cd = maxf(0.0, _hit_cue_cd - delta)

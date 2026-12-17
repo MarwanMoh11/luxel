@@ -221,7 +221,7 @@ func _look() -> void:
 		lan_out = st == 1 or st == 2
 		if lan_out and lan.get("pos") is Vector2:
 			lan_pos = lan.get("pos") as Vector2
-	var hooded: bool = lan_out and Lx.state != null and bool(Lx.state.story_flags.get("item_shutter_hood", false))
+	var hooded: bool = lan_out and LxHoodCloak.active() # the Shutter Hood, worn (Space)
 	if wp.x > -9000.0 and not hooded and in_gaze(wp):
 		sees_wick = true
 		_target = wp

@@ -278,7 +278,7 @@ func _detect_lit_target() -> Dictionary:
 		if _point_in_gaze(lp):
 			return {"found": true, "pos": lp, "kind": "lantern"}
 	# Priority 2: Lit Wick (Shutter Hood while unarmed makes Wick invisible!)
-	var cloaked: bool = _is_lantern_out() and Lx.state != null and bool(Lx.state.story_flags.get("item_shutter_hood", false))
+	var cloaked: bool = _is_lantern_out() and LxHoodCloak.active()
 	if not cloaked and _has_player():
 		var wp: Vector2 = _get_wick_pos()
 		if _point_in_gaze(wp):

@@ -3,7 +3,7 @@ extends Node2D
 ## pixels over the 320x180 arcade. In a night: a floating move stick under the left thumb (LxArcade.touch_move,
 ## read by arcade_player.gd), a tap anywhere on the right half dashes, II pauses. On the cards and menus a tap is a
 ## click on the arcade screen under the finger (one tap takes a card, the STALL keeps its tap-to-select, tap again
-## to buy), a vertical drag scrolls (up/down), and pills cover what only a key did: AGAIN / LEAVE after a night,
+## to buy), a vertical drag scrolls (up/down), and pills cover what only a key did: LEAVE after a night,
 ## BACK (and REFUND in the STALL) in the start menu's pages, BACK out of a banish.
 ## Every press goes through the game's own input words (arcade_game.gd handle_event), so its guards still hold.
 ## Hollow rings in palette colours, like the main game's touch controls (luxel/ui/touch_controls.gd).
@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 	_dash_lit = maxf(_dash_lit - delta, 0.0)
 	if _flow() != GAME.Flow.PLAY:
 		LxArcade.touch_move = Vector2.ZERO
-	visible = touchy()
+	visible = touchy() and not (host != null and is_instance_valid(host) and bool(host.call("transitioning")))
 	queue_redraw()
 
 
@@ -61,6 +61,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if _game() == null:
 		return
+	if host != null and is_instance_valid(host) and bool(host.call("transitioning")):
+		return # the way in or out is playing (the host skips it on a press)
 	event = make_input_local(event)
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
@@ -171,7 +173,7 @@ func _pills() -> Array:
 	var br := Rect2(Vector2(s.x - LxView.safe_r - PILL.x - 4.0, s.y - LxView.safe_b - PILL.y - 4.0), PILL)
 	match _flow():
 		GAME.Flow.OVER:
-			return [["back", bl, "LEAVE"], ["restart", br, "AGAIN"]]
+			return [["back", bl, "LEAVE"]] # a night's end only leaves (ARCWALK)
 		GAME.Flow.START:
 			var pg = g.get("screens").call("page")
 			if pg != null and pg.get("_sub") != null:
@@ -179,6 +181,7 @@ func _pills() -> Array:
 				if pg.get("_sub") == pg.get("_stall"):
 					out.append(["restart", br, "REFUND"])
 				return out
+			return [["back", bl, "LEAVE"]] # always findable: the arcade is a machine you can walk away from
 		GAME.Flow.PICK:
 			var run = g.get("run")
 			if run != null and run.get("picker") != null and bool(run.get("picker").get("banish_mode")):

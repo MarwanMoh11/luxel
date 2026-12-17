@@ -22,8 +22,27 @@ const PAD_WORDS := {
 }
 
 
+## The last kind of input pressed: "kbm" or "pad" (touch: arcade_touch.gd's pills). The cards name its buttons.
+static var device := "kbm"
+
+
+## The key or button that leaves ("ESC" / "B").
+static func leave_cap() -> String:
+	return "B" if device == "pad" else "ESC"
+
+
+## The key or button that confirms ("SPACE" / "A").
+static func ok_cap() -> String:
+	return "A" if device == "pad" else "SPACE"
+
+
 ## The word for `event`, or "" when it means nothing to the Arcade (releases, echoes, motion).
 static func keyish(event: InputEvent) -> String:
+	if event is InputEventKey or event is InputEventMouseButton:
+		if event.is_pressed():
+			device = "kbm"
+	elif event is InputEventJoypadButton and event.is_pressed():
+		device = "pad"
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if not k.pressed or k.echo:

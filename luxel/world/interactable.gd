@@ -247,6 +247,18 @@ func get_interact_prompt() -> String:
 	return ""
 
 
+## INTERACT (LxInteractCue): true while this thing has something to do now, so it glints from afar and catches the
+## lantern near (a use outline). Default: it has an E prompt. A thing used by a bolt or a throw overrides it (true
+## until lit / pressed); a used thing (a taken chest, a lit lamp, an open door) goes quiet.
+func wants_attention() -> bool:
+	return not get_interact_prompt().is_empty()
+
+
+## True for a thing that draws its own use cue (then LxInteractCue leaves it alone: never two cues on one thing).
+func has_own_cue() -> bool:
+	return false
+
+
 func get_state_key() -> String:
 	return "%d:%s:%s" % [island_id, region_id, id]
 

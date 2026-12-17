@@ -3,15 +3,20 @@ extends LxInteractable
 ## night-fair lantern booth with a striped canopy, a lamp-ringed ARCADE marquee and a little lantern wheel (sheet
 ## luxel/art/props/arcade_booth, drawn by tools/epic/themes/props/sets_arcade_booth.py). Its own warm pool lights the
 ## lawn; sparkles twinkle round the marquee and the wheel; a soft chime plays when Wick comes near and the lamps chase
-## faster. E: PLAY THE ARCADE opens LUXEL ARCADE over the island (LxArcade.launch("booth")); leaving it puts Wick back
-## here, and any shards the night earned for the main game (LxArcadePayout.take()) burst out of the booth with a
-## jackpot flourish.
+## faster. E: PLAY THE ARCADE plays the way in (booth_scene.gd: Wick steps to the counter, the camera eases onto the
+## booth, its little screen powers on, the arcade host dives into that screen) and opens LUXEL ARCADE over the island
+## (LxArcade.launch("booth")); leaving powers the picture off and pulls back out of the screen to Wick here, and any
+## shards the night earned for the main game (LxArcadePayout.take()) burst out of the booth with a jackpot flourish.
 
 const SHEET_PATH := "res://luxel/art/props/arcade_booth.json"
 const PROP_KEY := "arcade_booth"
 const GLOW_KEY := "arcade_booth_glow" ## its lamps, letters and lanterns alone, drawn again above the night
 const GLOW_LAYER := 6 ## the world-following layer above the night (as the shards use)
 const PAYOUT_PATH := "res://luxel/arcade/meta/arcade_payout.gd"
+const SCENE := preload("res://luxel/arcade/booth_scene.gd")
+## The booth's little arcade screen inside its opening (local px, 16:9 at 1x): it powers on before the dive and the
+## host's picture grows out of it (and shrinks back into it on the way out).
+const SCREEN := Rect2(-12.0, -37.0, 24.0, 14.0)
 const NEAR_R := 84.0 ## px: Wick this close wakes the chime and the faster chase
 const CHIME_GAP := 7.0 ## s between two near-chimes
 const JACKPOT_TIME := 2.6 ## s of the payout flourish
@@ -35,6 +40,8 @@ var _jackpot_n := 0
 var _motes: Array[Dictionary] = [] # luxels rising off the marquee: {p, v, life, c}
 var _glow_layer: CanvasLayer = null
 var _glow: Node2D = null
+var _scene: RefCounted = null # booth_scene.gd: the way in and out
+var _watching := false
 
 
 func setup(spec: Dictionary) -> void:
@@ -51,6 +58,7 @@ func setup(spec: Dictionary) -> void:
 	_glow.draw.connect(_draw_glow)
 	_glow_layer.add_child(_glow)
 	add_child(_glow_layer)
+	_scene = SCENE.new(self)
 
 
 ## The lit pixels over the night, so the booth glows the way the beacons' fires do; the motes and the payout's count
@@ -74,6 +82,8 @@ func _draw_glow() -> void:
 			_glow.draw_rect(Rect2(g + Vector2(0, k), Vector2.ONE), c["apricot"])
 			_glow.draw_rect(Rect2(g + Vector2(0, -k), Vector2.ONE), c["apricot"])
 
+	if _scene != null and float(_scene.get("screen")) > 0.0:
+		_draw_screen(_glow, c, float(_scene.get("screen")))
 	for m: Dictionary in _motes:
 		var p := (m["p"] as Vector2).round()
 		_glow.draw_rect(Rect2(p, Vector2.ONE * (2.0 if float(m["life"]) > 0.5 else 1.0)), c[str(m["c"])])
@@ -109,6 +119,8 @@ func get_light_pool() -> Vector4:
 func get_interact_prompt() -> String:
 	if not active or _launched or _jackpot >= 0.0 or LxArcade.running() or not LxArcade.available():
 		return ""
+	if _scene != null and bool(_scene.call("busy")):
+		return ""
 	return "ARCADE_PROMPT_PLAY"
 
 
@@ -117,9 +129,9 @@ func interact(_actor: Node = null) -> bool:
 		return false
 	_launched = true
 	_back = false
+	_watching = false
 	_emit_sfx("shrine_claimed")
-	LxArcade.launch("booth")
-	_watch_host.call_deferred() # queued after the launch's own deferred open, so the host exists by then
+	_scene.call("start_in")
 	return true
 
 
@@ -127,6 +139,8 @@ func _watch_host() -> void:
 	var h := LxArcade.host
 	if h == null or not is_instance_valid(h):
 		_launched = false # it never opened (a build without the arcade): forget the press
+		_watching = false
+		_scene.call("abort")
 		return
 	if not h.tree_exited.is_connected(_on_host_gone):
 		h.tree_exited.connect(_on_host_gone, CONNECT_ONE_SHOT)
@@ -153,6 +167,7 @@ func tick(dt: float) -> void:
 		_chime_t = CHIME_GAP
 		_spray(4, 26.0)
 	_was_near = near
+	_tick_scene(dt)
 	_tick_launch(dt)
 	if _jackpot >= 0.0:
 		_jackpot += dt
@@ -174,12 +189,36 @@ func tick(dt: float) -> void:
 		_glow.queue_redraw()
 
 
-## Once the arcade the booth opened has closed, Wick is back here: the night's shards pay out.
+## The way in and back (booth_scene.gd); the lamps race while it plays.
+func _tick_scene(dt: float) -> void:
+	if _scene == null:
+		return
+	var was := float(_scene.get("screen"))
+	_scene.call("tick", dt)
+	var phase := str(_scene.get("phase"))
+	if phase == "in" and was <= 0.0 and float(_scene.get("screen")) > 0.0:
+		_emit_sfx("prop_chime")
+		_spray(6, 34.0)
+	if phase != "":
+		_anim += dt * 1.6
+	if phase == "away" and not _watching:
+		_watching = true
+		_watch_host.call_deferred() # queued after the launch's own deferred open, so the host exists by then
+	if _launched and _watching and not _back and phase == "" and not LxArcade.running():
+		_launched = false # the way back has ended: PLAY again
+		_watching = false
+
+
+## Once the arcade the booth opened has closed, Wick is back here: the way back plays and pays out on its way.
 func _tick_launch(_dt: float) -> void:
 	if not _back:
 		return
 	_back = false
-	_launched = false
+	_scene.call("start_back")
+
+
+## The way back's payout beat (booth_scene.gd): the night's shards burst out of the booth.
+func pay_out() -> void:
 	_on_return()
 
 
@@ -225,6 +264,36 @@ func _spray(count: int, speed: float) -> void:
 			"life": randf_range(0.6, 1.3), "c": cols[randi() % cols.size()]})
 	if _motes.size() > 60:
 		_motes = _motes.slice(_motes.size() - 60)
+
+
+## The booth's little screen (above the night, inside its opening): a dot, a line, then the picture opens; on the
+## way back it dims out.
+func _draw_screen(ci: CanvasItem, c: Dictionary, k: float) -> void:
+	var r := SCREEN
+	var mid := r.get_center().round()
+	ci.draw_rect(r.grow(1.0), c["dusk"]) # its bezel
+	ci.draw_rect(r, c["void"])
+	if k < 0.2: # a dot that grows
+		var d := 2.0 + roundf(k / 0.2 * 2.0)
+		ci.draw_rect(Rect2(mid - Vector2(d, d) * 0.5, Vector2(d, d)), c["cream"])
+		return
+	if k < 0.45: # the line across
+		var w := maxf(2.0, roundf(r.size.x * (k - 0.2) / 0.25))
+		ci.draw_rect(Rect2(Vector2(mid.x - roundf(w * 0.5), mid.y - 1.0), Vector2(w, 2.0)), c["cream"])
+		return
+	var h := maxf(2.0, roundf(r.size.y * minf(1.0, (k - 0.45) / 0.4)))
+	var band := Rect2(Vector2(r.position.x, mid.y - roundf(h * 0.5)), Vector2(r.size.x, h))
+	ci.draw_rect(band, c["night"])
+	# the picture: the arcade's night, a ring of foes round a light (2 px dots, the game's grid)
+	if k > 0.6:
+		for i in 8:
+			var a := TAU * float(i) / 8.0 + _clock * 0.8
+			var p := (mid + Vector2(cos(a) * 8.0, sin(a) * 4.0)).round()
+			if band.has_point(p):
+				ci.draw_rect(Rect2(p, Vector2(2, 2)), c["coral"] if i % 2 == 0 else c["rose"])
+		ci.draw_rect(Rect2(mid - Vector2(1, 1), Vector2(2, 2)), c["gold"])
+	ci.draw_rect(Rect2(band.position, Vector2(band.size.x, 1.0)), c["cream"]) # the opening's bright edges
+	ci.draw_rect(Rect2(Vector2(band.position.x, band.end.y - 1.0), Vector2(band.size.x, 1.0)), c["cream"])
 
 
 func _draw() -> void:

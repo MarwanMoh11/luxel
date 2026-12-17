@@ -45,3 +45,4 @@ func draw(ci: Node2D) -> void:
 		LxPixelFont.draw_panel(ci, r, "plum" if on else "dusk", "gold" if on else "mauve", "night")
 		LxPixelFont.draw_centered(ci, LxStrings.text(ITEMS[i]), r.get_center().x, r.position.y + 5.0,
 			c("gold" if on else "cream"))
+	screens.leave_tag(ci, Vector2(LxView.screen_rect(ci).position.x + 8.0, 168.0))

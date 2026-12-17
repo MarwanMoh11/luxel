@@ -6,11 +6,15 @@ extends CanvasLayer
 ## back as it was: the title, or Wick at the booth with the night exactly where he left it.
 ## Every key, pad and mouse event is taken here first and handed to the arcade (arcade_game.gd handle_event), so
 ## no main-game node sees input while the arcade is open.
+## The way in and out (ARCWALK, arcade_door.gd): from the booth the island's last frame dives into the booth's little
+## screen while the picture grows out of it; from elsewhere a CRT power-on. Leaving powers the picture off (and, from
+## the booth, pulls back out of the screen) before the game wakes. While either plays the arcade takes no input; after
+## the first time (LxArcade.door_seen) a press skips it.
 
 const GAME := preload("res://luxel/arcade/arcade_game.gd")
 const TOUCH := preload("res://luxel/arcade/arcade_touch.gd")
+const DOOR := preload("res://luxel/arcade/arcade_door.gd")
 const LAYER := 120
-const FADE_IN := 0.35
 
 const MAIN_BUSES: PackedStringArray = ["LxMusic", "LxAmbience", "LxSfx", "LxUi"]
 
@@ -21,6 +25,10 @@ var quiet := false ## checks: no sound
 var _container: SubViewportContainer
 var _viewport: SubViewport
 var _bg: ColorRect
+var _under: Node2D
+var _door: Node2D # arcade_door.gd
+var _closing := false
+var _revealed := false
 var _hidden: Array = [] # [CanvasItem or CanvasLayer, was visible]
 var _paused: Array = [] # audio players this paused
 var _muted_buses: Array = [] # [bus_idx, was_muted]
@@ -51,6 +59,9 @@ func _ready() -> void:
 	_bg.color = LxPalette.PAL["void"]
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
+	_under = Node2D.new()
+	_under.name = "DoorUnder"
+	add_child(_under)
 	_container = SubViewportContainer.new()
 	_container.stretch = true
 	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,19 +80,52 @@ func _ready() -> void:
 	_viewport.add_child(game)
 	_mute_main_buses() # after game/fx copies user volume & mute from LxMusic/LxSfx onto the Arcade buses
 	game.connect("leave_requested", close)
+	_door = DOOR.new()
+	_door.name = "Door"
+	add_child(_door)
+	_door.setup(self, _container, _under)
+	_door.connect("finished", _on_door)
 	var touch: Node2D = TOUCH.new()
 	touch.set("host", self)
 	add_child(touch)
 	_fit()
 	get_tree().root.size_changed.connect(_fit)
-	_container.modulate = Color(1, 1, 1, 0) # a short fade in from the night
-	create_tween().tween_property(_container, "modulate:a", 1.0, FADE_IN)
+	_door.play_in(LxArcade.entry if from == "booth" else {})
+	LxArcade.entry = {}
+	_sting("coin_hi")
 	_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-## Leaves the arcade: the game wakes exactly as it was.
+## Leaves the arcade: the power-off plays, then the game wakes exactly as it was.
 func close() -> void:
+	if _closing:
+		return
+	_closing = true
+	_door.play_out()
+
+
+## True while the way in or out plays (the arcade takes no input meanwhile).
+func transitioning() -> bool:
+	return _door != null and bool(_door.call("busy"))
+
+
+func _on_door(mode: String) -> void:
+	if mode == "in":
+		LxArcade.note_door()
+		_sting("ui_confirm")
+	elif mode == "out":
+		_finish_close()
+
+
+func _sting(id: String) -> void:
+	var fx: Object = game.get("fx") if game != null else null
+	if fx != null and not quiet and fx.has_method("has_sound") and bool(fx.call("has_sound", id)):
+		fx.call("play", id, 0.0)
+
+
+## The way out is done: the game wakes.
+func _finish_close() -> void:
 	if LxArcade.host == self:
 		LxArcade.host = null
 	LxArcade.touch_move = Vector2.ZERO
@@ -101,6 +145,14 @@ func _process(_delta: float) -> void:
 	LxView.refresh(get_window()) # the UI root that polls it sleeps while the arcade is open (a phone turned round)
 	if _container.size != LxView.size():
 		_fit()
+	# leaving to somewhere without a booth screen: once the picture is a dot, the black fades to show the game
+	if _closing and not _revealed and not bool(_door.get("dive")) and float(_door.get("t")) > DOOR.POWER_OFF:
+		_revealed = true
+		_bg.visible = false
+		for pair: Array in _hidden:
+			var n: Object = pair[0]
+			if is_instance_valid(n):
+				n.set("visible", bool(pair[1]))
 
 
 func _fit() -> void:
@@ -109,11 +161,17 @@ func _fit() -> void:
 	_bg.position = Vector2.ZERO
 	_bg.size = size
 	_container.size = LxView.size()
-	_container.position = ((size - LxView.size()) * 0.5).floor()
+	if not transitioning():
+		_container.position = ((size - LxView.size()) * 0.5).floor()
 
 
 func _input(event: InputEvent) -> void:
 	if game == null:
+		return
+	if transitioning() or _closing:
+		get_viewport().set_input_as_handled() # nothing reaches the arcade or the game while the door plays
+		if LxArcade.door_seen() and event.is_pressed() and not event.is_echo() and not (event is InputEventMouseMotion):
+			_door.call("skip")
 		return
 	if event is InputEventMouse and TOUCH.touchy():
 		get_viewport().set_input_as_handled() # a finger's copy as a mouse: arcade_touch.gd reads the finger itself

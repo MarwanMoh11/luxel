@@ -97,6 +97,11 @@ func _calc_flicker_frame() -> int:
 	return int(floorf(_clock * rate + absf(pos.x * 0.07 + pos.y * 0.05)))
 
 
+## INTERACT: a brazier still to light glints and catches the lantern (LxInteractCue).
+func wants_attention() -> bool:
+	return not lit
+
+
 func _draw() -> void:
 	# Unified contact shadow under fluted stone brazier pedestal
 	_draw_ground_shadow(7.0, 2.5, Vector2(2.0, 4.0))

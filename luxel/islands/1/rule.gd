@@ -92,6 +92,7 @@ func on_region_loaded(region_id: String) -> void:
 	_slipped_gates.clear()
 	_disconnect_region()
 	_region_id = region_id
+	LxHoodCloak.reset() # a door takes the cowl off
 	stealth_alert = "calm"
 	_alert_decay_t = 0.0
 	transition_t = 0.0
@@ -158,7 +159,7 @@ func is_wick_cloaked() -> bool:
 	if not (Lx.player is LxWick) or not is_instance_valid(Lx.player):
 		return false
 	var w: LxWick = Lx.player as LxWick
-	return w.has_lantern() and w.lantern != null and w.lantern.is_out()
+	return LxHoodCloak.active() and w.has_lantern() and w.lantern != null and w.lantern.is_out() # Space, timed (hood_cloak.gd)
 
 
 func sync_shutter_hood() -> void:
@@ -168,9 +169,7 @@ func sync_shutter_hood() -> void:
 	var prev_applied: bool = _applied_hood_scale
 	if is_wick_cloaked():
 		if not is_equal_approx(w.light_scale, SHUTTER_LIGHT_SCALE):
-			w.set_light_scale(SHUTTER_LIGHT_SCALE)
-			if not _applied_hood_scale and _events != null:
-				_events.sfx_requested.emit("shadow_whisper", w.global_position, false)
+			w.set_light_scale(SHUTTER_LIGHT_SCALE) # the whisper is LxHoodCloak.try_start's
 		_applied_hood_scale = true
 	elif _applied_hood_scale:
 		w.set_light_scale(1.0)

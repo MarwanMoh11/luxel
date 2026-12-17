@@ -223,7 +223,7 @@ func _find_light_objective() -> Dictionary:
 
 
 func _is_wick_cloaked() -> bool:
-	return _is_lantern_out() and Lx.state != null and bool(Lx.state.story_flags.get("item_shutter_hood", false))
+	return _is_lantern_out() and LxHoodCloak.active()
 
 
 func _step_position(dt: float) -> void:

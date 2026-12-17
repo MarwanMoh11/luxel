@@ -324,6 +324,8 @@ func _has_player() -> bool:
 
 
 func _get_real_wick_pos() -> Vector2:
+	if LxHoodCloak.left > 0.0 and not is_boss and kind != "curfew_keeper": # the Shutter Hood worn: he isn't there
+		return home + Vector2(9999.0, 9999.0)
 	if world_ctx != null and is_instance_valid(world_ctx):
 		if world_ctx.has_method("get_wick_pos"):
 			var vp: Variant = world_ctx.call("get_wick_pos")

@@ -1,6 +1,6 @@
 extends Node2D
 ## The arcade's root inside its SubViewport (arcade_host.gd): the arena (world/arena.gd), the arcade run, its sound, HUD and cards, and the flow between them: START -> PLAY <-> PICK / CHEST / PAUSE ->
-## OVER -> again or leave. Input comes from the host (handle_event) as words (arcade_input.gd): PLAY is handled here,
+## OVER -> leave (a night's end always leaves: to play again, open the arcade again at the booth or on the title). Input comes from the host (handle_event) as words (arcade_input.gd): PLAY is handled here,
 ## every card's keys by its page (ui/page_*.gd) through the screens host. Owned by INTEGRATE (ARCADE_VS_SPEC.md 6).
 ## Pages call the public flow API below: start(), pause(), take(), skip_pick(), close_chest(), leave().
 
@@ -29,6 +29,7 @@ var hud: HUD
 var screens: SCREENS
 var quiet := false ## checks: no music or sound
 var _guard := 0.0
+var _leaving := false
 
 
 func _ready() -> void:
@@ -224,6 +225,14 @@ func _on_died(summary: Dictionary) -> void:
 
 
 func leave() -> void:
+	if _leaving:
+		return
+	_leaving = true
 	fx.play("ui_back", 0.0)
 	fx.stop_music()
 	leave_requested.emit()
+
+
+## True once leave() has been asked (the host is powering the picture off).
+func leaving() -> bool:
+	return _leaving

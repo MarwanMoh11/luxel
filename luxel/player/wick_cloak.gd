@@ -1,8 +1,8 @@
 class_name LxWickCloak
 extends RefCounted
 ## Wick in the Shutter Hood (session HOOD, Marwan 2026-12-17: "when you let go of the lantern you wear the cloak and
-## become invisible or something"). While Bell Isle's rule says Wick is cloaked (the Hood is his and the lantern is out
-## of his hand: LxIsland1Rule.is_wick_cloaked, the same test every Manor watcher uses), his sprite plays the sheet's
+## become invisible or something"; then "only you can trigger the cloak ... using space for a limited time"). While the
+## cloak is worn (LxHoodCloak.active(): the Hood, the lantern out of hand, Space; timed), his sprite plays the sheet's
 ## `hood_on` frames (the cowl drops like a shutter, the cloak runs down), then `hood_idle` / `hood_walk`, drawn
 ## see-through and cool with a faint shimmer that drifts across him. Taking the lantern back plays `hood_on` backwards.
 ## Sounds: cloth and a whisper as it goes on, cloth as it comes off. Drawing only: what sees him is the rule's business.
@@ -14,7 +14,7 @@ const META: StringName = &"lx_cloak"
 
 
 static func cloaked() -> bool:
-	return LxIsland1Rule.active_instance != null and LxIsland1Rule.active_instance.is_wick_cloaked()
+	return LxHoodCloak.active() # hood_cloak.gd: Space, timed
 
 
 ## 0 = bare, 1 = fully hooded; for checks and captures.
@@ -26,6 +26,32 @@ static func amount(w: Object) -> float:
 ## Draws Wick's body for wick_fx.gd: the ordinary sprite when bare, the hood frames otherwise. Returns false if nothing
 ## could be drawn (wick_fx then draws its fallback moth).
 static func draw(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name: String, has_lan: bool, clock_t: float, mod: Color, dscale: Vector2) -> bool:
+	var ok: bool = _body(sheet, wick, origin, anim_name, has_lan, clock_t, mod, dscale)
+	if has_lan and LxHoodCloak.has_hood() and LxHoodCloak.lantern_out(wick):
+		_draw_meter(wick, origin, clock_t)
+	return ok
+
+
+## Over his head while the lantern is out: the cloak's time left (ice, draining), its rest (stone, filling), and until
+## the first use a SPACE keycap so the move is found where it works.
+static func _draw_meter(wick: LxWick, origin: Vector2, clock_t: float) -> void:
+	var top: Vector2 = (origin + Vector2(0.0, -33.0)).round()
+	var c_void: Color = LxPalette.color("void")
+	if LxHoodCloak.active() or LxHoodCloak.cool > 0.0:
+		var on: bool = LxHoodCloak.active()
+		var f: float = LxHoodCloak.fraction() if on else 1.0 - LxHoodCloak.cool / maxf(0.01, LxHoodCloak.cool_max)
+		var r := Rect2(top + Vector2(-7.0, 0.0), Vector2(14.0, 3.0))
+		wick.draw_rect(r, Color(c_void, 0.8))
+		var fill: Color = LxPalette.color("ice") if on else Color(LxPalette.color("stone"), 0.8)
+		if on and LxHoodCloak.left < LxHoodCloak.WARN_S and fmod(clock_t * 6.0, 1.0) < 0.5:
+			fill = LxPalette.color("cream")
+		wick.draw_rect(Rect2(r.position + Vector2.ONE, Vector2(roundf(12.0 * clampf(f, 0.0, 1.0)), 1.0)), fill)
+	elif Lx.state != null and not bool(Lx.state.story_flags.get(LxHoodCloak.FLAG_LEARNED, false)):
+		var pad: bool = Lx.input != null and str(Lx.input.get("last_device")) == "gamepad"
+		LxCueFx.keycap(wick, top + Vector2(0.0, -2.0 + roundf(sin(clock_t * 4.0))), "L3" if pad else "SPACE", true, 1.0)
+
+
+static func _body(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name: String, has_lan: bool, clock_t: float, mod: Color, dscale: Vector2) -> bool:
 	var st: Dictionary = wick.get_meta(META, {"u": 0.0, "t": clock_t, "on": false}) as Dictionary
 	var dt: float = clampf(clock_t - float(st["t"]), 0.0, 0.1)
 	var want: bool = cloaked() and has_lan and sheet.animations.has("hood_on")
@@ -42,6 +68,8 @@ static func draw(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name:
 		t = clock_t
 	var flash_red: bool = Lx.save != null and bool(Lx.save.settings.get("flash_reduction", false))
 	var a: float = lerpf(1.0, HIDDEN_A, u)
+	if u >= 1.0 and LxHoodCloak.left > 0.0 and LxHoodCloak.left < LxHoodCloak.WARN_S: # running out: he flickers back
+		a = HIDDEN_A if fmod(clock_t * (3.0 if flash_red else 8.0), 1.0) < 0.5 else 0.86
 	var m: Color = Color(mod.r * lerpf(1.0, 0.86, u), mod.g * lerpf(1.0, 0.92, u), mod.b * lerpf(1.0, 1.12, u), mod.a * a)
 	if not LxWickHurtBeat.draw_sprite(sheet, wick, origin, anim, wick.facing, t, m, dscale):
 		return false

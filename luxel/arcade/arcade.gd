@@ -21,6 +21,10 @@ const HOST_PATH := "res://luxel/arcade/arcade_host.gd" ## loaded only when the a
 ## booth never depend on the arcade's code compiling
 
 static var host: Node = null ## the open arcade (arcade_host.gd), if any
+## The way in (ARCWALK): set by the booth just before launch("booth") and read once by the host. "uv": the booth's
+## little screen on the real screen (0..1 of the visible rect, Rect2); "snap": the frame it was on (ImageTexture, null
+## headless). Empty = no booth screen to dive into (the title, the jam end card): a plain power-on.
+static var entry: Dictionary = {}
 static var last_from := "" ## where the last night was opened from: "title", "booth" (Bell Isle's booth) or "island"
 static var touch_move := Vector2.ZERO ## the touch stick (arcade_touch.gd), -1..1 each way; zero = none
 static var path_override := ""
@@ -211,6 +215,18 @@ static func note_found() -> bool:
 	return true
 
 
+## The way in and out has played once (arcade.cfg `door_seen`): from then on a press skips it.
+static func door_seen() -> bool:
+	return bool(_load().get_value(SECTION, "door_seen", false))
+
+
+static func note_door() -> void:
+	if door_seen():
+		return
+	_load().set_value(SECTION, "door_seen", true)
+	_save()
+
+
 ## True while the arcade is open over the game.
 static func running() -> bool:
 	return host != null and is_instance_valid(host)
@@ -222,6 +238,8 @@ static func launch(from: String) -> void:
 	if running() or Lx.root == null or not available():
 		return
 	last_from = from
+	if from != "booth":
+		entry = {} # only the booth has a screen to dive into
 	note_found()
 	var script := load(HOST_PATH) as GDScript
 	if script == null or not script.can_instantiate():

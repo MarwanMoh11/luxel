@@ -374,7 +374,7 @@ func _sees_target() -> bool:
 	if not _has_player():
 		return false
 	# Shutter Hood removes <34px hearing & hides Wick from lamp cone!
-	var cloaked: bool = _is_lantern_out() and Lx.state != null and bool(Lx.state.story_flags.get("item_shutter_hood", false))
+	var cloaked: bool = _is_lantern_out() and LxHoodCloak.active()
 	if cloaked:
 		return false
 	if dist <= HEAR_R:

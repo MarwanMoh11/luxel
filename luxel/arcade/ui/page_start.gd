@@ -182,7 +182,8 @@ func draw(ci: Node2D) -> void:
 	HS.table(ci, TABLE_X, 314.0, TABLE_Y, 7.0, -1, elapsed, true)
 	var hint := _hint(rows[screens.sel])
 	LxPixelFont.draw_centered(ci, hint[0], VIEW.x * 0.5, 148.0, c(hint[1]))
-	LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_M_START_HINT"), VIEW.x * 0.5, 166.0, c("mauve"))
+	LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_M_START_HINT"), VIEW.x * 0.5, 162.0, c("mauve"))
+	screens.bezel(ci) # a machine on the island, the way out always at its foot
 
 
 ## The row's value ("" = a plain row).

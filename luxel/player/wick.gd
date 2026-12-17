@@ -276,6 +276,7 @@ func tick_sim(dt: float, world_ctx: Node) -> void:
 
 	_update_manual_aim()
 	_poll_inputs(world_ctx)
+	LxHoodCloak.tick(dt, self) # the Shutter Hood: Space with the lantern out of hand
 	WickGrab.tick_grab_hold(self, dt, world_ctx)
 	for mv_var: Variant in moves.values():
 		if mv_var is LxMove: (mv_var as LxMove).tick(dt)
@@ -450,6 +451,7 @@ func press_fire() -> bool:
 	_ensure_kit()
 	if dead or is_grabbing() or not has_lantern(): return false
 	if is_carrying(): return throw_carried(facing)
+	if lantern != null and lantern.is_out() and LxHoodCloak.owns_fire_press(self): return false # Space is the cloak's
 	if lantern != null and lantern.is_lure_active(): return try_zip()
 	if lantern != null and lantern.state == LxLantern.State.CARRIED:
 		emit_sfx("denied", global_position, false)

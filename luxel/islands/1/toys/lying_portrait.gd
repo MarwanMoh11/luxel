@@ -6,7 +6,7 @@ extends LxToy
 ##    ACCUSED_RIGHT (swings open on hinges, sets `manor_verdict="right"`), ACCUSED_WRONG (coral flare + `verdict_wrong`).
 ## 2) mode="watcher" (Hall of Shifting Eyes): Wall-shifting Portrait Eye with sweeping lamp-vision cone.
 ##    Queries LxIsland1Rule.can_cone_see_light(); powers linked `mover_wall` targets on lit Wick or thrown lantern;
-##    cloaked Wick (Shutter Hood) passes unseen; Dusk ring freezes exact state for 2.5 s; War cracks glass for 3.0 s.
+##    only the lantern is light: Wick with it out of hand passes; Dusk ring freezes exact state for 2.5 s; War cracks glass for 3.0 s.
 
 enum State { IDLE, EXPOSED, ACCUSED_RIGHT, ACCUSED_WRONG, WATCHING, ALERTED, FROZEN, CRACKED }
 
@@ -313,11 +313,12 @@ func _set_watch_power(on_now: bool) -> void:
 
 func _sample_watch_cone() -> Dictionary:
 	if LxIsland1Rule.active_instance != null:
-		return LxIsland1Rule.active_instance.can_cone_see_light(pos, current_look, cone_half_rad, cone_range, region, self)
-	var wp: Vector2 = wick_pos()
-	var rel: Vector2 = wp - pos
+		var seen: Dictionary = LxIsland1Rule.active_instance.can_cone_see_light(pos, current_look, cone_half_rad, cone_range, region, self)
+		var dark: bool = str(seen.get("target", "")) == "wick" and Lx.player is LxWick and LxHoodCloak.lantern_out(Lx.player as LxWick)
+		return {"seen": false, "target": "none", "pos": Vector2.ZERO, "alert": "calm"} if dark else seen # only the lantern is light
+	var rel: Vector2 = wick_pos() - pos
 	if rel.length() <= cone_range and (rel.length() <= 2.0 or rel.normalized().dot(current_look) >= cos(cone_half_rad)):
-		return {"seen": true, "target": "wick", "pos": wp, "alert": "spotted"}
+		return {"seen": true, "target": "wick", "pos": wick_pos(), "alert": "spotted"}
 	return {"seen": false, "target": "none", "pos": Vector2.ZERO, "alert": "calm"}
 
 

@@ -6,8 +6,13 @@ extends "res://luxel/arcade/ui/arcade_page.gd"
 ## keeps it with the initials as they stand. Then the gold earned counts up into the bank, each new achievement
 ## slides in, and the right panel turns to the table, this night's row lit (left/right flip the panel). Left: TIME,
 ## LEVEL, KILLS, BEST COMBO, CHESTS, and +N SHARDS FOR BELL ISLE for a night started from the island's booth.
-## Space/Enter/R = again, Esc = leave. screens.result: run.summary() + "meta" (gold, bank, unlocked, next), "hs"
-## (rank, id), "payout" (shards, full), "character".
+## A death ends the visit (ARCWALK, Marwan 2026-12-17: "after the person dies within the arcade, it exits them out of
+## the arcade, and then they get their shards. If they want to play, they have to stand up next to the arcade and play
+## again"): no AGAIN here. After the guard any confirm (Space, Enter, R, Esc, a click off the panel) leaves, back to
+## Bell Isle's booth (the shards burst out there) or to the title; left alone the card leaves by itself after AUTO_LEAVE
+## s once the count is done (a draining line shows it), never while initials are being entered.
+## screens.result: run.summary() + "meta" (gold, bank, unlocked, next), "hs" (rank, id), "payout" (shards, full),
+## "character", "origin".
 
 const ACH := preload("res://luxel/arcade/meta/achievements.gd")
 const SCORES := preload("res://luxel/arcade/meta/high_scores.gd")
@@ -29,6 +34,8 @@ const LETTER_X: Array[float] = [222.0, 236.0, 250.0] # the initials' left edges 
 const LETTER_Y := 92.0
 const OK_RECT := Rect2(225.0, 121.0, 30.0, 11.0)
 const BURST_SECS := 1.1
+const AUTO_LEAVE := 14.0 # s after the count is done (initials entered) the card leaves by itself
+const INPUT := preload("res://luxel/arcade/arcade_input.gd")
 
 var entering := false ## the initials are being entered
 var letters := "AAA"
@@ -97,6 +104,8 @@ func step(delta: float) -> void:
 			run.fx.play("hub_medal_gold", 0.0)
 	else:
 		_done_t += delta
+		if _done_t >= AUTO_LEAVE and not bool(game.call("leaving")):
+			game.leave() # left alone, the card goes back by itself
 	var earned := _earned()
 	if _gold_t < 0.0:
 		_gold_t = 0.0
@@ -123,6 +132,11 @@ func step(delta: float) -> void:
 		panel = "table"
 
 
+## Where leaving goes from this card: Bell Isle's booth (a paid origin) or the title.
+func _to_isle() -> bool:
+	return str(screens.result.get("origin", "title")) != "title"
+
+
 # ---- input ----
 
 func hit(p: Vector2) -> int:
@@ -146,9 +160,7 @@ func key(k: String, mouse: Vector2) -> void:
 		_entry_key(k, mouse)
 		return
 	match k:
-		"accept", "restart", "dash":
-			game.start()
-		"back":
+		"accept", "restart", "dash", "back":
 			game.leave()
 		"left", "right":
 			panel = "table" if panel == "gold" else "gold"
@@ -159,6 +171,8 @@ func key(k: String, mouse: Vector2) -> void:
 				panel = "table" if panel == "gold" else "gold"
 				_flipped = true
 				run.fx.play("ui_move", 0.0)
+			else:
+				game.leave()
 
 
 func _entry_key(k: String, mouse: Vector2) -> void:
@@ -182,7 +196,7 @@ func _entry_key(k: String, mouse: Vector2) -> void:
 				finish_entry()
 		"restart":
 			finish_entry()
-			game.start()
+			game.leave()
 		"back":
 			finish_entry()
 			game.leave()
@@ -255,10 +269,19 @@ func draw(ci: Node2D) -> void:
 		_unlock_lines(ci)
 	if _burst_t >= 0.0:
 		HS.sparks(ci, Vector2(VIEW.x * 0.5, 50.0), _burst_t, BURST_SECS)
-	if not entering and screens.elapsed > 0.8 and screens.blink():
-		LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_AGAIN"), VIEW.x * 0.5, 146.0, c("gold"), 2)
-	LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_HS_ENTER_HINT" if entering else "ARCADE_LEAVE_HINT"),
-		VIEW.x * 0.5, 166.0, c("mauve"))
+	if entering:
+		LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_HS_ENTER_HINT"), VIEW.x * 0.5, 166.0, c("mauve"))
+		return
+	# the only way on: back where the arcade was opened; to play again, open it there again
+	var back := LxStrings.fmt("ARCADE_TO_ISLE" if _to_isle() else "ARCADE_TO_TITLE", [INPUT.ok_cap()])
+	var on: bool = screens.elapsed > 0.8
+	LxPixelFont.draw_centered(ci, back, VIEW.x * 0.5, 146.0, c("gold" if on and screens.blink() else "apricot"))
+	LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_AGAIN_BOOTH" if _to_isle() else "ARCADE_AGAIN_TITLE"),
+		VIEW.x * 0.5, 156.0, c("stone"))
+	if _done_t > 0.0: # the card leaves by itself: a line drains under the way back
+		var w := roundf(120.0 * clampf(1.0 - _done_t / AUTO_LEAVE, 0.0, 1.0))
+		ci.draw_rect(Rect2(VIEW.x * 0.5 - 60.0, 166.0, 120.0, 2.0), c("night"))
+		ci.draw_rect(Rect2(VIEW.x * 0.5 - 60.0, 166.0, w, 2.0), c("mauve"))
 
 
 ## NEW HIGH SCORE in cycling palette colours, the rank under it.

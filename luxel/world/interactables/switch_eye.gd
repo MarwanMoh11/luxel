@@ -116,6 +116,11 @@ func load_state(d: Dictionary) -> void:
 	queue_redraw()
 
 
+## INTERACT: an eye switch a bolt still has to open glints and catches the lantern (LxInteractCue).
+func wants_attention() -> bool:
+	return not activated
+
+
 func _draw() -> void:
 	# Unified contact shadow under sculpted stone eye-plinth
 	_draw_ground_shadow(8.0, 3.0, Vector2(2.0, 6.0))

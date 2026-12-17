@@ -329,11 +329,11 @@
   "layers": [],
   "is_2x2_room": true,
   "design": {
-    "idea": "The Banquet Screen Hall: the Manor's night staff watch with lamps, and the house's moon gates open only in the dark. Ki: the baize door from the foyer is a moon gate that Wick's own lantern holds shut: hang it on the hook and the door opens. Sho: with the lantern out of his hand, Wick wearing the Valet's Shutter Hood pulls the cowl on and fades: the server's sweeping lamp and the doorman's ears pass him by. Ten: without the Hood the staff always catch him (the server's sweep covers the arch, the doorman hears the whole passage) and show him back to the door: the room waits for the workshop. Ketsu: the pantry door stands open in the dark; only the lantern in his hand would hold it shut, so he leaves it hung behind him and walks out hooded.",
+    "idea": "The Banquet Screen Hall: the Manor's night staff watch with lamps, and the house's moon gates open only in the dark. Ki: the baize door from the foyer is a moon gate that Wick's own lantern holds shut: hang it on the hook and the door opens. Sho: with the lantern out of his hand, Wick wearing the Valet's Shutter Hood presses Space, pulls the cowl on and fades for 5 s: the server's sweeping lamp and the doorman's ears pass him by. Ten: without the Hood the staff always catch him (the server's sweep covers the arch, the doorman hears the whole passage) and show him back to the door: the room waits for the workshop. Ketsu: the pantry door stands open in the dark; only the lantern in his hand would hold it shut, so he leaves it hung behind him and walks out hooded.",
     "kind": "puzzle",
     "beat": "ki",
-    "teaches": "A moon gate opens only in the dark and Wick's own lantern holds it shut; with the Shutter Hood and the lantern out of hand, the staff can't see or hear Wick.",
-    "aha": "Let go of the lantern and the Hood hides you: hang it by the baize door and walk the whole hall unseen.",
+    "teaches": "A moon gate opens only in the dark and Wick's own lantern holds it shut; with the Shutter Hood and the lantern out of hand, Space hides Wick from the staff for a few seconds.",
+    "aha": "Hang the lantern by the baize door, wait out of sight, then Space: the cowl comes down and Wick walks the hall unseen before it runs out.",
     "decisions": 3,
     "expert_s": 35,
     "reward": "open_r3+15sh",
@@ -358,6 +358,9 @@
           160
         ],
         "tol": 6.0
+      },
+      {
+        "op": "cloak"
       },
       {
         "op": "goto",

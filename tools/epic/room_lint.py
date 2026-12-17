@@ -172,7 +172,7 @@ VALID_DESIGN_BEATS: Set[str] = {"ki", "sho", "ten", "ketsu"}
 BEAT_LMIN_FLOOR: Dict[str, int] = {"ki": 3, "sho": 5, "ten": 8, "ketsu": 8}
 VALID_SOLUTION_OPS: Set[str] = {
     "goto", "shoot", "beam", "throw", "recall", "zip", "dash", "glide", "lens",
-    "sunflare", "interact", "push", "rotate", "carry", "throw_carried",
+    "sunflare", "cloak", "interact", "push", "rotate", "carry", "throw_carried",
     "mount", "dismount", "ring", "stand_on", "wait_phase",
     "wait", "wait_until", "clear", "expect", "expect_exit",
 }
