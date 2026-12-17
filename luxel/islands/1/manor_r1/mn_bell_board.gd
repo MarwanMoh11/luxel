@@ -2,14 +2,14 @@ class_name LxMnBellBoard
 extends LxLoreStone
 ## The servants' bell board on the front of the Grand Foyer's gallery (1:manor_r1), hung beside the three suspects:
 ## three staff bells over tabs in the suspects' colours (the Butler plum, the Choir master blue, the Steward coral).
-## Read like a lore stone (string_id, signal, persist): it states the case, not a rule. It hangs on the wall (`hang` px
-## above its read point), so it blocks nothing; once read its bells catch the light. `auto_read` (s): on the first
+## Read like a lore stone (string_id, signal, persist): it states the case, not a rule. It hangs from the gallery's
+## handrail on two brass rail hooks and chains (LxMnRailHang; its pos is the read point on the hall floor below), so it
+## blocks nothing; once read its bells catch the light. `auto_read` (s): on the first
 ## visit, that long after Wick comes in, the board rings its three bells and says its line by itself (no E), so the
 ## case reaches every player; read once, it stays read (saved like any persist lore stone).
 
 const FOYER_SHEET: String = "res://luxel/art/props/manor_foyer.json"
 
-var hang_px: float = 6.0
 var auto_read: float = -1.0
 var _sheet: LxSpriteSheet = null
 var _auto_t: float = -1.0
@@ -24,14 +24,16 @@ const REPEAT_QUIET_MS: int = 15000
 # good; a read board (saved) never beckons again. Look only.
 const BECKON_FADE_S: float = 1.0
 const TAB_COLS: Array[String] = ["plum", "sky", "coral"]
-const BELL_XS: Array[float] = [-8.0, -1.0, 6.0]
+const BELL_XS: Array[float] = [-7.0, 0.0, 7.0]
+const HOOK_XS: Array[float] = [-9.0, 8.0] # the board's two screw eyes
+const BOARD_W: float = 24.0
+const BOARD_H: float = 16.0
 var beckon_a: float = -1.0
 var _bk_ov: LxMnPantryOverlay = null
 
 
 func _toy_setup() -> void:
 	super._toy_setup()
-	hang_px = float(props.get("hang", 6.0))
 	_sheet = LxSpriteSheet.load_sheet(FOYER_SHEET)
 	radius = maxf(16.0, radius)
 	auto_read = float(props.get("auto_read", -1.0))
@@ -101,10 +103,11 @@ func get_solid_rect() -> Rect2:
 
 
 func get_light_pool() -> Vector4:
+	var cy: float = pos.y + _top() + BOARD_H * 0.5
 	if _glow_t > 0.0:
-		return Vector4(pos.x, pos.y - hang_px - 10.0, 36.0, 0.7)
+		return Vector4(pos.x, cy, 36.0, 0.7)
 	if beckon_a > 0.0 and active:
-		return Vector4(pos.x, pos.y - hang_px - 10.0, 30.0, 0.55 * beckon_a)
+		return Vector4(pos.x, cy, 30.0, 0.55 * beckon_a)
 	return Vector4.ZERO
 
 
@@ -120,8 +123,20 @@ func _tick_beckon(dt: float) -> void:
 		_bk_ov.refresh(show)
 
 
+## The board's top edge in local space (it hangs from the handrail, whatever its read point on the floor).
+func _top() -> float:
+	return LxMnRailHang.top_local(pos.y)
+
+
+## The board in world space (its outline included).
 func _board_rect() -> Rect2:
-	return Rect2(pos + Vector2(-13.0, -hang_px - 21.0), Vector2(26.0, 22.0))
+	return Rect2(pos + Vector2(-BOARD_W * 0.5 - 1.0, _top() - 1.0), Vector2(BOARD_W + 2.0, BOARD_H + 2.0))
+
+
+## Art box for tests/luxel/demo_overlap_check: the board and the hooks over the rail (local).
+func get_draw_rect() -> Rect2:
+	return Rect2(Vector2(-BOARD_W * 0.5 - 1.0, LxMnRailHang.RAIL_Y - roundf(pos.y) - 2.0),
+		Vector2(BOARD_W + 3.0, LxMnRailHang.TOP_Y - LxMnRailHang.RAIL_Y + BOARD_H + 4.0))
 
 
 ## Above the dark: the board's outline (void, then gold breathing) and its three bells lit in the suspects' colours.
@@ -135,7 +150,7 @@ func _draw_beckon() -> void:
 	_bk_ov.draw_rect(r.grow(2.0), Color(PAL["void"] as Color, 0.7 * a), false, 1.0)
 	_bk_ov.draw_rect(r.grow(1.0), Color(PAL["gold"] as Color, 0.85 * a * br), false, 1.0)
 	for i: int in range(BELL_XS.size()):
-		var b: Vector2 = (pos + Vector2(BELL_XS[i], -hang_px - 14.0)).round()
+		var b: Vector2 = (pos + Vector2(BELL_XS[i], _top() + 6.0)).round()
 		_bk_ov.draw_rect(Rect2(b - Vector2(2.0, 1.0), Vector2(5.0, 5.0)), Color(PAL["void"] as Color, 0.8 * a))
 		_bk_ov.draw_rect(Rect2(b - Vector2(1.0, 0.0), Vector2(3.0, 3.0)), Color(LxPalette.color(TAB_COLS[i]), a))
 		_bk_ov.draw_rect(Rect2(b, Vector2.ONE), Color(PAL["cream"] as Color, a * br))
@@ -145,9 +160,12 @@ func _draw() -> void:
 	if _sheet == null:
 		super._draw()
 		return
-	_sheet.draw_prop(self, Vector2(0.0, -hang_px), "bell_board", 0.0, Color.WHITE, -1)
+	var top: float = _top()
+	LxMnRailHang.draw_shadow(self, Rect2(-BOARD_W * 0.5, top, BOARD_W, BOARD_H))
+	_sheet.draw_prop(self, Vector2(0.0, top), "bell_board", 0.0, Color.WHITE, -1)
+	LxMnRailHang.draw_hooks(self, pos.y, HOOK_XS)
 	var red: bool = LxHudFx.flash_reduced()
 	if read_done or _hover or (not red and fmod(_clock, 3.1) < 0.16):
 		var c_cream: Color = PAL["cream"] as Color
-		for bx: float in [-8.0, -1.0, 6.0]:
-			draw_rect(Rect2(bx, -hang_px - 12.0, 1.0, 1.0), c_cream)
+		for bx: float in BELL_XS:
+			draw_rect(Rect2(bx - 1.0, top + 6.0, 1.0, 1.0), c_cream)

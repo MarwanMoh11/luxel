@@ -25,6 +25,20 @@ EYE_L = (12, 14)
 EYE_R = (18, 14)
 
 
+
+# HANGFIX (2026-12-17): the 40-tall frames ran 7 px past the wainscot onto the landing's floor (the wall face is rows 0-32),
+# so each painting is trimmed to 33 rows: the canvas's empty void band above the heads (rows 4-7), the empty void below
+# the busts (34-35) and the middle row of the bottom rail (37) go; the frame still sits flat on the wall, foot on the base.
+PORTRAIT_KEEP = [0, 1, 2, 3] + list(range(8, 34)) + [36, 38, 39]
+BACK_KEEP = [y for y in range(40) if not 10 <= y <= 16]
+
+
+def _keep_rows(im: Image.Image, rows: list[int]) -> Image.Image:
+    out = Image.new("RGBA", (im.width, len(rows)), (0, 0, 0, 0))
+    for i, y in enumerate(rows):
+        out.paste(im.crop((0, y, im.width, y + 1)), (0, i))
+    return out
+
 # ----------------------------------------------------------------------------------------------- the portraits
 def _frame(c: PCanvas) -> None:
     """Identical gilt frame for all three (no colour gives the culprit away): 32 x 40, canvas x 4..27, y 4..35."""
@@ -415,10 +429,10 @@ def chute_mid(f: int) -> Image.Image:
 
 def build_verdict() -> list[tuple[str, str, list[PropDef]]]:
     props: list[PropDef] = [
-        static_prop("portrait_butler", portrait_butler(), anchor=(16, 20), role="landmark", placement="lying_portrait look=verdict"),
-        static_prop("portrait_choir", portrait_choir(), anchor=(16, 20), role="landmark", placement="lying_portrait look=verdict"),
-        static_prop("portrait_steward", portrait_steward(), anchor=(16, 20), role="landmark", placement="lying_portrait look=verdict"),
-        static_prop("portrait_back", portrait_back(), anchor=(0, 20), role="landmark", placement="the swung portrait"),
+        static_prop("portrait_butler", _keep_rows(portrait_butler(), PORTRAIT_KEEP), anchor=(16, 20), role="landmark", placement="lying_portrait look=verdict"),
+        static_prop("portrait_choir", _keep_rows(portrait_choir(), PORTRAIT_KEEP), anchor=(16, 20), role="landmark", placement="lying_portrait look=verdict"),
+        static_prop("portrait_steward", _keep_rows(portrait_steward(), PORTRAIT_KEEP), anchor=(16, 20), role="landmark", placement="lying_portrait look=verdict"),
+        static_prop("portrait_back", _keep_rows(portrait_back(), BACK_KEEP), anchor=(0, 20), role="landmark", placement="the swung portrait"),
         PropDef(key="servant_bell", frames=[servant_bell(i) for i in (1, 0, 1, 2)], anchor=(3, 5), ms=[90.0] * 4),
         static_prop("cord_tassel", cord_tassel(), anchor=(3, 0), placement="mv_bellpull handle"),
         PropDef(key="trapdoor_open", frames=[trapdoor_open(i) for i in range(3)], anchor=(12, 12), ms=[70.0, 70.0, 1000.0], layer="ground"),

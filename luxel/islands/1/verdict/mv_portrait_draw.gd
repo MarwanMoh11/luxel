@@ -9,8 +9,11 @@ extends RefCounted
 
 const SHEET: String = "res://luxel/art/props/manor_verdict.json"
 const PAL: Dictionary = LxPalette.PAL
-const EYE_L: Vector2 = Vector2(-4.0, -6.0)
-const EYE_R: Vector2 = Vector2(2.0, -6.0)
+const EYE_L: Vector2 = Vector2(-4.0, -10.0)
+const EYE_R: Vector2 = Vector2(2.0, -10.0)
+## The frame: 32 x 33 from 20 px above the portrait's point, so its foot sits on the wainscot's base (HANGFIX 2026-12-17:
+## the old 40-tall frame ran 7 px onto the landing's floor).
+const FRAME := Rect2(-16.0, -20.0, 32.0, 33.0)
 const SWING_SECS: float = 0.55
 
 static var _sheet: LxSpriteSheet = null
@@ -39,18 +42,18 @@ static func draw(p: LxLyingPortrait) -> void:
 			sh.draw_prop(p, Vector2(half_w, 0.0), key, 0.0)
 			p.draw_set_transform(Vector2.ZERO)
 		else:
-			p.draw_rect(Rect2(Vector2(-half_w + 2.0, -18.0), Vector2(8.0, 40.0)), Color(c_void, 0.45))
+			p.draw_rect(Rect2(Vector2(-half_w + 2.0, -19.0), Vector2(8.0, 32.0)), Color(c_void, 0.45))
 			sh.draw_prop(p, Vector2(-half_w, 0.0), "portrait_back", 0.0)
 		_draw_spill(p)
 		return
-	# hanging: a soft shadow on the wainscot, the painting, then the live eyes
-	p.draw_rect(Rect2(Vector2(-half_w + 2.0, -17.0), Vector2(32.0, 40.0)), Color(c_void, 0.40))
+	# hanging flat on the wall: a soft shadow on the wainscot (kept on the wall face), the painting, then the live eyes
+	p.draw_rect(Rect2(FRAME.position + Vector2(1.0, 1.0), FRAME.size - Vector2(0.0, 1.0)), Color(c_void, 0.40))
 	sh.draw_prop(p, Vector2.ZERO, key, 0.0)
 	var wrong: bool = p.state == LxLyingPortrait.State.ACCUSED_WRONG
 	var red: bool = LxHudFx.flash_reduced()
 	if wrong:
 		var c_coral: Color = PAL["coral"] as Color
-		var r := Rect2(Vector2(-half_w, -20.0), Vector2(32.0, 40.0))
+		var r := FRAME
 		p.draw_rect(r.grow(-1.0), c_coral, false, 1.0)
 		if p._flare_t > 0.0 and not red:
 			p.draw_rect(r.grow(1.0), PAL["cream"] as Color, false, 1.0)
@@ -96,11 +99,11 @@ static func _draw_spill(p: LxLyingPortrait) -> void:
 	var red: bool = LxHudFx.flash_reduced()
 	var c_gold: Color = PAL["gold"] as Color
 	var c_cream: Color = PAL["cream"] as Color
-	var wedge := PackedVector2Array([Vector2(-11.0, 18.0), Vector2(11.0, 18.0), Vector2(20.0, 46.0), Vector2(-20.0, 46.0)])
+	var wedge := PackedVector2Array([Vector2(-11.0, 12.0), Vector2(11.0, 12.0), Vector2(20.0, 40.0), Vector2(-20.0, 40.0)])
 	p.draw_colored_polygon(wedge, Color(c_gold, 0.20 * k))
-	var core := PackedVector2Array([Vector2(-6.0, 18.0), Vector2(6.0, 18.0), Vector2(10.0, 40.0), Vector2(-10.0, 40.0)])
+	var core := PackedVector2Array([Vector2(-6.0, 12.0), Vector2(6.0, 12.0), Vector2(10.0, 40.0), Vector2(-10.0, 40.0)])
 	p.draw_colored_polygon(core, Color(c_cream, 0.14 * k))
-	p.draw_rect(Rect2(Vector2(-12.0, -18.0), Vector2(24.0, 36.0)), Color(c_gold, 0.16 * k))
+	p.draw_rect(Rect2(Vector2(-12.0, -18.0), Vector2(24.0, 29.0)), Color(c_gold, 0.16 * k))
 	if not red:
 		for m: int in 7:
 			var mx: float = -14.0 + fposmod(float(m) * 9.7, 28.0)

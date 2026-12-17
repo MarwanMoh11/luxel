@@ -255,30 +255,28 @@ def door_candle() -> Image.Image:
 
 # ----------------------------------------------------------------------------------------------- the servants' bell board
 def bell_board() -> Image.Image:
-    """The servants' bell board, 24 x 20, hung on the gallery's front: a walnut board with a bell crest and three bells on
-    coiled springs, each over a tab in its suspect's colour (the Butler plum, the Choir master blue, the Steward coral)."""
-    W, H = 24, 20
+    """The servants' bell board, 24 x 16, hung from the gallery's handrail (HANGFIX 2026-12-17: it floated over the
+    balustrade with nothing holding it; mn_bell_board.gd draws the two brass rail hooks and chains down to the screw eyes
+    in its top corners): a walnut board with three bells on coiled springs, each over a tab in its suspect's colour (the
+    Butler plum, the Choir master blue, the Steward coral). Top edge = row 0 of the content."""
+    W, H = 24, 16
     c = PCanvas(W, H)
-    c.rect(0, 2, W, 18, "plum")
-    c.box(0, 2, W, 18, "night")
-    c.hline(1, W - 2, 3, "wine")
-    c.rect(9, 0, 6, 4, "plum")                               # crest with a gilt bell
-    c.box(9, 0, 6, 4, "night")
-    c.set(11, 1, "gold")
-    c.set(12, 1, "gold")
-    c.hline(10, 13, 2, "apricot")
+    c.rect(0, 0, W, H, "plum")
+    c.box(0, 0, W, H, "night")
+    c.hline(1, W - 2, 1, "wine")
+    for x in (3, 20):                                        # brass screw eyes the chains hook into
+        c.set(x, 0, "gold")
+        c.set(x, 1, "apricot")
     for i, (x, tab) in enumerate(((5, "mauve"), (12, "blue"), (19, "coral"))):
-        c.vline(x, 4, 7, "stone")                            # the coiled spring
-        for y in (5, 7):
-            c.set(x - 1, y, "mauve")
-            c.set(x + 1, y - 1, "mauve")
-        c.rect(x - 2, 8, 5, 4, "apricot")                    # the bell
-        c.hline(x - 3, x + 3, 12, "gold")
-        c.vline(x - 2, 8, 11, "gold")
-        c.set(x, 13, "night")
-        c.rect(x - 2, 15, 5, 3, tab)                         # the name tab in the suspect's colour
-        c.hline(x - 2, x + 2, 15, "cream" if i == 1 else "stone")
-        _ = i
+        c.vline(x, 2, 4, "stone")                            # the coiled spring
+        c.set(x - 1, 3, "mauve")
+        c.set(x + 1, 2, "mauve")
+        c.rect(x - 2, 5, 5, 3, "apricot")                    # the bell
+        c.hline(x - 3, x + 3, 8, "gold")
+        c.vline(x - 2, 5, 7, "gold")
+        c.set(x, 9, "night")
+        c.rect(x - 2, 11, 5, 3, tab)                         # the name tab in the suspect's colour
+        c.hline(x - 2, x + 2, 11, "cream" if i == 1 else "stone")
     return c.finalize(W + 2, H + 2, do_rim=False, align_bottom=1)
 
 
@@ -343,7 +341,7 @@ def build_foyer() -> list[tuple[str, str, list[PropDef]]]:
         static_prop("balcony_shut", balcony_doors(False), anchor=(16, 8), role="landmark", placement="mn_foyer_door"),
         static_prop("balcony_open", balcony_doors(True), anchor=(16, 8), role="landmark", placement="mn_foyer_door"),
         static_prop("door_candle", door_candle(), anchor=(6, 23), placement="mn_door_candle"),
-        static_prop("bell_board", bell_board(), anchor=(13, 21), role="landmark", placement="mn_bell_board"),
+        static_prop("bell_board", bell_board(), anchor=(13, 1), role="landmark", placement="mn_bell_board; anchor = the board's top edge, centre (it hangs from the handrail)"),
         static_prop("chute_hatch", chute_hatch(), anchor=(12, 11), placement="entrance hall north wall face; anchor = the wall foot"),
     ]
     return [("manor_foyer", "Grand Foyer", props)]

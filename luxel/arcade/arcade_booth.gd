@@ -1,6 +1,6 @@
 extends LxInteractable
 ## The Arcade booth on Bell Isle's overworld (1:overworld, beside the river road east of the Sundial Plaza): a
-## night-fair lantern booth with a striped canopy, a lamp-ringed ARCADE marquee and a little lantern wheel (sheet
+## night-fair arcade stall, an arcade cabinet under a striped canopy, a lamp-ringed ARCADE marquee and a lantern wheel (sheet
 ## luxel/art/props/arcade_booth, drawn by tools/epic/themes/props/sets_arcade_booth.py). Its own warm pool lights the
 ## lawn; sparkles twinkle round the marquee and the wheel; a soft chime plays when Wick comes near and the lamps chase
 ## faster. E: PLAY THE ARCADE plays the way in (booth_scene.gd: Wick steps to the counter, the camera eases onto the
@@ -14,9 +14,9 @@ const GLOW_KEY := "arcade_booth_glow" ## its lamps, letters and lanterns alone, 
 const GLOW_LAYER := 6 ## the world-following layer above the night (as the shards use)
 const PAYOUT_PATH := "res://luxel/arcade/meta/arcade_payout.gd"
 const SCENE := preload("res://luxel/arcade/booth_scene.gd")
-## The booth's little arcade screen inside its opening (local px, 16:9 at 1x): it powers on before the dive and the
-## host's picture grows out of it (and shrinks back into it on the way out).
-const SCREEN := Rect2(-12.0, -37.0, 24.0, 14.0)
+## The cabinet's screen glass in the sheet (local px; sets_arcade_booth.py GLASS, 25 x 14 = 16:9): the way in lights
+## it, the host's picture grows out of exactly these pixels and shrinks back into them on the way out.
+const SCREEN := Rect2(-12.0, -34.0, 25.0, 14.0)
 const NEAR_R := 84.0 ## px: Wick this close wakes the chime and the faster chase
 const CHIME_GAP := 7.0 ## s between two near-chimes
 const JACKPOT_TIME := 2.6 ## s of the payout flourish
@@ -266,34 +266,37 @@ func _spray(count: int, speed: float) -> void:
 		_motes = _motes.slice(_motes.size() - 60)
 
 
-## The booth's little screen (above the night, inside its opening): a dot, a line, then the picture opens; on the
-## way back it dims out.
+## The cabinet's screen while the way in or back plays (above the night, only on the glass's own pixels, which the
+## sheet already draws in attract mode). In: the coin flash washes the glass, LUXEL lights letter by letter, a sync
+## line runs down it. Back: the glass dark with the power-off's dot, fading back to the attract loop.
 func _draw_screen(ci: CanvasItem, c: Dictionary, k: float) -> void:
-	var r := SCREEN
-	var mid := r.get_center().round()
-	ci.draw_rect(r.grow(1.0), c["dusk"]) # its bezel
-	ci.draw_rect(r, c["void"])
-	if k < 0.2: # a dot that grows
-		var d := 2.0 + roundf(k / 0.2 * 2.0)
-		ci.draw_rect(Rect2(mid - Vector2(d, d) * 0.5, Vector2(d, d)), c["cream"])
+	var g := SCREEN
+	var phase := str(_scene.get("phase"))
+	if phase == "back":
+		var dark: Color = c["void"]
+		dark.a = clampf(k * 1.6, 0.0, 1.0)
+		ci.draw_rect(g, dark)
+		var dot: Color = c["cream"]
+		dot.a = clampf(k * 2.0 - 0.2, 0.0, 1.0)
+		ci.draw_rect(Rect2(g.get_center().floor() - Vector2(1, 1), Vector2(2, 2)), dot)
 		return
-	if k < 0.45: # the line across
-		var w := maxf(2.0, roundf(r.size.x * (k - 0.2) / 0.25))
-		ci.draw_rect(Rect2(Vector2(mid.x - roundf(w * 0.5), mid.y - 1.0), Vector2(w, 2.0)), c["cream"])
+	if k < 0.25: # the coin: the glass flashes and settles
+		var wash: Color = c["cream"]
+		wash.a = (1.0 - k / 0.25) * (0.35 if LxHudFx.flash_reduced() else 0.8)
+		ci.draw_rect(g, wash)
 		return
-	var h := maxf(2.0, roundf(r.size.y * minf(1.0, (k - 0.45) / 0.4)))
-	var band := Rect2(Vector2(r.position.x, mid.y - roundf(h * 0.5)), Vector2(r.size.x, h))
-	ci.draw_rect(band, c["night"])
-	# the picture: the arcade's night, a ring of foes round a light (2 px dots, the game's grid)
-	if k > 0.6:
-		for i in 8:
-			var a := TAU * float(i) / 8.0 + _clock * 0.8
-			var p := (mid + Vector2(cos(a) * 8.0, sin(a) * 4.0)).round()
-			if band.has_point(p):
-				ci.draw_rect(Rect2(p, Vector2(2, 2)), c["coral"] if i % 2 == 0 else c["rose"])
-		ci.draw_rect(Rect2(mid - Vector2(1, 1), Vector2(2, 2)), c["gold"])
-	ci.draw_rect(Rect2(band.position, Vector2(band.size.x, 1.0)), c["cream"]) # the opening's bright edges
-	ci.draw_rect(Rect2(Vector2(band.position.x, band.end.y - 1.0), Vector2(band.size.x, 1.0)), c["cream"])
+	var lit := clampf((k - 0.25) / 0.45, 0.0, 1.0) # the letters light left to right
+	var word := "LUXEL"
+	var at := g.position + Vector2(3.0, 3.0)
+	for i in word.length():
+		if float(i) / float(word.length()) < lit:
+			LxPixelFont.draw(ci, word[i], at + Vector2(i * 4.0, 0.0), c["cream"], 1, Color(0, 0, 0, 0))
+	ci.draw_rect(Rect2(g.position + Vector2(7.0, 11.0), Vector2(g.size.x - 14.0, 1.0)), c["gold"]) # coin taken
+	if k > 0.7: # the sync line runs down the glass
+		var y := floorf(g.position.y + (g.size.y - 2.0) * (k - 0.7) / 0.3)
+		var line: Color = c["cream"]
+		line.a = 0.6
+		ci.draw_rect(Rect2(Vector2(g.position.x, y), Vector2(g.size.x, 2.0)), line)
 
 
 func _draw() -> void:

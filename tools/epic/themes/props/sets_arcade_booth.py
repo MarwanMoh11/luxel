@@ -1,10 +1,11 @@
 """The Arcade booth (sheet `arcade_booth`, Bell Isle overworld beside the river road east of the Sundial Plaza).
 
-A night-fair lantern booth: a striped canopy over a wooden counter, a lamp-ringed marquee that reads ARCADE in the
-game's 3x5 font, a lantern hanging inside, firefly jars on the shelf, and beside it a little lantern wheel on a
+A night-fair arcade stall: a striped canopy over an arcade cabinet built into a wooden counter (its screen in a
+black bezel, a coin strip, a joystick and two buttons on the deck, a coin door with the lantern crest), a lamp-ringed
+marquee that reads ARCADE in the game's 3x5 font, and beside it a little lantern wheel on a
 wooden trestle with six coloured lanterns riding its rim. Bunting runs from the marquee to the wheel.
 Eight frames (110 ms): the marquee's lamps chase round the board, a glint sweeps the letters, the wheel turns one
-car's spacing, the inside lantern and the jars flicker. The toy (luxel/arcade/arcade_booth.gd) draws the sparkles,
+car's spacing, the screen plays its attract loop (a ring of foes round a light, a blinking score). The toy (luxel/arcade/arcade_booth.gd) draws the sparkles,
 the light pool and the jackpot flourish on top; it reads the anchor (the counter's front, middle) as its `pos`.
 Wood is night / plum / wine / coral, canvas wine and cream, brass gold and apricot; light falls from the top-left.
 Run (writes luxel/art/props/arcade_booth.{png,json}; a 4x preview strip goes to argv[1] if given):
@@ -33,6 +34,7 @@ WHEEL_R = 11
 GLYPHS = {
     "A": ".#.#.#####.##.#", "R": "##.#.###.#.##.#", "C": ".###..#..#...##",
     "D": "##.#.##.##.###.", "E": "####..##.#..###",
+    "L": "#..#..#..#..###", "U": "#.##.##.##.####", "X": "#.##.#.#.#.##.#",
 }
 CAR_COLS = [("gold", "cream"), ("rose", "cream"), ("lime", "cream"), ("apricot", "gold"), ("ice", "cream"),
             ("coral", "apricot")]
@@ -131,58 +133,86 @@ def _canopy(c: PCanvas) -> None:
         c.set(fx - 1, top - 3, "cream")
 
 
+# The cabinet's screen: a 16:9 glass (25 x 14 canvas px) set in the cabinet face under the canopy. The toy
+# (luxel/arcade/arcade_booth.gd SCREEN) and the arcade's way in (arcade_door.gd) use exactly these pixels:
+# canvas x 10..34, y 35..48 = local (x - 22, y - 69) = Rect2(-12, -34, 25, 14).
+GLASS = (10, 35, 25, 14)
+
+
+def _glass(c: PCanvas, f: int) -> None:
+    """The screen in attract mode: the arcade's own title, LUXEL in gold on its night, a light sweeping the letters,
+    and a coin line that blinks under it (the start card the arcade opens on)."""
+    gx, gy, gw, gh = GLASS
+    for y in range(gy, gy + gh):
+        for x in range(gx, gx + gw):
+            c.set(x, y, "night" if (y - gy) % 3 == 2 else "deep")
+    word = "LUXEL"
+    tx = gx + (gw - (len(word) * 4 - 1)) // 2
+    ty = gy + 3
+    for li, ch in enumerate(word):
+        bits = GLYPHS[ch]
+        for r in range(5):
+            for col in range(3):
+                if bits[r * 3 + col] == "#":
+                    lit = li == f % len(word) and f < len(word) * 1 + 3
+                    c.set(tx + li * 4 + col, ty + r + 1, "dusk")
+                    c.set(tx + li * 4 + col, ty + r, "cream" if lit else ("gold" if r < 3 else "apricot"))
+    if f % 4 < 2: # INSERT COIN: a blinking line of dots under the title
+        for x in range(gx + 7, gx + gw - 7, 2):
+            c.set(x, gy + 11, "ice")
+    # the glass's curve: a soft highlight in the top-left corner
+    c.set(gx, gy, "blue"); c.set(gx + 1, gy, "blue"); c.set(gx, gy + 1, "blue")
+
+
 def _body(c: PCanvas, f: int) -> None:
-    """Posts, the lit inside with its lantern and jars, and the counter (y 53..69)."""
-    # inside: the back wall, warm where the lantern lights it
-    lx, ly = BOOTH_CX, 41
-    for y in range(32, 53):
-        for x in range(7, 39):
-            d = math.hypot(x - lx, (y - ly) * 1.2)
-            if d < 6:
-                col = "wine" if (x + y) % 2 == 0 else "plum"
-            elif d < 11:
-                col = "plum" if (x + y) % 2 == 0 else "dusk"
-            else:
-                col = "dusk" if (x * 3 + y) % 5 else "night"
-            c.set(x, y, col)
-    for x in range(10, 38, 6):                        # plank seams
-        c.vline(x, 33, 52, "night")
-    c.hline(7, 38, 32, "void")                        # shade under the canopy
-    c.hline(7, 38, 33, "night")
-    # the hanging lantern
-    c.vline(lx, 33, 35, "stone")
-    c.rect(lx - 2, 36, 5, 1, "night")
-    flick = f % 3
-    c.rect(lx - 2, 37, 5, 6, "night")
-    c.rect(lx - 1, 37, 3, 5, "apricot")
-    c.set(lx, 38 + (1 if flick == 1 else 0), "cream")
-    c.set(lx, 39, "cream" if flick != 2 else "gold")
-    c.set(lx - 1, 37, "gold")
-    c.rect(lx - 2, 43, 5, 1, "night")
-    c.set(lx, 44, "gold")
-    # the shelf with firefly jars
-    c.hline(8, 37, 49, "wine")
-    c.hline(8, 37, 50, "plum")
-    jar_cols = ["lime", "gold", "rose", "lime"]
-    for j, jx in enumerate((10, 15, 28, 33)):
-        c.hline(jx + 1, jx + 2, 44, "stone")          # cork
-        c.rect(jx, 45, 4, 4, "deep")
-        c.vline(jx, 45, 48, "sky")                    # lit glass side
-        c.hline(jx, jx + 3, 48, "blue")
-        if (f + j * 3) % 4 != 3:                      # the firefly inside blinks
-            c.rect(jx + 1, 46, 2, 2, jar_cols[j])
-            c.set(jx + 1 + ((f + j) % 2), 46, "cream")
-    # posts with brass rings
-    for px, lit in ((5, True), (38, False)):
-        c.vline(px, 30, 54, "wine" if lit else "plum")
-        c.vline(px + 1, 30, 54, "plum" if lit else "night")
+    """The arcade cabinet the stall is built round: side panels holding up the canopy, the screen in its bezel, a
+    coin strip, the control deck on the counter (a joystick and two buttons) and the coin door (y 53..69)."""
+    top, bot = 31, 52
+    # the cabinet's back, in the canopy's shade
+    c.rect(7, 32, 32, 21, "night")
+    c.hline(7, 38, 32, "void")
+    # side panels (the stall's posts): wood with brass bands, lit on the left
+    for x0, lit in ((4, True), (37, False)):
+        c.rect(x0, top, 3, bot - top + 2, "wine" if lit else "plum")
+        c.vline(x0 + (2 if lit else 0), top, bot + 1, "plum" if lit else "night")
+        c.vline(x0 + (0 if lit else 2), top, bot + 1, "coral" if lit else "dusk")
         for ry in (36, 46):
-            c.set(px, ry, "gold"); c.set(px + 1, ry, "apricot")
-    # counter
+            c.hline(x0, x0 + 2, ry, "gold" if lit else "apricot")
+    # the bezel round the glass: a black frame with a thin brass lip, rounded corners
+    gx, gy, gw, gh = GLASS
+    bx0, by0, bx1, by1 = gx - 2, gy - 2, gx + gw + 1, gy + gh + 1
+    c.rect(bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1, "void")
+    c.hline(bx0 + 1, bx1 - 1, by0, "dusk")
+    c.vline(bx0, by0 + 1, by1 - 1, "dusk")
+    c.set(bx0, by0, "night"); c.set(bx1, by0, "night"); c.set(bx0, by1, "night"); c.set(bx1, by1, "night")
+    c.hline(gx - 1, gx + gw, gy - 1, "plum")             # the lip, lit along the top
+    c.hline(gx - 1, gx + gw, gy + gh, "night")
+    c.set(gx - 1, gy - 1, "gold"); c.set(gx + gw, gy - 1, "apricot")
+    _glass(c, f)
+    # the coin strip under the screen: two slots that glow, a brass rail
+    c.hline(7, 38, 51, "plum")
+    c.hline(7, 38, 52, "dusk")
+    for sx in (18, 25):
+        c.rect(sx, 51, 3, 2, "night")
+        c.set(sx + 1, 51, "gold" if (f // 2) % 2 == 0 or sx == 18 else "apricot")
+        c.set(sx + 1, 52, "apricot")
+    # the counter: its top is the control deck
     c.hline(3, 42, 53, "coral")
     c.hline(3, 42, 54, "wine")
     c.hline(3, 42, 55, "plum")
     c.set(3, 53, "apricot")
+    # the joystick: a stick from the deck with a rose ball, its shadow on the deck
+    c.vline(14, 50, 53, "stone")
+    c.vline(15, 51, 53, "dusk")
+    c.rect(13, 48, 3, 2, "rose")
+    c.set(13, 48, "cream")
+    c.set(15, 49, "wine")
+    c.hline(13, 16, 54, "plum")
+    # two buttons, the first lit
+    for bxk, col, shade in ((27, "gold", "apricot"), (31, "coral", "wine")):
+        c.hline(bxk, bxk + 2, 52, col)
+        c.hline(bxk, bxk + 2, 53, shade)
+        c.set(bxk, 52, "cream" if col == "gold" else "apricot")
     for y in range(56, BASE_Y + 1):
         for x in range(4, 42):
             c.set(x, y, "plum")
@@ -192,7 +222,7 @@ def _body(c: PCanvas, f: int) -> None:
     c.vline(41, 56, BASE_Y, "night")
     c.hline(4, 41, BASE_Y - 1, "dusk")
     c.hline(4, 41, BASE_Y, "night")
-    # the medallion: a brass ring with a lantern in it, and a painted moon either side
+    # the coin door: a brass ring with a lantern in it (the booth's crest), a moon stud either side
     mx, my = BOOTH_CX, 61
     for y in range(my - 5, my + 6):
         for x in range(mx - 5, mx + 6):
@@ -204,10 +234,10 @@ def _body(c: PCanvas, f: int) -> None:
     c.rect(mx - 1, my - 2, 3, 4, "apricot")
     c.set(mx, my - 1, "cream")
     c.set(mx, my - 3, "gold")
-    for dx in (11, 33):                               # two brass studs in diamond plates
+    for dx in (11, 33):
         c.set(dx, 59, "apricot"); c.set(dx - 1, 60, "apricot"); c.set(dx + 1, 60, "wine"); c.set(dx, 61, "wine")
         c.set(dx, 60, "gold")
-    c.hline(4, 41, 56, "wine")                        # a trim line under the counter top
+    c.hline(4, 41, 56, "wine")
 
 
 def _wheel(c: PCanvas, f: int) -> None:
@@ -284,7 +314,7 @@ GLOW_BOTTOM = 51  # frame rows from here down stay in the body only
 
 
 def glow(im: Image.Image) -> Image.Image:
-    """The lit pixels only (lamps, letters, lanterns, jars, the wheel's cars and hub, the medallion), for the toy to
+    """The lit pixels only (lamps, letters, the screen, the wheel's cars and hub, the medallion), for the toy to
     draw again above the night. The canopy's cream stripes and its brass ridge are cloth and trim: left out, and so is
     everything below frame row GLOW_BOTTOM (the counter's medallion, the wheel's lowest car), where Wick in front of
     the booth would be drawn over."""
@@ -294,7 +324,8 @@ def glow(im: Image.Image) -> Image.Image:
     for y in range(im.height):
         for x in range(im.width):
             p = src[x, y]
-            if p[3] and p[:3] in lit and y < GLOW_BOTTOM and not (15 <= y <= 34 and 3 <= x <= 45):
+            in_glass = GLASS[0] + 1 <= x < GLASS[0] + 1 + GLASS[2] and GLASS[1] + 1 <= y < GLASS[1] + 1 + GLASS[3]
+            if p[3] and (in_glass or (p[:3] in lit and y < GLOW_BOTTOM and not (15 <= y <= 34 and 3 <= x <= 45))):
                 dst[x, y] = p
     return out
 

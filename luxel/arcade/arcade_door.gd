@@ -106,13 +106,11 @@ func _vis() -> Vector2:
 	return host.get_viewport().get_visible_rect().size
 
 
-## The booth's screen in host pixels, made the view's shape about its middle (the picture grows without stretching).
+## The booth's glass in host pixels, exactly as the booth's art draws it (16:9 like the view).
 func _screen_rect() -> Rect2:
 	var vis := _vis()
 	var r := Rect2(screen_uv.position * vis, screen_uv.size * vis)
-	var v := LxView.size()
-	var w := maxf(r.size.x, 4.0)
-	return Rect2(r.get_center() - Vector2(w, w * v.y / v.x) * 0.5, Vector2(w, w * v.y / v.x))
+	return Rect2(r.position, r.size.max(Vector2(4.0, 4.0)))
 
 
 func _ease(u: float) -> float:
@@ -131,14 +129,20 @@ func _dive_k() -> float:
 	return 1.0
 
 
-## The frame's magnification and where the screen's middle sits, for zoom k (log-even, so it feels a steady push).
+## For zoom k (log-even, so it feels a steady push): [the frame's magnification, the frame's origin (whole pixels),
+## the glass in host pixels, the glass as the zoom draws it]. The picture is drawn exactly over the glass, so at k = 0
+## it sits inside the booth's own bezel and at k = 1 it fills the view.
 func _dive_xf(k: float) -> Array:
 	var s := _screen_rect()
 	var v := _view()
-	var mag := v.size.x / s.size.x
-	var m := pow(mag, k)
+	var m := pow(v.size.x / s.size.x, k)
+	var my := pow(v.size.y / s.size.y, k) # the same as m on a 16:9 view; a wider phone view stretches a little
 	var centre := s.get_center().lerp(v.get_center(), k)
-	return [m, centre, s]
+	var origin := (centre - s.get_center() * m).round()
+	var glass := Rect2(origin + s.position * m, s.size * m)
+	var gh := s.size.y * my
+	glass = Rect2(Vector2(glass.position.x, glass.get_center().y - gh * 0.5), Vector2(glass.size.x, gh))
+	return [m, origin, s, glass]
 
 
 ## Sets the picture's place and squash for the time now.
@@ -148,13 +152,11 @@ func _apply() -> void:
 	var sc := Vector2.ONE
 	var alpha := 1.0
 	if dive and (mode == "in" or (mode == "out" and t > POWER_OFF)):
-		var xf := _dive_xf(_dive_k())
-		var m: float = xf[0]
-		var s: Rect2 = xf[2]
-		var size := s.size * m
-		pos = (xf[1] as Vector2) - size * 0.5
-		sc = size / v.size
-		alpha = clampf((t / DIVE_IN - 0.2) / 0.45, 0.0, 1.0) if mode == "in" else 0.0
+		var glass: Rect2 = _dive_xf(_dive_k())[3]
+		pos = glass.position
+		sc = glass.size / v.size
+		# the island's own glass (the LUXEL title) carries the start; the live picture comes up through it
+		alpha = clampf((t / DIVE_IN - 0.4) / 0.4, 0.0, 1.0) if mode == "in" else 0.0
 	elif mode == "in": # the CRT power-on: a line first, then the picture opens from it
 		var u := t / POWER_IN
 		var open := _ease((u - 0.35) / 0.65)
@@ -203,23 +205,20 @@ func _draw_under() -> void:
 		return
 	var xf := _dive_xf(_dive_k())
 	var m: float = xf[0]
-	var centre: Vector2 = xf[1]
-	var s: Rect2 = xf[2]
+	var origin: Vector2 = xf[1]
+	var r: Rect2 = xf[3]
 	if snap != null:
-		var origin := centre - s.get_center() * m
-		under.draw_set_transform(origin.round(), 0.0, Vector2(m, m))
+		under.draw_set_transform(origin, 0.0, Vector2(m, m))
 		under.draw_texture_rect(snap, Rect2(Vector2.ZERO, vis), false)
 		under.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# the booth's lit screen, under the picture as it fades in (in) or alone (out, the dot fading)
-	var r := Rect2(centre - s.size * m * 0.5, s.size * m)
-	if mode == "in":
+	if mode == "out": # the glass stays dark with the dot in it all the way back (the booth carries it on from there)
+		under.draw_rect(r, _c("void"))
+		var u := clampf((t - POWER_OFF) / DIVE_OUT, 0.0, 1.0)
+		var d := maxf(2.0, roundf(r.size.y * 0.12 * (1.0 - u)) * 2.0)
+		under.draw_rect(Rect2(r.get_center().round() - Vector2(d, d) * 0.5, Vector2(d, d)), _c("cream"))
+	elif snap == null: # no frame (a build that can't read it back): the lit glass alone
 		under.draw_rect(r, _c("night"))
 		_scan(under, r, 0.35)
-	else:
-		var u := clampf((t - POWER_OFF) / DIVE_OUT, 0.0, 1.0)
-		under.draw_rect(r, _c("void", 1.0 - u))
-		var d := maxf(2.0, roundf(4.0 * (1.0 - u)))
-		under.draw_rect(Rect2(r.get_center().round() - Vector2(d, d) * 0.5, Vector2(d, d)), _c("cream", 1.0 - u))
 
 
 ## Above the picture: the CRT's bright line and edges, the white wash as it opens, the shine down the glass.

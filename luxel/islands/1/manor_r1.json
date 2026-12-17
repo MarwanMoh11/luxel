@@ -163,15 +163,14 @@
       "id": "lore_r1_foyer",
       "kind": "mn_bell_board",
       "pos": [
-        136,
+        150,
         104
       ],
       "props": {
         "string_id": "ISL1_MN_LORE_FOYER_CASE",
         "icon": "scroll",
         "persist": true,
-        "auto_read": 2.6,
-        "hang": 12
+        "auto_read": 2.6
       }
     },
     {
