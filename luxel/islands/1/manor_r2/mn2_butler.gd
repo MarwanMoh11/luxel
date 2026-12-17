@@ -5,8 +5,11 @@ extends LxToy
 ## - Sight: his lamp lights a cone (CONE_R px, half angle CONE_HALF) cut by walls and by every sight-blocking solid (the
 ##   banquet table, a shut moon gate), and he hears footsteps in a small pool at his feet (HEAR_R). Wick in either is
 ##   seen; the hall controller (LxMn2Hall) then shows him back to the last door. What the overlay lights is what he sees.
-## - Light: the lamp is a light like any other. A moon gate inside his cone stays shut (beam_illuminates_point), and the
-##   gate's hint thread pointed at the Dusk gong (props dusk_douse; the gong is a Dawn bell since D4C, see D4C_N2.md).
+## - Light: his lamp lights the floor (get_light_pool) but never holds a moon gate (Marwan, 2026-12-17: "the door should be
+##   open by default in the dark"): only Wick's own lantern holds the hall's gates shut. Prop holds_gates: true brings the
+##   old rule back (beam_illuminates_point).
+## - The Shutter Hood: once Wick has it and his lantern is out of his hand (thrown or hung) he is cloaked
+##   (LxIsland1Rule.is_wick_cloaked): no lamp sees him and no butler hears him. Without the Hood they always do.
 ## - Dawn (D4C, Marwan 2026-12-04: "the light bell is the one that stuns them, and the Darkness Bell doesn't"): the
 ##   light bell's song that reaches him dazzles him for FREEZE_S (Island 1's bell stun): the light on his silhouette,
 ##   his lamp shuttered, so for those two seconds he neither sees, hears nor lights anything. A sweeping lamp stops
@@ -149,9 +152,9 @@ func sees_wick() -> bool:
 	return sees_point(wick_pos())
 
 
-## The lamp as a light (moon gates sample it through LxToyDraw.sample_light_at): the cone only, not the hearing pool.
+## The lamp as a gate-holding light, only with prop holds_gates (off in the hall since 2026-12-17): the cone only.
 func beam_illuminates_point(world_p: Vector2) -> bool:
-	if not is_watching():
+	if not is_watching() or not bool(props.get("holds_gates", false)):
 		return false
 	var d: float = world_p.distance_to(pos)
 	if d >= CONE_R or d < 0.5:

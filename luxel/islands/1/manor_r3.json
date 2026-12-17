@@ -66,7 +66,7 @@
       "id": "safe_r3",
       "kind": "mn_pantry_safe",
       "pos": [
-        111,
+        65,
         85
       ],
       "props": {
@@ -121,11 +121,12 @@
       "id": "hook_r3_lamp",
       "kind": "lantern_hook",
       "pos": [
-        248,
+        242,
         100
       ],
       "props": {
-        "light_radius": 72
+        "light_radius": 72,
+        "facing": "left"
       }
     },
     {
@@ -469,7 +470,7 @@
       {
         "op": "goto",
         "to": [
-          111,
+          65,
           85
         ],
         "tol": 4.0,
@@ -509,7 +510,7 @@
       {
         "op": "goto",
         "to": [
-          111,
+          65,
           85
         ],
         "tol": 4.0,
@@ -549,7 +550,7 @@
       {
         "op": "goto",
         "to": [
-          111,
+          65,
           85
         ],
         "tol": 4.0,
@@ -562,42 +563,6 @@
       {
         "op": "wait",
         "secs": 0.8
-      },
-      {
-        "op": "goto",
-        "to": [
-          36,
-          100
-        ],
-        "tol": 6.0,
-        "timeout": 3.0
-      },
-      {
-        "op": "wait_until",
-        "interactable": "eye_r3_portrait",
-        "prop": "shut",
-        "value": false,
-        "timeout": 4.0
-      },
-      {
-        "op": "wait_until",
-        "interactable": "eye_r3_portrait",
-        "prop": "shut",
-        "value": true,
-        "timeout": 6.0
-      },
-      {
-        "op": "goto",
-        "to": [
-          111,
-          85
-        ],
-        "tol": 4.0,
-        "timeout": 3.0
-      },
-      {
-        "op": "interact",
-        "target": "safe_r3"
       },
       {
         "op": "wait_until",

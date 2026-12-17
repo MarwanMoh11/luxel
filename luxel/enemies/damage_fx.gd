@@ -253,7 +253,7 @@ static func defeat_burst_at(at: Vector2, isl: int, hold: bool) -> void:
 			if (amb as Object).has_method("_spawn_sparks"):
 				(amb as Object).call("_spawn_sparks", at, 20, 0, 36.0, 128.0, 0.38, 0.60)
 	if LxGroundDecals.active_instance != null and is_instance_valid(LxGroundDecals.active_instance):
-		LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.PRISM_STAR, at, 24.0, 12.0)
+		LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.PRISM_STAR, at, 24.0, true) # 2026-12-17: no defeat star left on the floor
 
 
 ## D4B E5: the kill pop's parts, drawn by LxWickJuice (Wick's kill payoff; bosses keep spawn_boss_defeat_burst).
@@ -315,14 +315,14 @@ static func boss_impact(at_pos: Vector2, shake: float, gust_r: float, gust_s: fl
 	if shake >= 0.16 and LxGroundDecals.active_instance != null and is_instance_valid(LxGroundDecals.active_instance):
 		var isl_b: int = Lx.state.island_id if Lx.state != null else 1
 		if isl_b in [2, 5, 7]:
-			LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.PRISM_STAR, at_pos, 15.0, 7.5)
+			LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.PRISM_STAR, at_pos, 15.0, true)
 		elif isl_b == 3:
-			LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.BLOSSOM, at_pos, 15.0, 7.0)
+			LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.BLOSSOM, at_pos, 15.0, true)
 		elif isl_b == 6:
-			LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.CRATER, at_pos, 14.0, 8.0)
-			LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.SCORCH, at_pos, 16.0, 8.5)
+			LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.CRATER, at_pos, 14.0, true)
+			LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.SCORCH, at_pos, 16.0, true)
 		else:
-			LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.CRATER, at_pos, 14.0, 8.0)
+			LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.CRATER, at_pos, 14.0, true)
 
 
 static func draw_armour_plates(enemy: LxEnemyBrain, off: Vector2, ar: float, width: float, armour_hp: float, armour_max: float) -> void:

@@ -2,74 +2,33 @@
   "pace": 1.0,
   "steps": [
     {
+      "id": "no_hood",
+      "when": "!flag:item_shutter_hood && !flag:manor_r2_passed",
+      "act": "go",
+      "target": "exit:exit_r2_east",
+      "intro": true,
+      "lead": true
+    },
+    {
       "id": "baize",
-      "when": "wx>300 && !flag:manor_r2_passed && !it:hook_r2_vestibule.hooked",
+      "when": "wx>300 && !flag:manor_r2_passed && !it:hook_r2_vestibule.hooked && lantern",
       "act": "hang",
       "target": "hook_r2_vestibule",
       "intro": true
     },
     {
-      "id": "recall_vestibule",
-      "when": "wx<300 && !flag:manor_r2_passed && it:hook_r2_vestibule.hooked && !lantern",
-      "act": "go",
-      "target": "hook_r2_vestibule",
-      "pace": 0.6
-    },
-    {
-      "id": "recall_hall",
-      "when": "!flag:manor_r2_passed && it:hook_r2_hall.hooked && !lantern",
-      "act": "go",
+      "id": "hang_hall",
+      "when": "wx<300 && !flag:manor_r2_passed && lantern",
+      "act": "hang",
       "target": "hook_r2_hall",
       "pace": 0.6
     },
     {
-      "id": "slip",
-      "when": "!flag:manor_r2_passed && it:butler_r2_server.frost && wy>120 && wx<240",
-      "act": "go",
-      "target": [
-        128,
-        88
-      ],
-      "lead": true
-    },
-    {
-      "id": "server_caught",
-      "when": "!flag:manor_r2_passed && it:hall_r2.caught_count>0 && wx>176 || !flag:manor_r2_passed && it:hall_r2.caught_count>0 && wy>140",
-      "act": "shoot",
-      "from": [
-        166,
-        152
-      ],
-      "target": "bell_r2_dusk",
-      "pace": 0.5
-    },
-    {
-      "id": "server",
-      "when": "!flag:manor_r2_passed && wx>176 || !flag:manor_r2_passed && wy>140",
-      "act": "shoot",
-      "from": [
-        166,
-        152
-      ],
-      "target": "bell_r2_dusk"
-    },
-    {
-      "id": "dash_out",
-      "when": "!flag:manor_r2_passed && it:gate_r2_shadow.opened",
+      "id": "sneak",
+      "when": "!flag:manor_r2_passed && !lantern",
       "act": "go",
       "target": "exit:exit_r2_west",
       "lead": true
-    },
-    {
-      "id": "doorman",
-      "when": "!flag:manor_r2_passed",
-      "act": "throw",
-      "from": [
-        96,
-        72
-      ],
-      "target": "bell_r2_dusk",
-      "pace": 2.5
     },
     {
       "id": "out",
@@ -89,9 +48,9 @@
       "hold": 2.4
     },
     {
-      "id": "hide_server_lamp",
+      "id": "fear_server_lamp",
       "do": "hide",
-      "when": "!flag:manor_r2_passed && it:butler_r2_server.is_watching && wx>118 && wx<160 && wy>134 && wy<196",
+      "when": "!flag:item_shutter_hood && !flag:manor_r2_passed && it:butler_r2_server.is_watching && wx<300",
       "target": "butler_r2_server",
       "once": false,
       "cooldown": 30
@@ -99,17 +58,10 @@
     {
       "id": "hide_doorman_lamp",
       "do": "hide",
-      "when": "!flag:manor_r2_passed && it:butler_r2_door.is_watching && wx<104 && wy>84 && wy<128",
+      "when": "!flag:item_shutter_hood && !flag:manor_r2_passed && it:butler_r2_door.is_watching && wx<104 && wy>84 && wy<128",
       "target": "butler_r2_door",
       "once": false,
       "cooldown": 30
-    },
-    {
-      "id": "look_gong_after_caught",
-      "do": "look",
-      "when": "!flag:manor_r2_passed && it:hall_r2.caught_count>0",
-      "target": "bell_r2_dusk",
-      "edge": true
     },
     {
       "id": "notice_chest",

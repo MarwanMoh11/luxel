@@ -201,7 +201,8 @@
         142
       ],
       "props": {
-        "light_radius": 64
+        "light_radius": 64,
+        "facing": "left"
       }
     },
     {

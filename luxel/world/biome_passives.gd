@@ -356,7 +356,7 @@ func _on_enemy_killed(enemy: Object, _kind: String, pos: Vector2, opened_kill: b
 		if LxDarknessLayer.active_instance != null and is_instance_valid(LxDarknessLayer.active_instance):
 			LxDarknessLayer.active_instance.add_burst_light(pos, 144.0, 0.88 if LxHudFx.flash_reduced() else 1.38, 0.68)
 		if LxGroundDecals.active_instance != null and is_instance_valid(LxGroundDecals.active_instance):
-			LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.PRISM_STAR, pos, 20.0, 10.0)
+			LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.PRISM_STAR, pos, 20.0, true) # 2026-12-17: gone in 1.6 s
 	else:
 		_ripples.append({"pos": pos, "age": 0.0, "dur": 0.36, "r0": 3.0, "r1": 18.0, "col": k_glow})
 		for k: int in range(6):
@@ -457,7 +457,7 @@ func _check_dungeon_chamber_clear(kill_pos: Vector2, k_glow: String, k_mid: Stri
 	if LxDarknessLayer.active_instance != null and is_instance_valid(LxDarknessLayer.active_instance):
 		LxDarknessLayer.active_instance.add_burst_light(c, 118.0, 0.78 if LxHudFx.flash_reduced() else 1.15, 0.55)
 	if LxGroundDecals.active_instance != null and is_instance_valid(LxGroundDecals.active_instance):
-		LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.BLOSSOM if _island_id == 3 else LxGroundDecals.Kind.PRISM_STAR, kill_pos, 14.0, 7.0)
+		LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.BLOSSOM if _island_id == 3 else LxGroundDecals.Kind.PRISM_STAR, kill_pos, 14.0, true) # 2026-12-17: short
 	if Lx.audio != null:
 		var sfx_id: String = "prop_chime"
 		match _island_id:

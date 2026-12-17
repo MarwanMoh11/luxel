@@ -1,7 +1,7 @@
 {
   "pack_id": "i1_manor_r2",
   "owner": "manor_r2 rebuild",
-  "comment": "Room-owned toys of the Banquet Screen Hall (1:manor_r2): the Lamp Butlers whose lamps see and light (Dusk freezes them), the dinner gong (a Dusk bell rung only by a bolt or a thrown lantern) and the hall controller (shown back to the last door when seen; the staff stand down once the room is solved). Review: docs/fullgame/level_qa/manor_r2_review.md.",
+  "comment": "Room-owned toys of the Banquet Screen Hall (1:manor_r2): the Lamp Butlers whose lamps see Wick (Dawn dazzles them; with the Shutter Hood and the lantern out of hand they can't see or hear him; since 2026-12-17 their lamps never hold a moon gate) and the hall controller (shown back to the last door when seen; the staff stand down once the room is solved). mn2_gong (the old dinner bell between the guards) is no longer placed in the room (Marwan, 2026-12-17) and stays registered for old captures. Review: docs/fullgame/level_qa/manor_r2_review.md.",
   "interactables": {
     "mn2_butler": "res://luxel/islands/1/manor_r2/mn2_butler.gd",
     "mn2_gong": "res://luxel/islands/1/manor_r2/mn2_gong.gd",

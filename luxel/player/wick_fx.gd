@@ -419,7 +419,7 @@ func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 		dscale = Vector2.ONE.lerp(Vector2(1.16, 0.86), lu)
 	elif _turn_squash_t > 0.0 and not flash_red:
 		dscale = Vector2.ONE.lerp(_squash_vec, clampf(_turn_squash_t / 0.08, 0.0, 1.0))
-	var drew_sprite: bool = sprite_sheet != null and LxWickHurtBeat.draw_sprite(sprite_sheet, wick, draw_base, "throw" if not has_lan else anim_name, wick.facing, 1.0 if not has_lan else clock_t, mod, dscale)
+	var drew_sprite: bool = sprite_sheet != null and LxWickCloak.draw(sprite_sheet, wick, draw_base, anim_name, has_lan, clock_t, mod, dscale) # the Shutter Hood
 	if not drew_sprite:
 		_draw_fallback_moth(wick, draw_base, hit_white, alpha, lan_in_hand, hand_pos)
 	if wick.catch_anim_t > 0.14 and has_lan:

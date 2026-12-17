@@ -43,8 +43,8 @@ func tick(dt: float, live_now: bool) -> void:
 			var strength: float = 0.88 if LxHudFx.flash_reduced() else 1.42
 			LxDarknessLayer.active_instance.add_burst_light(_center, 152.0, strength, 0.72)
 		if LxGroundDecals.active_instance != null and is_instance_valid(LxGroundDecals.active_instance):
-			LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.PRISM_STAR, _center, 22.0, 12.0)
-			LxGroundDecals.active_instance.add_decal(LxGroundDecals.Kind.BLOSSOM, _center, 18.0, 10.0)
+			LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.PRISM_STAR, _center, 22.0, true) # 2026-12-17: gone in 1.6 s
+			LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.BLOSSOM, _center, 18.0, true)
 		if Lx.audio != null:
 			var sfx_id: String = "prop_chime"
 			match _island_id:

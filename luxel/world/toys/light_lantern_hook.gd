@@ -1,11 +1,16 @@
 class_name LxLanternHook
 extends LxToy
 ## Wrought-iron lantern hook: hang Wick's lantern here as a permanent fixed light until recalled or taken.
-## Props: light_radius (float, default 84.0), persist (bool), target_id/target_ids.
+## Props: light_radius (float, default 84.0), persist (bool), target_id/target_ids, facing ("right" default | "left":
+## the side the arm reaches to; stand the post against a wall and point the arm away from it).
+## The floor post stands beside the hook point with its hook tip right over it, so a hung lantern (drawn at the hook
+## point) hangs from the tip; the post is lit like the floor at its foot (actor_light_rects, LxActorMask).
 ## skin "hanging": an iron hook on a short chain (hung from a chandelier or a beam), no floor post; the lantern itself
 ## draws below it when hooked.
 
 var light_radius: float = 84.0
+const TIP_X: float = 4.0 ## the hook tip's x in the floor art's own layout
+var facing: float = 1.0 ## +1 the arm reaches right, -1 left (props.facing)
 var hooked: bool = false
 var _hook_cd: float = 0.0
 var _pulse_t: float = 0.0
@@ -14,6 +19,7 @@ var _pulse_t: float = 0.0
 func _toy_setup() -> void:
 	kind = "lantern_hook"
 	light_radius = maxf(36.0, float(props.get("light_radius", 84.0)))
+	facing = -1.0 if str(props.get("facing", "right")).to_lower() == "left" else 1.0
 	radius = maxf(12.0, radius)
 	hooked = powered
 	_hook_cd = 0.0
@@ -157,6 +163,9 @@ func _draw() -> void:
 		_draw_hanging(red, tw)
 		return
 
+	# The art below is laid out with the post at x -6..-1 and the hook tip at x +4: shift it so the tip sits over the
+	# hook point (where the hung lantern draws), mirrored for facing "left" (JAMFIX holder, 2026-12-17).
+	draw_set_transform(Vector2(-TIP_X * facing, 0.0), 0.0, Vector2(facing, 1.0))
 	# Grounded contact shadow
 	LxToyDraw.draw_contact_shadow(self, Vector2(1.0, 6.0), 8.0, 2.8)
 
@@ -235,7 +244,38 @@ func _draw() -> void:
 		# Subtle inviting brass ring & glint on empty shepherd's crook
 		draw_rect(Rect2(3.0, -10.0, 3.0, 3.0), c_void)
 		draw_rect(Rect2(4.0, -9.0, 1.0, 1.0), c_cream if (red or tw == 0) else c_gold)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_signal_pulses()
+
+
+## The floor holder's art box in local coords (demo_overlap_check); the hanging skin keeps the default.
+func get_draw_rect() -> Rect2:
+	if skin == "hanging":
+		return Rect2()
+	return _art_rect(Rect2(-7.0, -17.0, 14.0, 24.0))
+
+
+## Its solid shapes (plinth, post, arm) in world coords: LxActorMask lights them as the floor at its foot, so a holder
+## standing against a wall never takes the wall's dark tone over its upper half.
+func actor_light_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if skin == "hanging" or not is_visible_in_tree():
+		return out
+	for r: Rect2 in [Rect2(-7.0, -1.0, 14.0, 8.0), Rect2(-6.0, -17.0, 5.0, 17.0), Rect2(-5.0, -17.0, 12.0, 7.0)]:
+		var a: Rect2 = _art_rect(r)
+		out.append(Rect2(global_position + a.position, a.size))
+	return out
+
+
+## The floor point its post stands on (the plinth's front row).
+func actor_light_feet() -> float:
+	return global_position.y + 6.0
+
+
+func _art_rect(r: Rect2) -> Rect2:
+	var x0: float = (r.position.x - TIP_X) * facing
+	var x1: float = (r.end.x - TIP_X) * facing
+	return Rect2(minf(x0, x1), r.position.y, absf(x1 - x0), r.size.y)
 
 
 func _draw_hanging(red: bool, tw: int) -> void:

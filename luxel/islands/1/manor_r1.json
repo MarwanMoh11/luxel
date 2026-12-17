@@ -373,10 +373,22 @@
         200
       ],
       "props": {
-        "always": true,
         "crest": "plum",
-        "crest_until": "clue_butler"
-      }
+        "crest_until": "clue_butler",
+        "needs_flag": "item_shutter_hood",
+        "point_to": "cand_r1_east",
+        "path": [
+          [
+            40,
+            240
+          ],
+          [
+            472,
+            240
+          ]
+        ]
+      },
+      "purpose": "Session HOOD (Marwan, 2026-12-17: 'when you go to the left room first there should be a clear hint to go right first'): the banquet hall's way stays dark and wears the Shutter Hood's cowl until Wick has the Hood; coming near it sends a cold spark along the runner to the east candle (the kitchen and the workshop), which flares."
     },
     {
       "id": "cand_r1_east",
@@ -589,7 +601,7 @@
     "reward": "waystone+3_portraits_tease",
     "why": "Central hub of The Bellmaker's Manor: every wing and shortcut returns here, so the room keeps score.",
     "optional": true,
-    "exit": "exit_r1_west",
+    "exit": "exit_r1_east",
     "solution": [
       {
         "op": "throw",
@@ -628,13 +640,13 @@
       {
         "op": "goto",
         "to": [
-          40,
-          232
+          472,
+          240
         ]
       },
       {
         "op": "expect_exit",
-        "exit": "exit_r1_west"
+        "exit": "exit_r1_east"
       }
     ]
   },

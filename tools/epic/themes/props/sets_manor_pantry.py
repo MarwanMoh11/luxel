@@ -36,13 +36,15 @@ from .draw_kit import PCanvas, PropDef, pack_atlas, static_prop
 # Code draws on top: mn_pantry_safe the wheel (pantry_wheel at sprite (31, 5) = world (80, 54)), the studs and the seam;
 # mn_pantry_eye the live eye (sprite (29, 21) = world (78, 70)) and the moon's phase on the painted moon (its 5 x 5 disc's
 # top-left at sprite (20, 3) = world (69, 52)).
-CW, CH, CX = 58, 31, 21          # canvas, and where the safe's own 21 columns start (the bonnet overhangs 2 each side)
+CW, CH, CX = 44, 31, 21          # canvas, and where the safe's own 21 columns start (the bonnet overhangs 2 each side)
 # Round 2 (PANTRY_WHEEL, Marwan 2026-12-17: "the wheel should be next to the pantry feels more natural"): the wheel is
-# no longer in the bonnet. It turns on an iron mount on the wall beside the frame, on its latch side (columns 43..55 of
-# the wider canvas, centre (49, 22) = world (98, 71)), and a brass rod runs from the mount up and across to the lock
-# barrel that sits where the wheel's socket was. mn_pantry_safe draws the wheel on the mount and walks a cream mark
-# round the barrel with it.
-MOUNT_C = (CX + 30, 24)          # the wheel's centre on its mount: low, at Wick's lantern hand (round 3)
+# no longer in the bonnet. It turns on an iron mount on the wall beside the frame, and a brass rod runs from the mount
+# up and across to the lock barrel that sits where the wheel's socket was. mn_pantry_safe draws the wheel on the mount
+# and walks a cream mark round the barrel with it.
+# Jam fix (Marwan 2026-12-17, on the live build: "should be on other side and easier to click"): the mount moved to the
+# frame's LEFT, its hinge side (columns 0..12, centre (6, 24) = world (55, 73)); the canvas is 44 wide again. Once the
+# safe is open the door folds back flat over the mount (it hinges on that side), so the open frames hide the wheel.
+MOUNT_C = (CX - 15, 24)          # the wheel's centre on its mount: low, at Wick's lantern hand
 WHEEL_C = (CX + 10, 5)           # the wheel's centre in the canvas
 STUD_COLS = (1, 4, 7, 12, 15, 18)  # local columns of the six 2 x 2 tumbler studs (rows 11..12)
 DOOR_TOP = 14
@@ -86,25 +88,27 @@ def _bonnet(c: PCanvas) -> None:
 
 
 def _mount(c: PCanvas) -> None:
-    """The wheel's mount on the wall beside the frame: an iron plate with gold rivets, a dark bed the wheel turns in,
-    and the brass rod from the plate up the wall and into the bonnet's right end (to the lock barrel)."""
+    """The wheel's mount on the wall beside the frame (its left, hinge side): an iron plate with gold rivets, a dark
+    bed the wheel turns in, and the brass rod from the plate up the wall and into the bonnet's left end (to the lock
+    barrel). The picture lamp is to its right, so its right edges catch the light."""
     mx, my = MOUNT_C
     c.rect(mx - 6, my - 5, 13, 10, "night")              # the iron plate (its foot on the skirting)
     c.box(mx - 6, my - 5, 13, 10, "void")
     c.hline(mx - 5, mx + 5, my - 4, "dusk")              # its lamp-lit top edge
-    c.vline(mx - 5, my - 3, my + 3, "dusk")
+    c.vline(mx + 5, my - 3, my + 3, "dusk")              # and the edge toward the lamp
     for rx, ry in ((-5, -4), (5, -4), (-5, 3), (5, 3)):  # rivets
         c.set(mx + rx, my + ry, "gold")
     c.ellipse(mx + 0.5, my + 0.5, 4.9, 4.9, "void")      # the bed under the wheel
     c.hline(mx - 2, mx + 2, my + 6, "night")             # its shadow on the wall
-    # the rod: up from the plate's top, then left into the bonnet's right end
-    c.vline(mx, 4, my - 6, "apricot")
-    c.vline(mx + 1, 4, my - 6, "plum")
-    c.hline(CX + 23, mx, 4, "apricot")
-    c.hline(CX + 23, mx + 1, 5, "plum")
+    # the rod: up from the plate's top, then right into the bonnet's left end
+    c.vline(mx, 4, my - 6, "plum")
+    c.vline(mx + 1, 4, my - 6, "apricot")
+    c.hline(mx, CX - 3, 4, "apricot")
+    c.hline(mx, CX - 3, 5, "plum")
+    c.set(mx + 1, 5, "apricot")
     for by in (9, 15):                                    # two brackets hold it to the wall
         c.hline(mx - 1, mx + 2, by, "night")
-        c.set(mx + 2, by, "void")
+        c.set(mx - 1, by, "void")
 
 
 def _rail(c: PCanvas) -> None:
@@ -207,7 +211,7 @@ def _paste(c: PCanvas, d: PCanvas, x: int, y: int, w: int | None = None) -> None
 
 
 def portrait_safe(k: int = 0) -> Image.Image:
-    """The contraption, 56 x 31 (the wheel's mount and rod in its right 13 columns). k = 0 shut (the portrait door over the safe); k = 1..3 the door swinging back on its
+    """The contraption, 44 x 31 (the wheel's mount and rod in its left 13 columns, under the door once it is open). k = 0 shut (the portrait door over the safe); k = 1..3 the door swinging back on its
     left hinge (front narrowing, edge-on, back opening flat against the wall); k = 4 open (door flat on the wall to the
     left, the safe's inside showing)."""
     c = PCanvas(CW, CH)
@@ -287,8 +291,10 @@ WHEEL_FRAMES = 12
 
 
 def _wheel_rim_col(x: int, y: int) -> str:
-    """The rim's shade at (x, y): lamp-lit upper left (gold), shaded lower right (apricot), a void notch at the foot."""
-    return "gold" if (x - 4) + (y - 4) < 0 else ("apricot" if (x - 4) + (y - 4) > 0 else ("gold" if y < 4 else "apricot"))
+    """The rim's shade at (x, y): lamp-lit upper right (gold: the picture lamp is to the right of the mount), shaded
+    lower left (apricot), a void notch at the foot."""
+    d = (4 - x) + (y - 4)
+    return "gold" if d < 0 else ("apricot" if d > 0 else ("gold" if y < 4 else "apricot"))
 
 
 def pantry_wheel(f: int) -> Image.Image:

@@ -53,6 +53,7 @@ func refresh(view: Rect2) -> void:
 	var pip: Node2D = Lx.companion as Node2D if (Lx.companion != null and is_instance_valid(Lx.companion) and Lx.companion is Node2D) else null
 	if pip != null and pip.is_visible_in_tree() and area.has_point(pip.global_position):
 		_actors.append([pip, pip.global_position.y + PIP_FEET, Rect2(pip.global_position + PIP_BOX.position, PIP_BOX.size), false])
+	_take_floor_lit(area)
 	if not _actors.is_empty():
 		_take_occluders(area)
 	_actors.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) < float(b[1]))
@@ -95,7 +96,7 @@ func _take_occluders(area: Rect2) -> void:
 	for it: Variant in reg.get_interactables():
 		var n: Node2D = it as Node2D
 		if n == null or not is_instance_valid(n) or n.z_index < 0 or not n.is_visible_in_tree() \
-				or not area.has_point(n.global_position) or not _near(n.global_position, boxes):
+				or not area.has_point(n.global_position) or not _near(n.global_position, boxes) or n.has_method(&"actor_light_rects"):
 			continue
 		if not n.has_meta(&"lx_rec_draws"):
 			n.set_meta(&"lx_rec_draws", [])
@@ -108,6 +109,22 @@ func _take_occluders(area: Rect2) -> void:
 			var dr: Rect2 = n.call("get_draw_rect") as Rect2
 			if dr.size.x > 0.0 and dr.size.y > 0.0:
 				_actors.append([n, n.global_position.y, Rect2(n.global_position + dr.position, dr.size), true])
+
+
+## Standing toys drawn in code that ask to be lit as the floor at their foot (a lantern holder's post against a wall):
+## actor_light_rects() gives their solid shapes in world coords, actor_light_feet() the floor row (JAMFIX, 2026-12-17).
+## Written as actors with those feet, so one in front of Wick also covers him.
+func _take_floor_lit(area: Rect2) -> void:
+	var reg: LxRegionLoader = Lx.world as LxRegionLoader
+	if reg == null or not is_instance_valid(reg):
+		return
+	for it: Variant in reg.get_interactables():
+		var n: Node2D = it as Node2D
+		if n == null or not is_instance_valid(n) or not n.has_method(&"actor_light_rects") or not area.has_point(n.global_position):
+			continue
+		var rects: Array = n.call(&"actor_light_rects") as Array
+		if not rects.is_empty():
+			_actors.append([n, float(n.call(&"actor_light_feet")), rects, false])
 
 
 static func _near(p: Vector2, boxes: Array[Rect2]) -> bool:
@@ -124,6 +141,11 @@ func _draw_pen() -> void:
 		if a[2] is Rect2:
 			_pen.draw_set_transform(-origin, 0.0, Vector2.ONE)
 			_pen.draw_rect(a[2] as Rect2, c)
+			continue
+		if not (a[2] as Array).is_empty() and (a[2] as Array)[0] is Rect2: # world rects (_take_floor_lit)
+			_pen.draw_set_transform(-origin, 0.0, Vector2.ONE)
+			for r: Variant in (a[2] as Array):
+				_pen.draw_rect(r as Rect2, c)
 			continue
 		var gx: Transform2D = Transform2D(0.0, -origin) * (a[0] as Node2D).get_global_transform()
 		for e: Variant in (a[2] as Array):

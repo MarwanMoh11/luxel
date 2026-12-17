@@ -11,9 +11,10 @@ extends LxToy
 ## the eye with it, and the safe stands open: the butler's gloves (mn_butler_gloves, Clue #1) and Key 1 on its shelf.
 ## Props: need (s, default 3.0), open_flag (default manor_r3_safe_open), key_id (manor_key_1), gloves_id (clue_r3_butler).
 ## No clipping (Marwan, 2026-12-05): the whole sprite sits on the wall face above the floor line (its anchor is the toy's
-## point + ART_OFS: world (80, 79) for the room's (111, 85)) and draws at z -1, under Wick and every foe; the parts that
+## point + ART_OFS: world (80, 79) for the room's (65, 85)) and draws at z -1, under Wick and every foe; the parts that
 ## must read in the dark (the wheel, the studs, the latch seam) draw on LxMnPantryOverlay, cut out under every body. Wick
-## turns standing at the wheel (TURN_SPOT, his lantern hand on its rim), never in front of the creaking door.
+## turns at the wheel (TURN_SPOT, hand on its rim). Jam fix (Marwan 2026-12-17: "should be on other side and easier to
+## click"): the wheel is left of the frame (hinge side), E works from further off and the step onto the spot is walked.
 ## Nothing to miss (Marwan, 2026-12-05: "sometimes I miss the key when I finish turning and run away fast"): once the
 ## portrait has swung, Key 1 rises out of the safe, hovers a beat over it, and flies to Wick wherever he is in the room
 ## (a homing LxRewardDrop: the WICK KEY card and the spark to the HUD's key count on arrival); then the gloves follow it
@@ -26,15 +27,16 @@ const PIPS: int = 6
 # wheel"): the wheel is on its own mount beside the portrait, low at Wick's hand height, a rod up to the lock barrel. It
 # works only with his hand on it: he turns at TURN_SPOT facing it; E within APPROACH_R steps him there first; leaving
 # TURN_ZONE stops it. The toy's point is the spot (E, the prompt and Pip's hint find it).
-const TURN_SPOT: Vector2 = Vector2(111.0, 85.0) # world: his feet when his lantern side touches the rim's lower right
-const TURN_ZONE: Rect2 = Rect2(110.5, 84.0, 3.0, 4.0) # his feet while turning: the spot, give or take a pixel or two
-const APPROACH_R: float = 14.0 # E within this of the spot (on the floor) steps him onto it
-const STEP_SECS: float = 0.16
+const TURN_SPOT: Vector2 = Vector2(65.0, 85.0) # world: his feet when his lantern side touches the rim's lower right
+const TURN_ZONE: Rect2 = Rect2(63.5, 84.0, 3.0, 4.0) # his feet while turning: the spot, give or take a pixel or two
+const APPROACH_R: float = 22.0 # E within this of the spot (on the floor) steps him onto it (the reach is 24)
+const STEP_SECS: float = 0.12 # the shortest step; a longer one goes at STEP_SPEED, about his walking pace
+const STEP_SPEED: float = 110.0
 const SWING_SECS: float = 0.7
 const KEY_DELAY: float = 0.15
 const GLOVE_DELAY: float = 0.35
-const ART_OFS: Vector2 = Vector2(-31.0, -6.0) # toy point (111, 85) -> the sprite's anchor, world (80, 79) on the wall
-const WHEEL_OFS: Vector2 = Vector2(20.0, -6.0) # the wheel's centre from the anchor: world (100, 73), low beside the frame
+const ART_OFS: Vector2 = Vector2(15.0, -6.0) # toy point (65, 85) -> the sprite's anchor, world (80, 79) on the wall
+const WHEEL_OFS: Vector2 = Vector2(-26.0, -6.0) # the wheel's centre from the anchor: world (54, 73), low left of the frame
 const LOCK_OFS: Vector2 = Vector2(0.0, -25.0) # the lock barrel in the bonnet the rod turns
 const STUD_DX: Array[float] = [-9.0, -6.0, -3.0, 2.0, 5.0, 8.0] # the six studs' left columns from the anchor
 const STUD_DY: float = -19.0
@@ -76,6 +78,7 @@ var highlight: float = 0.0 ## the wheel's use outline, 0..1 (look only; checks r
 var key_forced: bool = false ## the watchdog put the key in Wick's hands (checks)
 var stepping: bool = false ## E from beside the spot: he steps onto it, then turns
 var _step_t: float = 0.0
+var _step_secs: float = STEP_SECS
 var _step_from: Vector2 = Vector2.ZERO
 var open_flag: String = "manor_r3_safe_open"
 var key_id: String = "manor_key_1"
@@ -105,9 +108,7 @@ var _glove_pos: Vector2 = Vector2.ZERO
 var _ov: LxMnPantryOverlay = null
 var _fly: Node2D = null
 var _pip_flash: float = 0.0
-# D7 PUZZLE3 (his rule 2026-12-06: a puzzle's hint fades for good once its step is solved): once the door has swung,
-# the tumbler strip holds its six gold cells for STRIP_HOLD_S (the payoff), then fades out over STRIP_FADE_S and stays
-# gone; a reload into an open safe never shows it. Look only.
+# D7 PUZZLE3 (a solved step's hint fades for good): after the swing the strip holds STRIP_HOLD_S, fades STRIP_FADE_S.
 const STRIP_HOLD_S: float = 0.8
 const STRIP_FADE_S: float = 1.0
 var strip_a: float = 1.0
@@ -135,7 +136,7 @@ func _toy_setup() -> void:
 	_owed_t = 0.0
 	_dust_p.clear(); _dust_v.clear(); _dust_l.clear()
 	if _ov == null:
-		_ov = LxMnPantryOverlay.make(self, Rect2(anchor() + Vector2(-31.0, -31.0), Vector2(58.0, 32.0)), _draw_glow)
+		_ov = LxMnPantryOverlay.make(self, Rect2(anchor() + Vector2(-31.0, -31.0), Vector2(46.0, 32.0)), _draw_glow)
 		_fly = Node2D.new() # the gloves' flight: above the dark and never cut out (it lands on Wick)
 		_fly.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_ov.get_parent().add_child(_fly)
@@ -155,20 +156,16 @@ func pips() -> int:
 	return clampi(int(floorf(progress / (need / float(PIPS)) + 0.0001)), 0, PIPS)
 
 
-## Where the art is drawn, from the toy's point (overlap tools): shut, the bonnet's 25 columns over the 21 of the door;
-## open, also the door lying flat on the wall to the left.
+## Where the art is drawn, from the toy's point (overlap tools): the mount on the left, the bonnet, the door.
 func get_draw_rect() -> Rect2:
-	var x0: float = -31.0 if opened else -12.0
-	return Rect2(ART_OFS + Vector2(x0, -30.0), Vector2(27.0 - x0, 31.0))
+	return Rect2(ART_OFS + Vector2(-31.0, -30.0), Vector2(44.0, 31.0))
 
 
-## The sprite's anchor in the world (its bottom row on the wall, the portrait's foot centre).
-func anchor() -> Vector2:
+func anchor() -> Vector2: # the sprite's anchor in the world (its bottom row on the wall, the portrait's foot centre)
 	return (pos + ART_OFS).round()
 
 
-## The wheel's centre in the world.
-func wheel_at() -> Vector2:
+func wheel_at() -> Vector2: # the wheel's centre in the world
 	return anchor() + WHEEL_OFS
 
 
@@ -185,7 +182,7 @@ func can_reach_from(p: Vector2) -> bool:
 ## The world rect of what draws above the dark (wheel, studs, seam): checks keep it on the wall, and while shut the
 ## E: TURN plate steps off it (hud_keep_clear: the plate used to sit right on the small wheel it names).
 func glow_rect() -> Rect2:
-	return Rect2(anchor() + Vector2(-12.0, -30.0), Vector2(37.0, 31.0))
+	return Rect2(anchor() + Vector2(-31.0, -30.0), Vector2(44.0, 31.0))
 
 func hud_keep_clear() -> Rect2: return Rect2() if opened else glow_rect()
 
@@ -209,6 +206,7 @@ func interact(_actor: Node = null) -> bool:
 			stepping = true # a step onto the spot first: the wheel turns only under his hand
 			_step_t = 0.0
 			_step_from = w.global_position
+			_step_secs = maxf(STEP_SECS, _step_from.distance_to(pos) / STEP_SPEED)
 			return true
 		turning = true
 		_emit_sfx("clockwork_tick")
@@ -555,13 +553,13 @@ func _tick_step(dt: float) -> void: # the step onto the spot (eased), facing the
 	if w == null or opened or w.get_move_input().length_squared() > 0.04 or w.is_dashing() or w.dead:
 		stepping = false
 		return
-	_step_t = minf(STEP_SECS, _step_t + dt)
-	var u: float = _step_t / STEP_SECS
+	_step_t = minf(_step_secs, _step_t + dt)
+	var u: float = _step_t / _step_secs
 	var p: Vector2 = _step_from.lerp(pos, u * u * (3.0 - 2.0 * u))
 	w.global_position = p
 	w.last_pos = p
 	_face_wheel()
-	if _step_t >= STEP_SECS:
+	if _step_t >= _step_secs:
 		stepping = false
 		turning = true
 		_emit_sfx("clockwork_tick")
@@ -576,6 +574,8 @@ func _face_wheel() -> void: # he faces the wheel while turning; his own aim take
 func _process(_d: float) -> void:
 	if turning or stepping:
 		_face_wheel() # after his tick's aim: the drawn frame faces the wheel
+	if stepping and _wick_node() != null:
+		_wick_node()._walk_phase = _step_t * 13.0 # he walks the step (his own tick saw no input and stood him still)
 
 
 # ------------------------------------------------------------------------------------------------ drawing

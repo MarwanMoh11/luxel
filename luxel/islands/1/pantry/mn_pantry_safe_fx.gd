@@ -6,7 +6,7 @@ extends RefCounted
 const PAL: Dictionary = LxInteractable.PAL
 
 
-## Above the dark, cut out under bodies (world coordinates): the wheel (beside the frame, on its mount), the linkage
+## Above the dark, cut out under bodies (world coordinates): the wheel (left of the frame, on its mount), the linkage
 ## mark on the bonnet's lock barrel, the six studs, the light in the door's gap and the dust off its frame.
 static func draw_glow(s: LxMnPantrySafe) -> void:
 	var _ov: LxMnPantryOverlay = s._ov
@@ -15,15 +15,17 @@ static func draw_glow(s: LxMnPantrySafe) -> void:
 	var a: Vector2 = s.anchor()
 	var red: bool = LxHudFx.flash_reduced()
 	var wc: Vector2 = a + LxMnPantrySafe.WHEEL_OFS
-	if s.highlight > 0.0: # the use outline: a pixel ring one step outside the wheel's rim
+	var covered: bool = s.opened and s._swing >= 2.0 / 3.0 # the door folds back flat over the wheel's mount
+	if s.highlight > 0.0 and not covered: # the use outline: a pixel ring one step outside the wheel's rim
 		var br: float = 0.8 if red else 0.65 + 0.3 * sin(s._clock * TAU / LxMnPantrySafe.HL_PERIOD)
 		var hc := Color(PAL["cream"] as Color, s.highlight * br)
 		for i: int in range(28):
 			var ang: float = TAU * float(i) / 28.0
 			var q: Vector2 = (wc + Vector2(cos(ang), sin(ang)) * LxMnPantrySafe.HL_RING_R).round()
 			_ov.draw_rect(Rect2(q, Vector2.ONE), hc)
-	s._sheet.draw_prop(_ov, wc, "pantry_wheel", 0.0, Color.WHITE, s._wheel_f)
-	if s._click_t > 0.0 and not red: # the ratchet's click: a glint on the bezel's top
+	if not covered:
+		s._sheet.draw_prop(_ov, wc, "pantry_wheel", 0.0, Color.WHITE, s._wheel_f)
+	if s._click_t > 0.0 and not red and not covered: # the ratchet's click: a glint on the bezel's top
 		_ov.draw_rect(Rect2(wc + Vector2(-1.0, -6.0), Vector2(3.0, 1.0)), PAL["cream"] as Color)
 	# the linkage (round 2): the rod from the wheel turns the lock barrel in the bonnet; its cream mark walks round with
 	# the wheel's frame, so the two read as one mechanism

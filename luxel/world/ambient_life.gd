@@ -170,6 +170,7 @@ func tick(dt: float, cam_center: Vector2) -> void:
 	if _bound_events != Lx.events:
 		_sync_events()
 	if _items.is_empty() and _sparks.is_empty() and _rings.is_empty() and _pillars.is_empty() and _slashes.is_empty() and _shard_orbs.is_empty():
+		if _biome_rules != null: _biome_rules.tick(dt, cam_center) # the biome layer (floor marks, weather) still runs: 2026-12-17, it froze in rooms with no fireflies
 		return
 	_cam_center = cam_center
 	_clock += dt

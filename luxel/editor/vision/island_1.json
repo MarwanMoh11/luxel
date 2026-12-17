@@ -256,12 +256,12 @@
       ]
     },
     "manor_r2": {
-      "promise": "Learn the Manor's stealth in its banquet hall: the butlers carry the only light, and their lamps both see you and hold moon gates shut.",
-      "aha": "Throw the lantern at the Dusk gong: one throw freezes the doorman and takes your own light off the pantry door.",
+      "promise": "The Shutter Hood's first job: the night staff's lamps catch anyone in the banquet hall, and the moon gates open only in the dark.",
+      "aha": "Let go of the lantern and the Hood comes down: hang it by the baize door and walk past both butlers unseen.",
       "checks": [
         "Did the baize door make it clear that your own lantern holds a moon gate shut?",
-        "Did freezing the server with the Dusk gong and slipping through the arch feel readable and fair?",
-        "Did throwing the lantern at the gong feel like your own idea?"
+        "Before the Valet, did the foyer's cold candle and its spark make you go right first?",
+        "With the Hood, did dropping the lantern and walking past the staff feel like your own idea?"
       ]
     },
     "manor_r3": {

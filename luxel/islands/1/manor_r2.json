@@ -55,7 +55,10 @@
         392,
         104
       ],
-      "locked_door_id": "gate_r2_shadow"
+      "locked_door_id": "gate_r2_shadow",
+      "requires_flags": [
+        "item_shutter_hood"
+      ]
     }
   ],
   "interactables": [
@@ -198,19 +201,6 @@
       }
     },
     {
-      "id": "bell_r2_dusk",
-      "kind": "mn2_gong",
-      "pos": [
-        96,
-        96
-      ],
-      "props": {
-        "tone": "dawn",
-        "shutters_lamps": true,
-        "wave_radius": 230
-      }
-    },
-    {
       "id": "chest_r2_shards",
       "kind": "chest",
       "pos": [
@@ -253,34 +243,6 @@
         "threshold": 0.35,
         "unlock_flag": "manor_r2_passed"
       }
-    },
-    {
-      "id": "cue_r2_west",
-      "kind": "mn_link_cue",
-      "pos": [
-        96,
-        112
-      ],
-      "props": {
-        "from": [
-          96,
-          100
-        ],
-        "path": [
-          [
-            58,
-            100
-          ]
-        ],
-        "to_id": "gate_r2_shadow",
-        "size": [
-          16,
-          48
-        ],
-        "trigger": "open:gate_r2_shadow",
-        "tone": "ice"
-      },
-      "purpose": "D4M PUZZLE2: the gong freezes the doorman and his lamp shutters, so the west moon gate opens at the room's edge: a moon fuse runs from the gong through the doorman to the gate, which keeps a glow until seen (blind round 2: 07 0:11)."
     }
   ],
   "enemies": [],
@@ -367,15 +329,15 @@
   "layers": [],
   "is_2x2_room": true,
   "design": {
-    "idea": "The Banquet Screen Hall: the Manor's night staff carry the only light, and their lamps both see Wick and hold moon gates shut. Ki: the baize door from the foyer is a moon gate that Wick's own lantern holds shut: hang it on the hook and walk through in the dark. Sho: the server watches the arch in the carved hall screen with a sweeping lamp; ring the Dusk gong in the screens passage with a bolt (from where his lamp isn't) and he freezes for two seconds: slip past. Ten: the doorman holds his lamp on the pantry door; Dusk freezes him, but the lantern in Wick's hand holds the door shut too, and with the lantern out he can't shoot the gong. Ketsu: throw the lantern at the gong: the throw rings Dusk and takes the light away at once.",
+    "idea": "The Banquet Screen Hall: the Manor's night staff watch with lamps, and the house's moon gates open only in the dark. Ki: the baize door from the foyer is a moon gate that Wick's own lantern holds shut: hang it on the hook and the door opens. Sho: with the lantern out of his hand, Wick wearing the Valet's Shutter Hood pulls the cowl on and fades: the server's sweeping lamp and the doorman's ears pass him by. Ten: without the Hood the staff always catch him (the server's sweep covers the arch, the doorman hears the whole passage) and show him back to the door: the room waits for the workshop. Ketsu: the pantry door stands open in the dark; only the lantern in his hand would hold it shut, so he leaves it hung behind him and walks out hooded.",
     "kind": "puzzle",
     "beat": "ki",
-    "teaches": "A Lamp Butler sees what his lamp lights; a moon gate opens only in the dark, and a butler's lamp is light; Dusk freezes a butler for two seconds; a thrown lantern rings a bell.",
-    "aha": "Throw the lantern at the Dusk gong: one throw freezes the doorman and takes your own light off the pantry door.",
-    "decisions": 5,
-    "expert_s": 60,
+    "teaches": "A moon gate opens only in the dark and Wick's own lantern holds it shut; with the Shutter Hood and the lantern out of hand, the staff can't see or hear Wick.",
+    "aha": "Let go of the lantern and the Hood hides you: hang it by the baize door and walk the whole hall unseen.",
+    "decisions": 3,
+    "expert_s": 35,
     "reward": "open_r3+15sh",
-    "why": "The Manor's stealth basics in one room: what a Lamp Butler sees, Dusk on a watcher (its first teach), and moon gates; opens the way to the Pantry (manor_r3).",
+    "why": "The Hood's first use after the Valet (Marwan, 2026-12-17: drop the lantern, wear the cloak, sneak past the ghost guards; no bell between the guards; the door open in the dark); opens the way to the Pantry (manor_r3).",
     "exit": "exit_r2_west",
     "solution": [
       {
@@ -396,9 +358,6 @@
           160
         ],
         "tol": 6.0
-      },
-      {
-        "op": "recall"
       },
       {
         "op": "goto",
@@ -425,17 +384,6 @@
         "tol": 4.0
       },
       {
-        "op": "shoot",
-        "target": "bell_r2_dusk"
-      },
-      {
-        "op": "wait_until",
-        "interactable": "butler_r2_server",
-        "prop": "frost",
-        "value": true,
-        "timeout": 2.0
-      },
-      {
         "op": "goto",
         "to": [
           146,
@@ -447,40 +395,34 @@
         "op": "goto",
         "to": [
           128,
-          86
+          90
         ],
         "tol": 6.0
       },
       {
-        "op": "wait_until",
-        "interactable": "butler_r2_server",
-        "prop": "frost",
-        "value": false,
-        "timeout": 3.0
-      },
-      {
         "op": "goto",
         "to": [
-          96,
-          72
+          84,
+          90
         ],
-        "tol": 4.0
-      },
-      {
-        "op": "throw",
-        "target": "bell_r2_dusk"
+        "tol": 5.0
       },
       {
         "op": "wait_until",
-        "interactable": "butler_r2_door",
-        "prop": "frost",
+        "interactable": "gate_r2_shadow",
+        "prop": "opened",
         "value": true,
-        "timeout": 2.0
+        "timeout": 3.0
       },
       {
         "op": "expect_exit",
         "exit": "exit_r2_west"
       }
-    ]
+    ],
+    "start": {
+      "flags": [
+        "item_shutter_hood"
+      ]
+    }
   }
 }

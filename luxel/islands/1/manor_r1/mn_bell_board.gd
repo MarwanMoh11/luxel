@@ -36,6 +36,9 @@ func _toy_setup() -> void:
 	radius = maxf(16.0, radius)
 	auto_read = float(props.get("auto_read", -1.0))
 	_auto_t = auto_read
+	# Hung on the gallery wall, so it always draws behind whoever walks under it (sorting by its floor read point drew
+	# it over Wick's head when he stood just north of that point; Marwan, 2026-12-17). Same layer as hung portraits.
+	z_index = -4
 
 
 func tick(dt: float) -> void:

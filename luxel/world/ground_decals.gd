@@ -9,6 +9,14 @@ const MAX_DECALS: int = 44
 static var HALF_W: float: # cull/spawn half-width; wide mode adds LxView.pad()
 	get: return 188.0 + LxView.pad()
 const HALF_H: float = 118.0
+## Combat marks a foe leaves (its kill star/scorch, a boss's phase crater) hold while its death plays, then fade:
+## nothing of a dead foe stays on the floor (Marwan, 2026-12-17: "shouldnt these floor stuff be cleared after the
+## enemy is dead"). Puzzle and room marks (bells, altars, beacons) keep their own lives.
+const KILL_HOLD: float = 0.45 ## about a foe's death beat (death_fx 0.28-0.55 s)
+const KILL_FADE: float = 0.8
+const BOSS_HOLD: float = 0.6
+const BOSS_FADE: float = 1.0
+const OWNER_FADE: float = 0.9 ## a mark whose foe dies (or leaves) fades over this
 
 enum Kind { FOOTSTEP, RIPPLE, SCORCH, CRATER, PRISM_STAR, BLOSSOM, SKID, BLOCK_TRACK, WALL_SCUFF }
 
@@ -88,7 +96,9 @@ func configure(island_id: int, region_node: Node) -> void:
 	queue_redraw()
 
 
-func add_decal(kind: int, pos: Vector2, radius: float = 10.0, life: float = 5.5) -> void:
+## `hold` >= 0: full strength for `hold` s, then fade to `life` (a combat mark). `owner`: the foe that made it; the mark
+## fades over OWNER_FADE once that foe is dead or gone.
+func add_decal(kind: int, pos: Vector2, radius: float = 10.0, life: float = 5.5, hold: float = -1.0, owner: Object = null) -> void:
 	if _decals.size() >= MAX_DECALS:
 		_decals.pop_front()
 	_decals.append({
@@ -97,9 +107,58 @@ func add_decal(kind: int, pos: Vector2, radius: float = 10.0, life: float = 5.5)
 		"r": radius,
 		"age": 0.0,
 		"life": life,
+		"hold": hold,
+		"owner": owner.get_instance_id() if owner != null and is_instance_valid(owner) else 0,
+		"combat": hold >= 0.0 or owner != null,
 		"rot": fposmod(pos.x * 0.31 + pos.y * 0.17, TAU),
 	})
 	queue_redraw()
+
+
+## A combat mark: holds through the death beat, then fades.
+func add_kill_mark(kind: int, pos: Vector2, radius: float, boss: bool = false) -> void:
+	add_decal(kind, pos, radius, (BOSS_HOLD + BOSS_FADE) if boss else (KILL_HOLD + KILL_FADE), BOSS_HOLD if boss else KILL_HOLD)
+
+
+## Fades every mark `owner_id` made over OWNER_FADE (from now, or sooner if it was already fading out).
+func release_owner(owner_id: int) -> void:
+	if owner_id == 0:
+		return
+	for d: Dictionary in _decals:
+		if int(d.get("owner", 0)) == owner_id:
+			_fade_now(d, OWNER_FADE)
+			d["owner"] = 0
+
+
+func _fade_now(d: Dictionary, secs: float) -> void:
+	var age: float = float(d["age"])
+	if float(d.get("hold", -1.0)) >= 0.0 and float(d["life"]) <= age + secs:
+		return # already gone sooner
+	d["k"] = _alpha_of(d) # keep its strength now, never brighten it
+	d["hold"] = age
+	d["life"] = age + secs
+
+
+## Combat marks still on the floor (tests): [{kind, pos, owner, age, life}].
+func combat_marks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for d: Dictionary in _decals:
+		if bool(d.get("combat", false)):
+			out.append(d)
+	return out
+
+
+## 0..1 strength of a mark at its age: linear over its life, or held then faded for combat marks.
+static func _alpha_of(d: Dictionary) -> float:
+	var age: float = float(d["age"])
+	var life: float = maxf(float(d["life"]), 0.01)
+	var hold: float = float(d.get("hold", -1.0))
+	var k: float = float(d.get("k", 1.0))
+	if hold < 0.0:
+		return k * clampf(1.0 - age / life, 0.0, 1.0)
+	if age <= hold:
+		return k
+	return k * clampf(1.0 - (age - hold) / maxf(life - hold, 0.01), 0.0, 1.0)
 
 
 func add_dir_decal(kind: int, pos: Vector2, dir: Vector2, radius: float = 6.0, life: float = 2.4, blue: bool = false) -> void:
@@ -126,6 +185,12 @@ func tick(dt: float, cam_center: Vector2) -> void:
 	var dirty: bool = false
 	for i: int in range(_decals.size() - 1, -1, -1):
 		var d: Dictionary = _decals[i]
+		var oid: int = int(d.get("owner", 0))
+		if oid != 0:
+			var o: Object = instance_from_id(oid) if is_instance_id_valid(oid) else null
+			if o == null or (o is LxEnemyBrain and not (o as LxEnemyBrain).is_alive()):
+				_fade_now(d, OWNER_FADE) # its foe died or left: the mark goes with it
+				d["owner"] = 0
 		d["age"] = float(d["age"]) + dt
 		if float(d["age"]) >= float(d["life"]):
 			_decals.remove_at(i)
@@ -196,22 +261,24 @@ func _tick_player_steps(dt: float) -> void:
 
 
 func _on_enemy_killed(enemy: Object, kind: String, pos: Vector2, opened_kill: bool) -> void:
+	if enemy != null and is_instance_valid(enemy):
+		release_owner(enemy.get_instance_id()) # its phase craters go with it
 	if LxBossDeathBeat.holds(enemy): return # D11 DEATHWAIT r3: a boss with a death beat: no crater, scorch or star (its own burst)
 	var boss_foe: bool = (enemy is LxEnemyBrain and (enemy as LxEnemyBrain).is_boss) or kind.contains("boss") or kind in ["bellkeeper", "lighthouse_hermit", "briar_matron", "heron_abbess", "astronomer", "kilnmother", "hollow_wick", "the_hush"]
 	if boss_foe:
-		add_decal(Kind.CRATER, pos, 22.0, 14.0)
-		add_decal(Kind.SCORCH, pos, 18.0, 12.0)
+		add_kill_mark(Kind.CRATER, pos, 22.0, true)
+		add_kill_mark(Kind.SCORCH, pos, 18.0, true)
 	elif opened_kill:
-		add_decal(Kind.BLOSSOM, pos, 11.0, 7.5)
-		add_decal(Kind.PRISM_STAR, pos, 9.5, 6.5)
+		add_kill_mark(Kind.BLOSSOM, pos, 11.0)
+		add_kill_mark(Kind.PRISM_STAR, pos, 9.5)
 	elif _island_id in [2, 4]:
-		add_decal(Kind.RIPPLE, pos, 10.0, 4.5)
+		add_kill_mark(Kind.RIPPLE, pos, 10.0)
 	elif _island_id == 3:
-		add_decal(Kind.BLOSSOM, pos, 9.5, 6.5)
+		add_kill_mark(Kind.BLOSSOM, pos, 9.5)
 	elif _island_id in [5, 7]:
-		add_decal(Kind.PRISM_STAR, pos, 9.0, 7.0)
+		add_kill_mark(Kind.PRISM_STAR, pos, 9.0)
 	else:
-		add_decal(Kind.SCORCH, pos, 9.5, 6.5)
+		add_kill_mark(Kind.SCORCH, pos, 9.5)
 
 
 func _on_boss_phase_changed(_boss_id: String, _phase: int) -> void:
@@ -220,7 +287,7 @@ func _on_boss_phase_changed(_boss_id: String, _phase: int) -> void:
 		if enemies_v is Array:
 			for e_v: Variant in (enemies_v as Array):
 				if e_v is LxEnemyBrain and is_instance_valid(e_v) and (e_v as LxEnemyBrain).is_boss:
-					add_decal(Kind.CRATER, (e_v as LxEnemyBrain).pos, 20.0, 14.0)
+					add_decal(Kind.CRATER, (e_v as LxEnemyBrain).pos, 20.0, 14.0, -1.0, e_v as Object) # fades once the boss falls
 					break
 
 
@@ -228,8 +295,8 @@ func _on_boss_defeated(_boss_id: String, _isl: int) -> void:
 	if LxBossDeathBeat.running(): return # D11 DEATHWAIT r3: no star or blossom under Wick for a boss with a death beat
 	if Lx.player is Node2D and is_instance_valid(Lx.player):
 		var wp: Vector2 = (Lx.player as Node2D).global_position
-		add_decal(Kind.PRISM_STAR, wp, 18.0, 12.0)
-		add_decal(Kind.BLOSSOM, wp, 16.0, 10.0)
+		add_kill_mark(Kind.PRISM_STAR, wp, 18.0, true)
+		add_kill_mark(Kind.BLOSSOM, wp, 16.0, true)
 
 
 func _on_seal_broken(_isl: int, _seal_id: String) -> void:
@@ -246,7 +313,7 @@ func _on_beacon_lit(_isl: int, _bid: String) -> void:
 
 func _on_player_healed(_amount: float) -> void:
 	if Lx.player is Node2D and is_instance_valid(Lx.player):
-		add_decal(Kind.BLOSSOM, (Lx.player as Node2D).global_position + Vector2(0.0, 4.0), 11.0, 4.5)
+		add_kill_mark(Kind.BLOSSOM, (Lx.player as Node2D).global_position + Vector2(0.0, 4.0), 11.0) # heals land in fights: short too
 
 
 func _step_color() -> Color:
@@ -276,7 +343,7 @@ func _draw() -> void:
 		if absf(p.x - _cam_center.x) > HALF_W or absf(p.y - _cam_center.y) > HALF_H:
 			continue
 		var u: float = clampf(float(d["age"]) / maxf(float(d["life"]), 0.01), 0.0, 1.0)
-		var a: float = clampf(1.0 - u, 0.0, 1.0)
+		var a: float = _alpha_of(d)
 		var r: float = float(d["r"])
 		match int(d["kind"]):
 			Kind.FOOTSTEP:

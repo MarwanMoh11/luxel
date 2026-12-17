@@ -151,12 +151,7 @@ func _draw() -> void:
 		var frac: float = clampf(float(ent["left"]) / maxf(0.1, float(ent["max_t"])), 0.0, 1.0)
 		LxToyDraw.draw_bar(self, Vector2(op.x - 7.0, op.y - r_fr - 5.0).round(), 14.0, frac, c_ice)
 
-	# 4. Subtle Shutter Hood shadow-cloak ring around cloaked Wick
-	if rule.is_wick_cloaked() and Lx.player is LxWick and is_instance_valid(Lx.player):
-		var wp: Vector2 = (Lx.player as LxWick).global_position.round()
-		draw_arc(wp + Vector2(0.0, -3.0), 9.0, 0.0, TAU, 16, Color(LxPalette.PAL["plum"] as Color, 0.48 if red else 0.72), 1.0)
-		draw_rect(Rect2(wp + Vector2(-3.0, -11.0), Vector2(6.0, 2.0)), LxPalette.PAL["night"] as Color)
-		draw_rect(Rect2(wp + Vector2(-2.0, -11.0), Vector2(4.0, 1.0)), LxPalette.PAL["sky"] as Color)
+	# 4. The Shutter Hood: Wick's own sprite wears it now (LxWickCloak, the sheet's hood frames); no ring here.
 
 
 func _draw_hud_badge() -> void:

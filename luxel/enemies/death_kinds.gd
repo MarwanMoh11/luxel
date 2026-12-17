@@ -158,7 +158,7 @@ static func _frog(ctx: Dictionary, out: Array[Dictionary]) -> void:
 	var c: Vector2 = ctx["c"] as Vector2
 	var g: Vector2 = ctx["g"] as Vector2
 	var s: float = _side(ctx)
-	var u: Dictionary = pc("umbrella", Vector2(c.x - s * 6.0, g.y + 1.0), _h(ctx, c.y) + 8.0, Vector2(-s * 12.0, 2.0), 58.0, 2.4, "plum", 24.0)
+	var u: Dictionary = pc("umbrella", Vector2(c.x - s * 6.0, g.y + 1.0), _h(ctx, c.y) + 8.0, Vector2(-s * 12.0, 2.0), 58.0, 1.8, "plum", 24.0)
 	u["g"] = 200.0; u["r"] = -s * 0.15; u["w"] = -s * 2.2; u["lie"] = -s * 1.45; u["b"] = 0.25; u["on_land"] = "dust"; u["fold_s"] = 0.5; u["fade"] = 0.8
 	out.append(u)
 	var cap: Dictionary = pc("cap", Vector2(c.x + s * 3.0, g.y - 1.0), _h(ctx, c.y) + 9.0, Vector2(s * 20.0, -3.0), 92.0, 1.6, "wine", 7.0)
@@ -172,9 +172,9 @@ static func _owl(ctx: Dictionary, out: Array[Dictionary]) -> void:
 	var c: Vector2 = ctx["c"] as Vector2
 	var g: Vector2 = ctx["g"] as Vector2
 	var s: float = _side(ctx)
-	var pipe: Dictionary = pc("pipe", Vector2(c.x + s * 5.0, g.y + 2.0), _h(ctx, c.y) + 2.0, Vector2(s * 14.0, 4.0), 40.0, 2.2, "stone", 13.0)
+	var pipe: Dictionary = pc("pipe", Vector2(c.x + s * 5.0, g.y + 2.0), _h(ctx, c.y) + 2.0, Vector2(s * 14.0, 4.0), 40.0, 1.8, "stone", 13.0)
 	pipe["w"] = s * 7.0; pipe["lie"] = s * 0.15; pipe["b"] = 0.45; pipe["on_land"] = "dust"
-	pipe["emit"] = "smoke"; pipe["emit_until"] = 1.8; pipe["emit_dt"] = 0.14; pipe["emit_c"] = "stone"
+	pipe["emit"] = "smoke"; pipe["emit_until"] = 1.4; pipe["emit_dt"] = 0.14; pipe["emit_c"] = "stone"
 	out.append(pipe)
 	_feathers(ctx, out, 12, ["cream", "rose", "stone"])
 
@@ -185,7 +185,7 @@ static func _feathers(ctx: Dictionary, out: Array[Dictionary], n: int, cols: Arr
 	for i: int in n:
 		var a: float = TAU * float(i) / float(n) + randf_range(-0.3, 0.3)
 		var f: Dictionary = pc("feather", Vector2(c.x, g.y + randf_range(-2.0, 4.0)), _h(ctx, c.y) + randf_range(-4.0, 4.0),
-			Vector2.from_angle(a) * randf_range(20.0, 36.0), randf_range(36.0, 62.0), randf_range(1.7, 2.1), str(cols[i % cols.size()]), 7.0)
+			Vector2.from_angle(a) * randf_range(20.0, 36.0), randf_range(36.0, 62.0), randf_range(1.4, 1.75), str(cols[i % cols.size()]), 7.0)
 		f["flut"] = 8.0; f["g"] = 120.0; f["w"] = randf_range(-3.0, 3.0)
 		out.append(f)
 
@@ -249,7 +249,7 @@ static func _eagle(ctx: Dictionary, out: Array[Dictionary]) -> void:
 	for i: int in 8:
 		var a: float = -PI * 0.5 + randf_range(-1.3, 1.3)
 		var pg: Dictionary = pc("page", Vector2(c.x + randf_range(-3.0, 3.0), g.y + randf_range(-3.0, 6.0)), _h(ctx, c.y) + 6.0,
-			Vector2(cos(a) * randf_range(24.0, 44.0), randf_range(-6.0, 10.0)), randf_range(50.0, 82.0), randf_range(1.5, 2.0), "cream", 4.0)
+			Vector2(cos(a) * randf_range(24.0, 44.0), randf_range(-6.0, 10.0)), randf_range(50.0, 82.0), randf_range(1.3, 1.7), "cream", 4.0)
 		pg["flut"] = 10.0 + randf() * 4.0; pg["g"] = 140.0; pg["w"] = randf_range(-2.5, 2.5); pg["t0"] = 0.03 * float(i)
 		out.append(pg)
 	_feathers(ctx, out, 3, ["plum", "mauve"])
@@ -268,7 +268,7 @@ static func _firedog(ctx: Dictionary, out: Array[Dictionary]) -> void:
 		out.append(bar)
 	for i: int in 13:
 		var co: Dictionary = pc("coal", Vector2(c.x + randf_range(-4.0, 4.0), g.y + randf_range(-1.0, 3.0)), _h(ctx, c.y) + randf_range(-2.0, 2.0),
-			Vector2(randf_range(-26.0, 26.0), randf_range(-5.0, 7.0)), randf_range(10.0, 46.0), randf_range(2.1, 2.7), "gold", 2.0 + float(i % 3 == 0))
+			Vector2(randf_range(-26.0, 26.0), randf_range(-5.0, 7.0)), randf_range(10.0, 46.0), randf_range(1.4, 1.7), "gold", 2.0 + float(i % 3 == 0))
 		co["heat"] = 0.0 if hot else 0.4; co["b"] = 0.25; co["fade"] = 0.85; co["t0"] = 0.02 * float(i)
 		if i % 4 == 0: co["emit"] = "mote"; co["emit_until"] = 1.4; co["emit_dt"] = 0.26; co["emit_c"] = "apricot"; co["emit_h"] = 1.0
 		out.append(co)
@@ -389,7 +389,7 @@ static func _waltzer(ctx: Dictionary, out: Array[Dictionary]) -> void:
 		var an: Dictionary = pc("anim", g, 0.0, Vector2.ZERO, 0.0, 0.62, "cream", 1.0)
 		an["g"] = 0.0; an["sheet"] = sh; an["anim"] = "melt"; an["face"] = Vector2.from_angle(e.facing)
 		out.append(an)
-	var pool: Dictionary = pc("puddle", g + Vector2(0.0, 1.0), 0.0, Vector2.ZERO, 0.0, 2.3, "rose", 11.0)
+	var pool: Dictionary = pc("puddle", g + Vector2(0.0, 1.0), 0.0, Vector2.ZERO, 0.0, 1.6, "rose", 11.0)
 	pool["g"] = 0.0; pool["t0"] = 0.18; pool["fade"] = 0.6
 	out.append(pool)
 	for i: int in 2:
