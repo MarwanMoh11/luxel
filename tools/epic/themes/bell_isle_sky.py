@@ -509,6 +509,20 @@ def paint_waterfall(C: Any) -> None:
             cand = [int(rim[lft[-1]])] if lft.size else []
             cand += [int(rim[rgt[0]])] if rgt.size else []
             rim[x] = max(cand)
+    # One brink: the tile steps lifted to the highest edge nearby, averaged, bowed a little in the middle
+    # and rounded at both corners (it may only climb over water tiles, which are impassable either way).
+    n = xb - xa
+    if n >= 4:
+        raw = rim[xa:xb].astype(np.float32)
+        lo = np.array([raw[max(0, i - 28):i + 29].min() for i in range(n)], np.float32)
+        k = 3
+        pad = np.pad(lo, k, mode="edge")
+        sm = np.convolve(pad, np.ones(2 * k + 1, np.float32) / (2 * k + 1), mode="valid")
+        u = (np.arange(n, dtype=np.float32) + 0.5) / n
+        bow = 2.0 * np.sin(np.pi * u)
+        ends = np.maximum(0.0, 3.0 - np.minimum(np.arange(n), n - 1 - np.arange(n)))
+        rim[xa:xb] = np.round(sm + bow + ends).astype(np.int32)
+    wet = op | ~getattr(C, "walk", np.zeros_like(op))  # never over walkable ground
     top = int(rim[rim >= 0].min())
     from .kit import fbm_grid
     RIB = fbm_grid(H, W, 3.0, seed=701, octaves=1, sx=1.35, sy=0.11)
@@ -517,9 +531,11 @@ def paint_waterfall(C: Any) -> None:
         f_t = (y - top) / max(1.0, H - top)
         spread = int(f_t * 9)
         for x in range(xa - spread, xb + spread):
-            if not (0 <= x < W) or not op[y, x]:
+            if not (0 <= x < W):
                 continue
             core = xa <= x < xb and rim[x] >= 0 and y >= rim[x]
+            if not (op[y, x] or (core and wet[y, x])):
+                continue
             b = float(bg[y, x])
             if not core:
                 e = min(abs(x - xa), abs(x - (xb - 1)))

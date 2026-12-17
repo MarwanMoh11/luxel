@@ -194,17 +194,25 @@ def _setup(grid: list[list[str]], ts: int, meta: dict[str, Any]) -> _Ctx:
     if "ledge_rock" in cls_t:  # the little chest rock: a rounded boulder top, not a square
         gain_walk |= up(cls_t["ledge_rock"], ts) & (s > np.maximum(thr, 0.42))
     C.open = (keep_open | gain_open | gain_walk) & ~C.water_t & ~C.bridge
-    # The crack follows its drawn outline (jagged rock), never more than 6 px off its tiles.
     cr = feats.get("crack") or {}
     if cr.get("outline_px") and "crack" in cls_t:
         ct = up(cls_t["crack"], ts)
         x0, y0, x1, y1 = _bbox(box_blur(ct, 8) > 0.001)
         pm = np.zeros((H, W), bool)
         pm[y0:y1, x0:x1] = poly_mask(cr["outline_px"], x0, y0, x1, y1)
-        zone = box_blur(ct, 8) > 0.001
-        cm = clamp_shape(pm, ct, 6)
-        near_c = box_blur(ct, 6) > 0.001
+        # One natural contour: the tiles' outline rounded (no square corners or step risers), pulled
+        # toward the drawn rock outline and wobbled, then kept within 6 px of the tiles (collision).
+        ctf = ct.astype(F32)
+        # where it runs out to the island's edge the sky beyond counts as crack, so the mouth opens round
         void_px = up(TT == 0, ts)
+        vt = void_px & (box_blur(ct, 16) > 0.001)
+        tile_s = box_blur(box_blur((ct | vt).astype(F32), 4), 4)
+        poly_s = np.maximum(box_blur(pm.astype(F32), 3), np.clip(box_blur(vt.astype(F32), 14) * 3.0, 0.0, 1.0))
+        nc = vnoise_grid(H, W, 9.0, seed=211)
+        field = tile_s * 0.5 + poly_s * 0.5
+        cm = clamp_shape(field > 0.5 + (nc - 0.5) * 0.36, ct, 6)
+        cm &= box_blur(ctf, 3) > 0.12  # open sky never reaches more than ~3 px onto walkable tiles
+        near_c = box_blur(ct, 6) > 0.001
         C.open = ((C.open & (~near_c | void_px)) | (cm & ~(C.walk & ~near_c))) & ~C.bridge & ~C.water_t
     C.land = ~C.open
     kind = np.full((H, W), sky.K_LAND, np.uint8)
@@ -1236,28 +1244,6 @@ def paint_shadows(C: _Ctx) -> None:
     buf[sh] = SHADE_IX[buf[sh]]
 
 
-def paint_narrows(C: _Ctx) -> None:
-    """Worn bare earth at the lips of the crack where people jump it."""
-    cr = C.feats.get("crack") or {}
-    cols = cr.get("narrows_cols") or []
-    if not cols:
-        return
-    buf, bg = C.buf, C.bg
-    ts = C.ts
-    x0, x1 = (min(cols) - 1) * ts, (max(cols) + 2) * ts
-    near = box_blur(C.pit_raw.astype(F32), 7) > 0.02
-    zone = np.zeros_like(near)
-    zone[:, x0:x1] = True
-    m = zone & near & C.walk & C.land & ~C.main_road & ~C.side_road
-    X, Y = C.ix, C.iy
-    n = fbm_grid(C.H, C.W, 6.0, seed=1101, octaves=2)
-    edge_t = np.clip(1.0 - np.abs((X - (x0 + x1) / 2.0) / ((x1 - x0) / 2.0)), 0, 1)
-    m &= n * 0.6 + edge_t * 0.7 > 0.55
-    col = np.where(n > 0.55, np.where(bg < 0.5, IX["mauve"], IX["plum"]), IX["plum"])
-    col = np.where((hash01_grid(X // 3, Y // 2, 1103) < 0.12), IX["stone"], col)
-    buf[m] = col[m]
-
-
 # ------------------------------------------------------------------------------------------------ painter
 class BellIslePainter(ThemePainter):
     """Bell Isle overworld: one island in the sunset sky, painted from tiles + ground_plan."""
@@ -1281,7 +1267,6 @@ class BellIslePainter(ThemePainter):
         C.lawn_mask = C.land & ~C.wallvis & ~C.water & ~C.bridge & ~C.main_road & ~C.side_road & ~C.bowl_floor \
             & ~C.px("court_paving") & ~C.px("glass_floor") & ~C.px("launch_pad") & ~C.px("foundry_stair") & ~feet
         lawn_details(C)
-        paint_narrows(C)
         paint_shadows(C)
         paint_bridges(C)
         paint_edges(C)
