@@ -1,21 +1,44 @@
 class_name LxActorLight
 extends RefCounted
-## PANTRY_WHEEL round 3 (2026-12-17, docs/fullgame/compete/work/PANTRY_WHEEL.md). Marwan at the pantry wheel: "look at
-## the weird light clipping". The lighting shades each screen pixel by what the room's tile there is, so where Wick
-## stands with his back to a wall his head and ears fall on wall-face pixels: they took the wall's dark, greyed tone
-## while his body below the wall line took the floor's, a hard cut across him at the tile edge (his ears read as a faded
-## X on the cupboard behind him). This hands the light shader (darkness_composite / darkness_refine) the frame Wick drew
-## last (LxSpriteSheet's recorded draw: texture, rects, transform) and his feet; every opaque pixel of that frame is then
-## lit as the floor point he stands on in the same column. Look only. `-- actorlight=0` for the old look.
+## PANTRY_WHEEL rounds 3-4 (2026-12-17, docs/fullgame/compete/work/PANTRY_WHEEL.md). Marwan at the pantry wheel: "look at
+## the weird light clipping". The lighting shades each screen pixel by what the room's tile there is, so an actor
+## standing with its back to a wall took the wall's dark, greyed tone above the tile line and the floor's below it, a
+## hard cut across the body (Wick's ears read as a faded X on the cupboard behind him). Round 3 fixed Wick; round 4
+## every foe, boss and Pip: each rendered frame LxActorMask writes every actor's drawn frame with its feet row, and the
+## light shaders (darkness_composite / darkness_refine, act_floor) light each such pixel as the floor point under it at
+## those feet. Look only. `-- actorlight=0` for the old look.
 
 static var on: bool = not OS.get_cmdline_user_args().has("actorlight=0")
 ## Tests read what was sent last.
 static var sent: bool = false
+static var _mask: LxActorMask = null
+## CPU time of the last apply (the mask's gathering), microseconds (perf probes).
+static var last_us: int = 0
 
 
-## Each rendered frame (LxDarknessLayer._process, after the interpolated positions are written).
-static func apply(mat: ShaderMaterial) -> void:
-	sent = send(mat, true)
+## Each rendered frame (LxDarknessLayer._process, after the interpolated positions are written): the mask over the
+## view the darkness material draws (its cam_origin / view_size), then the shader's act_* uniforms.
+static func apply(mat: ShaderMaterial, host: Node = null) -> void:
+	if mat == null:
+		return
+	var t0: int = Time.get_ticks_usec()
+	sent = on and host != null and is_instance_valid(host) and host.is_inside_tree() and LxLightRefine.is_refine(mat.shader)
+	mat.set_shader_parameter("act_on", sent)
+	if not sent:
+		return
+	if _mask == null or not is_instance_valid(_mask):
+		_mask = LxActorMask.new()
+		host.add_child(_mask)
+	var cam: Variant = mat.get_shader_parameter("cam_origin")
+	var vs: Variant = mat.get_shader_parameter("view_size")
+	_mask.refresh(Rect2(cam as Vector2 if cam is Vector2 else Vector2.ZERO, vs as Vector2 if vs is Vector2 else Vector2(320.0, 180.0)))
+	mat.set_shader_parameter("act_mask", _mask.get_texture())
+	mat.set_shader_parameter("act_origin", _mask.origin)
+	last_us = Time.get_ticks_usec() - t0
+
+
+static func mask() -> LxActorMask:
+	return _mask if (_mask != null and is_instance_valid(_mask)) else null
 
 
 ## Sends Wick's last drawn frame as act_* uniforms (act_on false when there is none); with_feet adds act_feet. Also used

@@ -130,8 +130,6 @@ func _draw() -> void:
 		G.draw_dash_keycap(self, (wpos + Vector2(0.0, -26.0)).round(), 1.0, _clock, fred)
 	if _flag("throw_combat_hint_shown") and not _flag("tut_throw_done"):
 		_draw_throw_lesson(wpos, fred)
-	if not _caved() and not _flag("tut_belfry_entered"):
-		_draw_beacon_signs(wpos)
 	if _caved():
 		if not LxDemo.objective() in ["DEMO_OBJ_DONE", "DEMO_OBJ_HUNT"]:
 			_draw_waypoint(wpos, _manor_waypoint(wpos))
@@ -321,67 +319,10 @@ func _draw_waypoint(wpos: Vector2, goal: Vector2) -> void:
 	# One small 1 px chevron with a second behind it (the LxCueFx edge pointer), gold; no filled needle.
 	CueFx.chevron(self, center + dir * 3.0, dir, LxPalette.PAL["gold"] as Color, 1.0, 4)
 	CueFx.chevron(self, center - dir * 1.0, dir, LxPalette.PAL["apricot"] as Color, 0.7, 3)
-	if goal == ARCH_POS: # D6: the needle names where it goes: the Bell Arch's own glyph behind it
-		_arch_glyph((center - dir * 10.0).round(), 3, false)
 
 
-# --- D6 (blind round 4, item 7, clip 01 1:06: "the beacon should name and show what it opens") ---------------
-
-## Over each beacon while Wick is near: the Bell Arch it helps open and three pips (one per beacon, lit ones gold), so
-## "these three open the arch" reads before the answer. Wordless; hidden under cards.
-func _draw_beacon_signs(wpos: Vector2) -> void:
-	if _ceremony_open():
-		return
-	var lit_n: int = 0
-	for b: String in BEACONS:
-		if _beacon_lit(b):
-			lit_n += 1
-	if lit_n >= BEACONS.size():
-		return
-	for b: String in BEACONS:
-		var bp: Vector2 = _inter_pos(b, Vector2.INF)
-		if not bp.is_finite():
-			continue
-		var d: float = wpos.distance_to(bp)
-		if d > 120.0:
-			continue
-		_arch_glyph((bp + Vector2(0.0, -86.0)).round(), lit_n, true, clampf((120.0 - d) / 30.0, 0.0, 1.0))
-
-
-## A stone arch on a dark plate (the Bell Arch), with three beacon pips under it when `pips`. D6 POLISH (Codex r2:
-## "neither shows where it is or tracks beacon progress"): over a beacon it is drawn at 2x (18 x 16 arch, 4 x 4 pips,
-## the newest lit pip ringed) with a chevron run on the plate's edge pointing the way to the real Bell Arch.
-func _arch_glyph(c: Vector2, lit_n: int, pips: bool, a: float = 1.0) -> void:
-	var pal: Dictionary = LxPalette.PAL
-	var s: float = 2.0 if pips else 1.0
-	var h: float = 25.0 if pips else 10.0
-	var w: float = 13.0 * s
-	draw_rect(Rect2(c + Vector2(-6.0 * s - 1.0, -6.0 * s - 1.0), Vector2(w + 2.0, h + 2.0)), Color(pal["void"] as Color, 0.85 * a))
-	var stone: Color = Color(pal["ice"] as Color if lit_n >= 3 else pal["stone"] as Color, a)
-	for r: Rect2 in [Rect2(-4, -4, 1, 6), Rect2(4, -4, 1, 6), Rect2(-3, -5, 1, 1), Rect2(3, -5, 1, 1), Rect2(-2, -6, 5, 1), Rect2(-5, 2, 11, 1)]:
-		draw_rect(Rect2(c + r.position * s, r.size * s), stone)
-	draw_rect(Rect2(c + Vector2(0.0, -4.0 * s), Vector2(s, s + 1.0)), Color(pal["gold"] as Color, a)) # the bell in its crown
-	if not pips:
-		return
-	for i: int in range(3):
-		var pp: Vector2 = c + Vector2(-9.0 + float(i) * 7.0, 8.0)
-		var on: bool = i < lit_n
-		draw_rect(Rect2(pp, Vector2(4.0, 4.0)), Color((pal["gold"] if on else pal["night"]) as Color, a))
-		if on:
-			draw_rect(Rect2(pp, Vector2(4.0, 1.0)), Color(pal["cream"] as Color, a))
-		else:
-			draw_rect(Rect2(pp, Vector2(4.0, 4.0)), Color(pal["stone"] as Color, a), false, 1.0)
-	# the way to the arch: three chevrons stepping out from the plate toward ARCH_POS
-	var dir: Vector2 = ARCH_POS - (c + Vector2(0.0, 82.0))
-	if dir.length() > 24.0:
-		dir = dir.normalized()
-		var edge: Vector2 = c + Vector2(0.5, 2.0) + dir * 20.0
-		var run: float = 0.0 if LxHudFx.flash_reduced() else fposmod(_clock * 1.5, 1.0)
-		for k: int in range(3):
-			var tip: Vector2 = (edge + dir * (float(k) * 5.0 + run * 5.0)).round()
-			var fa: float = a * (1.0 - float(k) * 0.25)
-			LxCueFx.chevron(self, tip + Vector2(1.0, 0.0), dir, pal["void"] as Color, fa, 4)
-			LxCueFx.chevron(self, tip, dir, pal["gold"] as Color, fa, 4)
+# The Bell Arch sign over each beacon (D6) is gone (Marwan, 2026-12-17: "remove this ugly logo"); the HUD gauge
+# counts the beacons and the third one's lighting hands off to the way on.
 
 
 ## Light pillar over the Belfry gate (the ruins' mouth), seen from across the island: faint before the

@@ -13,6 +13,7 @@ extends RefCounted
 
 const DIR := "user://luxel1"
 const SECTION := "arcade"
+const FOUND_KEY := "found" ## set the first time the arcade is opened in game: the title shows ARCADE from then on
 const VERSION := 2
 const OLD_LIGHT_PER_RUN := 10 # v1 -> v2: the OLD LIGHT gift, gold per night already played
 const OLD_LIGHT_MAX := 300
@@ -132,7 +133,7 @@ static func forget() -> void:
 	_cfg_path = ""
 
 
-## A flag older save files may still carry; nothing gates on it any more (the arcade is always open).
+## A flag older save files may still carry; nothing gates on it any more (the title reads `found`: on_title).
 static func unlocked() -> bool:
 	return bool(_load().get_value(SECTION, "unlocked", false))
 
@@ -189,9 +190,25 @@ static func jam() -> bool:
 	return LxDemo.jam()
 
 
-## Playable here: the title's ARCADE and the booth's PLAY THE ARCADE, in every mode from the start.
+## Playable here: the booth's PLAY THE ARCADE (and the jam end card), in every mode from the start.
 static func offered() -> bool:
 	return available()
+
+
+## The title's ARCADE: only once the player has found the arcade in the game (opened it from the booth or the end
+## card at least once), so a first visit's title is PLAY / OPTIONS and nobody lands in the arcade by a misclick
+## (Marwan, 2026-12-17). Its own key `found`: the older `unlocked` flag came from a switch that no longer exists.
+static func on_title() -> bool:
+	return available() and bool(_load().get_value(SECTION, FOUND_KEY, false))
+
+
+## Records that the player has opened the arcade (launch calls it); true if it wasn't recorded before.
+static func note_found() -> bool:
+	if bool(_load().get_value(SECTION, FOUND_KEY, false)):
+		return false
+	_load().set_value(SECTION, FOUND_KEY, true)
+	_save()
+	return true
 
 
 ## True while the arcade is open over the game.
@@ -205,6 +222,7 @@ static func launch(from: String) -> void:
 	if running() or Lx.root == null or not available():
 		return
 	last_from = from
+	note_found()
 	var script := load(HOST_PATH) as GDScript
 	if script == null or not script.can_instantiate():
 		push_warning("LxArcade: the arcade failed to load")

@@ -5,42 +5,33 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 	<title>$GODOT_PROJECT_NAME</title>
 	<style>
-		:root { --void: #0d0b1e; --night: #211a3b; --plum: #6a3d6f; --gold: #ffd98c; --cream: #fff4dc; }
-		html, body { margin: 0; height: 100%; background: var(--void); overflow: hidden; }
-		#page { position: fixed; inset: 0; background: var(--void); }
+		html, body { margin: 0; height: 100%; background: #0d0b1e; overflow: hidden; }
+		#page { position: fixed; inset: 0; background: #0d0b1e; }
 		#box { position: absolute; }
 		#canvas { display: block; width: 100%; height: 100%; outline: none; image-rendering: pixelated; }
-		#cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-			justify-content: center; gap: 2.2vmin; background: var(--void); color: var(--cream);
-			font: 600 2.4vmin/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.3em; user-select: none; }
+		#cover { position: absolute; inset: 0; background: #0d0b1e; user-select: none; -webkit-user-select: none; }
+		#cover.ready { cursor: pointer; }
 		#cover.hidden { display: none; }
-		#name { font-size: 9vmin; letter-spacing: 0.45em; color: var(--gold); text-shadow: 0 0 2.5vmin #ffd98c55; }
-		#bar { width: 34vmin; height: 1.1vmin; background: var(--night); border: 0.35vmin solid var(--plum); }
-		#fill { width: 0; height: 100%; background: var(--gold); transition: width 0.15s linear; }
-		#go { display: none; padding: 1.4vmin 3.2vmin; border: 0.35vmin solid var(--gold); color: var(--gold);
-			cursor: pointer; animation: pulse 1.6s ease-in-out infinite; }
-		#cover.ready #go { display: block; }
-		#cover.ready #bar { display: none; }
-		#note { font-size: 1.7vmin; color: #a59ab5; }
-		#cover.error #go, #cover.error #bar { display: none; }
-		@keyframes pulse { 50% { opacity: 0.55; } }
+		#gate { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+		.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 	</style>
 	$GODOT_HEAD_INCLUDE
 </head>
 <body>
 	<div id="page">
 		<div id="box"><canvas id="canvas" tabindex="0">Your browser does not support the canvas element.</canvas></div>
-		<div id="cover">
-			<div id="name">LUXEL</div>
-			<div id="bar"><div id="fill"></div></div>
-			<div id="go">CLICK TO PLAY</div>
-			<div id="note">MOUSE AND KEYBOARD</div>
+		<div id="cover" role="button" aria-label="Luxel: click to play (mouse and keyboard)">
+			<canvas id="gate"></canvas>
+			<span class="sr" id="say">Loading</span>
 		</div>
 	</div>
 	<script src="$GODOT_URL"></script>
 	<script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+/*GATE_DATA*/
+const GATE = {"tx":12,"ty":12,"cell":4,"curve":[[86,29],[119,23],[134,46]],"eye":[136,49],"drained":[[13,0,"dim"],[14,0,"ember"],[14,2,"dim"],[14,4,"dim"],[16,0,"ember"],[16,1,"ember"],[16,2,"cold"],[16,3,"cold"],[16,4,"unlit"],[17,4,"unlit"],[18,4,"gone"]],"art":"data:image/png;base64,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","font":{"A":".#.#.#####.##.#","B":"##.#.###.#.###.","C":".###..#..#...##","D":"##.#.##.##.###.","E":"####..##.#..###","F":"####..##.#..#..","G":".###..#.###..##","H":"#.##.#####.##.#","I":"###.#..#..#.###","J":"..#..#..##.#.#.","K":"#.##.###.#.##.#","L":"#..#..#..#..###","M":"#.########.##.#","N":"##.#.##.##.##.#","O":".#.#.##.##.#.#.","P":"##.#.###.#..#..","Q":".#.#.##.###..##","R":"##.#.###.#.##.#","S":".###...#...###.","T":"###.#..#..#..#.","U":"#.##.##.##.####","V":"#.##.##.##.#.#.","W":"#.##.########.#","X":"#.##.#.#.#.##.#","Y":"#.##.#.#..#..#.","Z":"###..#.#.#..###","0":"####.##.##.####","1":".#.###.#..#.###","2":"##...#.#.#..###","3":"##...#.#...###.","4":"#.##.####..#..#","5":"####..##...###.","6":".###..####.####","7":"###..#.#..#..#.","8":"####.#####.####","9":"####.####..###.","!":".#..#..#.....#.","-":"......###......",":":"....#.....#....","x":"......#.#.#.#.#","/":"..#..#.#.#..#..",".":".............#.","+":"....#.###.#....","=":"...###...###...","%":"#.#..#.#.#..#.#","'":".#..#.........."},"pal":{"void":"0d0b1e","night":"211a3b","dusk":"3d2c5c","plum":"6a3d6f","wine":"a0466a","coral":"e2725b","apricot":"f5a96a","gold":"ffd98c","cream":"fff4dc","pine":"1d3d4c","teal":"2b6b68","jade":"4c9e78","lime":"a3cf7d","deep":"263873","blue":"3e6db0","sky":"78a9da","ice":"c7e5ef","mauve":"8a6e91","stone":"c2a7ae","rose":"ec9fa8"},"w":192,"h":108};
+/*END_GATE_DATA*/
 (function () {
 	'use strict';
 	// The game's own picture is 320x180. From twice that size up the game renders at the screen's resolution,
@@ -50,8 +41,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	const box = document.getElementById('box');
 	const canvas = document.getElementById('canvas');
 	const cover = document.getElementById('cover');
-	const fill = document.getElementById('fill');
-	const note = document.getElementById('note');
+	const say = document.getElementById('say');
 	let sized = '';
 
 	function fit() {
@@ -73,16 +63,153 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		box.style.height = boxH / ratio + 'px';
 	}
 
-	function show_error(text) {
+	// ---- the gate: Bell Isle at night, drawn in art pixels at a whole multiple of the window ----
+	const gate = document.getElementById('gate');
+	const g = gate.getContext('2d');
+	const art = new Image();
+	art.src = GATE.art;
+	const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const C = {};
+	for (const n in GATE.pal) C[n] = '#' + GATE.pal[n];
+	const LOOK = {
+		unlit: ['dusk', 'plum', 'night'], ember: ['coral', 'apricot', 'wine'], dim: ['apricot', 'gold', 'coral'],
+		lit: ['gold', 'cream', 'apricot'], flash: ['cream', 'cream', 'gold'], cold: ['wine', 'coral', 'plum'],
+	};
+	const cells = [];
+	'LUXEL'.split('').forEach(function (ch, i) {
+		const bits = GATE.font[ch];
+		for (let b = 0; b < 15; b++) if (bits[b] === '#') cells.push({ col: i * 4 + (b % 3), row: Math.floor(b / 3) });
+	});
+	cells.sort(function (a, b) { return a.col - b.col || a.row - b.row; });
+	const drained = {};
+	GATE.drained.forEach(function (d) { drained[d[0] + ',' + d[1]] = d[2]; });
+	// a little lantern: ring, cap, three panes of glass between brass posts, a foot (s = brass lit edge)
+	const LANTERN = ['..ppp..', '..p.p..', '.smmmm.', 'smmmmmm', '.sgggm.', '.sgggm.', '.sgggm.', '.sgggm.',
+		'.sgggm.', 'smmmmmm', '.mm.mm.'];
+	const GLASS = 15;
+	let state = 'loading', progress = 0, message = '', t0 = performance.now(), k = 1, ox = 0, oy = 0;
+
+	function px(x, y, c, w, h) {
+		g.fillStyle = C[c];
+		g.fillRect(ox + x * k, oy + y * k, (w || 1) * k, (h || 1) * k);
+	}
+	function text(s, x, y, c, outline) {
+		const pts = [];
+		s.toUpperCase().split('').forEach(function (ch, i) {
+			const bits = GATE.font[ch];
+			if (!bits) return;
+			for (let b = 0; b < 15; b++) if (bits[b] === '#') pts.push([x + i * 4 + (b % 3), y + Math.floor(b / 3)]);
+		});
+		if (outline) pts.forEach(function (p) {
+			[[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]].forEach(function (o) { px(p[0] + o[0], p[1] + o[1], outline); });
+		});
+		pts.forEach(function (p) { px(p[0], p[1], c); });
+	}
+	function hash(a, b) {
+		let h = (a * 374761393 + b * 668265263) | 0;
+		h = Math.imul(h ^ (h >>> 13), 1274126177);
+		return ((h ^ (h >>> 16)) >>> 0) % 1000;
+	}
+	function luxel(x, y, look) {
+		const L = LOOK[look], b = GATE.cell - 1;
+		px(x - 1, y - 1, 'night', b + 2, b + 2);
+		px(x, y, L[0], b, b);
+		px(x + 1, y + b - 1, L[2], b - 1, 1);
+		px(x + b - 1, y + 1, L[2], 1, b - 1);
+		px(x, y, L[1], b - 1, 1);
+		px(x, y, L[1], 1, b - 1);
+	}
+	function bez(t) {
+		const p = GATE.curve, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+		return [a * p[0][0] + b * p[1][0] + c * p[2][0], a * p[0][1] + b * p[1][1] + c * p[2][1]];
+	}
+
+	function draw(now) {
+		const s = (now - t0) / 1000;
+		const ratio = window.devicePixelRatio || 1;
+		const r = cover.getBoundingClientRect();
+		const gw = Math.max(1, Math.floor(r.width * ratio)), gh = Math.max(1, Math.floor(r.height * ratio));
+		if (gate.width !== gw || gate.height !== gh) { gate.width = gw; gate.height = gh; }
+		k = Math.max(1, Math.floor(Math.min(gw / GATE.w, gh / GATE.h)));
+		ox = Math.floor((gw - GATE.w * k) / 2);
+		oy = Math.floor((gh - GATE.h * k) / 2);
+		g.imageSmoothingEnabled = false;
+		g.fillStyle = C.void;
+		g.fillRect(0, 0, gw, gh);
+		if (art.complete && art.naturalWidth) g.drawImage(art, ox, oy, GATE.w * k, GATE.h * k);
+		// LUXEL lights west to east; then the Keeper starts drinking its last lamps
+		const drainAt = 1.6;
+		cells.forEach(function (c, i) {
+			const at = 0.35 + c.col * 0.045, age = still ? 9 : s - at;
+			let look = age < 0 ? 'unlit' : age < 0.09 ? 'flash' : 'lit';
+			if (look === 'lit' && !still && hash(i, Math.floor(s / 0.14)) < 55) look = 'dim';
+			const d = drained[c.col + ',' + c.row];
+			if (d && (still || s > drainAt + (18 - c.col) * 0.12)) look = d;
+			if (look !== 'gone') luxel(GATE.tx + c.col * GATE.cell, GATE.ty + c.row * GATE.cell, look);
+		});
+		// the stolen light: motes drawn from the last L into his bell, cooling as they go
+		if (still || s > drainAt) {
+			const cols = ['cream', 'gold', 'apricot', 'coral', 'wine', 'plum'];
+			for (let i = 0; i < 14; i++) {
+				const t = ((i / 14) + (still ? 0 : s * 0.22)) % 1 * 0.93;
+				const p = bez(t), wob = Math.sin(t * 11 + 1) * 0.8;
+				const c = cols[Math.min(5, Math.floor(t * 6))];
+				px(Math.round(p[0]), Math.round(p[1] + wob), c);
+				if (t < 0.4) { const q = bez(Math.max(0, t - 0.025)); px(Math.round(q[0]), Math.round(q[1]), cols[Math.min(5, Math.floor(t * 6) + 2)]); }
+			}
+		}
+		const x = GATE.tx + 6, y = GATE.ty + 5 * GATE.cell + 6;
+		text('THE LAST LANTERN', x, y, 'stone', 'night');
+		// the lantern fills as the game loads
+		const ly = y + 8, lx = x;
+		for (let row = 0; row < LANTERN.length; row++) for (let col = 0; col < 7; col++) {
+			const ch = LANTERN[row][col];
+			if (ch === '.') continue;
+			px(lx + col - 1, ly + row, 'night'); px(lx + col + 1, ly + row, 'night');
+			px(lx + col, ly + row - 1, 'night'); px(lx + col, ly + row + 1, 'night');
+		}
+		const full = state === 'ready' ? GLASS : state === 'error' ? 0 : Math.floor(progress * GLASS);
+		for (let row = 0; row < LANTERN.length; row++) for (let col = 0; col < 7; col++) {
+			const ch = LANTERN[row][col];
+			if (ch === '.') continue;
+			if (ch !== 'g') { px(lx + col, ly + row, ch === 'm' ? 'mauve' : ch === 's' ? 'stone' : 'plum'); continue; }
+			const n = (8 - row) * 3 + (col - 2);  // fills from the bottom row up, west to east
+			let c = n < full ? 'gold' : 'void';
+			if (n < full && n >= full - 3 && full < GLASS) c = 'apricot';
+			if (state === 'ready' && col === 3 && row >= 5 && row <= 7) c = (still || hash(row, Math.floor(s / 0.12)) > 300) ? 'cream' : 'gold';
+			px(lx + col, ly + row, c);
+		}
+		const tx = lx + 11;
+		if (state === 'ready') {
+			const pulse = still ? 'gold' : ['gold', 'cream', 'gold', 'apricot'][Math.floor(s / 0.4) % 4];
+			text('CLICK TO PLAY', tx, ly + 4, pulse, 'night');
+		} else if (state === 'error') {
+			const words = message.split(' '), lines = [''];
+			words.forEach(function (w) {
+				if ((lines[lines.length - 1] + ' ' + w).trim().length > 30) lines.push(w);
+				else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + w).trim();
+			});
+			lines.forEach(function (l, i) { text(l, tx, ly + 2 + i * 7, 'coral', 'night'); });
+		} else {
+			text('LOADING ' + Math.floor(progress * 100) + '%', tx, ly + 4, 'apricot', 'night');
+		}
+		if (state !== 'error') text('MOUSE AND KEYBOARD', x, ly + 15, 'mauve', 'night');
+		if (state !== 'playing') requestAnimationFrame(draw);
+	}
+	requestAnimationFrame(draw);
+
+	function show_error(textMsg) {
 		cover.classList.remove('hidden', 'ready');
-		cover.classList.add('error');
-		note.textContent = text;
+		state = 'error';
+		message = textMsg;
+		say.textContent = textMsg;
+		requestAnimationFrame(draw);
 	}
 
 	const engine = new Engine(Object.assign({}, GODOT_CONFIG, {
 		canvas: canvas,
 		onProgress: function (done, total) {
-			if (total > 0) fill.style.width = Math.min(100, (100 * done) / total) + '%';
+			if (total > 0) progress = Math.min(1, done / total);
 		},
 	}));
 	const exe = GODOT_CONFIG['executable'];
@@ -92,6 +219,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	function play() {
 		if (phase !== 'ready') return;
 		phase = 'playing';
+		state = 'playing';
 		cover.classList.add('hidden');
 		fit();
 		canvas.focus({ preventScroll: true });
@@ -122,7 +250,9 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	}
 	Promise.all([engine.init(exe), engine.preloadFile(pck, pck)]).then(function () {
 		phase = 'ready';
-		fill.style.width = '100%';
+		state = 'ready';
+		progress = 1;
+		say.textContent = 'Click to play';
 		cover.classList.add('ready');
 	}, function (err) {
 		show_error('THE DOWNLOAD FAILED. RELOAD THE PAGE TO TRY AGAIN.');

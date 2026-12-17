@@ -3,7 +3,8 @@ extends RefCounted
 ## Paints LxTellFx's danger-shape commands with one GPU primitive per row (D4L WARNSTYLE): tell_perf_probe measured the
 ## old per-pixel painter (a draw_rect per pixel in GDScript) at ~11 ms a frame for the Keeper's slam and four foes.
 ##   - discs and rings come from cached unit polygons (scaled natively), an annulus is one triangle array;
-##   - 1 px rows are primitive lines through pixel centres: the game renders at 320x180, so they step like pixel art;
+##   - 1 px rows are primitive lines through pixel centres, on a target one pixel per game pixel (the classic 320x180
+##     canvas, or LxTellPix's SubViewport under the big canvas: PIXTELLS), so they step like pixel art;
 ##   - dithered rows (F_DOT) go to the overlay's dither item, whose shader keeps only the world checker's even pixels
 ##     (tell_clip.gdshader `dither`), so two neighbouring rows still make a clean ordered dither.
 ## Palette colours only; nothing here reads a timer, a hitbox or a hit.

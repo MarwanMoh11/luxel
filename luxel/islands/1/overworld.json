@@ -369,28 +369,28 @@
       "id": "owl_cliff_0",
       "kind": "owl",
       "pos": [
-        916,
-        432
+        984,
+        528
       ],
       "route": [],
       "perches": [
         [
-          916,
-          432
+          984,
+          528
         ],
         [
-          938,
-          414
+          1000,
+          512
         ],
         [
-          900,
-          454
+          992,
+          548
         ]
       ],
       "zone": "cliff_lawn",
       "leash": 130,
-      "notice_radius": 110,
-      "purpose": "Sentry of the south-east lawn above the cliff: it wakes for anyone on the east road or heading down to the waterfall bank, and its dives make Wick keep moving on open ground instead of standing to aim. In the demo it sits out Pip's rescue (LxPipDemo holds it while the Light Thief has Pip, so the chase stays short) and wakes once Pip has joined. Its home is 130 px from the river pier, so the brazier throw lesson stays quiet, and 136 px from the Arcade booth, so a player walking up to the booth isn't dived on."
+      "notice_radius": 96,
+      "purpose": "Sentry of the waterfall bank below the east lawn (moved there from the lawn on 2026-12-17 when the Arcade booth took the lawn): it wakes for anyone heading down the bank, and its dives make Wick keep moving on open ground instead of standing to aim. In the demo it sits out Pip's rescue (LxPipDemo holds it while the Light Thief has Pip, so the chase stays short) and wakes once Pip has joined. Its home is about 160 px from the river pier, so the brazier throw lesson stays quiet, and about 110 px from the Arcade booth's counter with a 96 px sight, so a player at the booth isn't dived on."
     }
   ],
   "layers": [
@@ -882,11 +882,11 @@
       "id": "arcade_booth",
       "kind": "arcade_booth",
       "pos": [
-        780,
+        900,
         444
       ],
       "props": {
-        "purpose": "The Arcade booth: a night-fair lantern booth with a lamp-ringed ARCADE marquee and a little lantern wheel, on the lawn just south of the river road where it leaves the Sundial Plaza (in view from the spawn). E: PLAY THE ARCADE opens LUXEL ARCADE over the island; leaving it puts Wick back here and the night's shards burst out of the booth. Clear of Pip's rescue (west), the plaza frog and the first lamp, the beacons and every door; the cliff owl's home sits 136 px east, past its 110 px sight."
+        "purpose": "The Arcade booth: a night-fair lantern booth with a lamp-ringed ARCADE marquee and a little lantern wheel, on the east lawn south of the river road, just past the right edge of the opening view (Marwan, 2026-12-17: findable on the road east, not a distraction from the first minutes; it was at 780,444 in view from the spawn). E: PLAY THE ARCADE opens LUXEL ARCADE over the island; leaving it puts Wick back here and the night's shards burst out of the booth. Clear of Pip's rescue (west), the plaza frog and the first lamp, the beacons, every door and the strip down to the waterfall bank; the cliff owl's home sits on the bank below, about 110 px from the counter, past its 96 px sight."
       }
     }
   ],

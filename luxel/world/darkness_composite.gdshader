@@ -200,25 +200,27 @@ vec3 night_drop(vec3 src, vec2 wp, float k) {
 	return mix(src, sk, dv * near * k);
 }
 
-// PANTRY_WHEEL round 3 (LxActorLight): Wick's last drawn frame. His opaque pixels are lit as the floor he stands on
-// (same column, his feet's row), so his head over a wall face no longer takes the wall's dark tone at the tile line.
+// PANTRY_WHEEL rounds 3-4 (LxActorLight / LxActorMask): every actor's drawn pixels (Wick, foes, bosses, Pip) are lit as
+// the floor it stands on (same column, its feet's row, read from the mask), so a body in front of a wall no longer takes
+// the wall's dark tone above the tile line.
 uniform bool act_on = false;
-uniform sampler2D act_tex : filter_nearest;
-uniform vec4 act_x = vec4(1.0, 0.0, 0.0, 1.0); // world -> his frame's space: x.x, x.y, y.x, y.y
-uniform vec2 act_o = vec2(0.0);
-uniform vec4 act_dst = vec4(0.0);
-uniform vec4 act_src = vec4(0.0);
-uniform float act_feet = 0.0;
+uniform sampler2D act_mask : filter_nearest, repeat_disable;
+uniform vec2 act_origin = vec2(0.0);
 vec2 act_floor(vec2 wp) {
-	if (!act_on || wp.y >= act_feet) {
+	if (!act_on) {
 		return wp;
 	}
-	vec2 l = vec2(act_x.x * wp.x + act_x.z * wp.y, act_x.y * wp.x + act_x.w * wp.y) + act_o - act_dst.xy;
-	if (l.x < 0.0 || l.y < 0.0 || l.x >= act_dst.z || l.y >= act_dst.w) {
+	ivec2 q = ivec2(floor(wp - act_origin));
+	ivec2 ms = textureSize(act_mask, 0);
+	if (q.x < 0 || q.y < 0 || q.x >= ms.x || q.y >= ms.y) {
 		return wp;
 	}
-	ivec2 t = ivec2(floor(act_src.xy + l));
-	return texelFetch(act_tex, t, 0).a > 0.5 ? vec2(wp.x, act_feet) : wp;
+	vec4 m = texelFetch(act_mask, q, 0);
+	if (m.a < 0.5) {
+		return wp;
+	}
+	float feet = act_origin.y + floor(m.r * 255.0 + 0.5) + 256.0 * floor(m.g * 255.0 + 0.5);
+	return wp.y < feet - 2.0 ? vec2(wp.x, feet - 2.0) : wp; // 2 px over the feet: the floor under the body, not its edge
 }
 
 float bell_reach(vec4 wave, vec2 world_px) {
@@ -271,7 +273,11 @@ vec3 lx_split(vec3 src0, vec2 uv, vec2 frag, vec2 suv) {
 	if (darkness_strength <= 0.001 && wave_active < 0.5 && danger_pulse <= 0.001 && transition_fade <= 0.001 && phase_flash <= 0.001 && focus_flash <= 0.001) {
 		return src;
 	}
-	vec2 world_px = act_floor(cam_origin + uv * view_size);
+	vec2 world_px = cam_origin + uv * view_size;
+	vec2 act_px = act_floor(world_px);
+	if (act_px != world_px && lx_field(4.0, act_px).g > 0.5) { // only when the ground under the actor is floor
+		world_px = act_px;
+	}
 	float dawn = bell_lights[0].w > 0.0 ? bell_reach(bell_lights[0], world_px) : 0.0;
 	float dusk = bell_lights[1].w > 0.0 ? bell_reach(bell_lights[1], world_px) : 0.0;
 	float r_c = length((uv - vec2(0.5)) * vec2(1.0, 0.92)); // every vignette's radius

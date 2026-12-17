@@ -28,6 +28,9 @@ var under: bool = false
 var _lists: Dictionary = {} # owner instance id -> {"ep": int, "cmds": Array}
 var _dither_mat: ShaderMaterial = null # above the night only: the material of the child item the dithered rows go on
 var _dither: RID = RID()
+var _dither_parent: RID = RID() # the canvas item the dither item hangs under (this node, or the PIXTELLS painter)
+var _clip_mat: ShaderMaterial = null # above the night only: the body cut-out (on this node, or on the painter)
+var _pix: LxTellPix = null # PIXTELLS: the game-resolution painter while the world is drawn bigger than its pixels
 var _epoch: Dictionary = {} # owner instance id -> its redraw count since it first drew a shape
 var _brain_of: Dictionary = {} # D7 RIMREAD: owner instance id -> the LxEnemyBrain it draws for (itself or an ancestor), 0 = none
 
@@ -119,6 +122,7 @@ static func _for(owner: CanvasItem) -> LxTellOverlay:
 	var m := ShaderMaterial.new() # D4L: never over the bodies of the foes drawing shapes, nor Wick's
 	m.shader = CLIP_SHADER
 	o.material = m
+	o._clip_mat = m
 	o._dither_mat = ShaderMaterial.new() # its dithered rows: the same cut-out, and only the world checker's even pixels
 	o._dither_mat.shader = CLIP_SHADER
 	o._dither_mat.set_shader_parameter("dither", true)
@@ -153,6 +157,7 @@ static func _ground_for(owner: CanvasItem) -> LxTellOverlay:
 ## Big screens A2: with render interpolation on, every owner showing a shape redraws each rendered frame (its _draw then
 ## pushes the shape from where it is drawn), so a shape never trails its foe between ticks. Off: nothing (as before).
 func _process(_d: float) -> void:
+	_pix_sync()
 	if under or not LxInterpDraw.on(): # the layer above the night asks for both layers' owners
 		return
 	for id: Variant in _lists.keys():
@@ -247,13 +252,61 @@ static var paint_usec: int = 0 ## total time spent painting shapes (both layers)
 
 
 func _draw() -> void:
+	if _pix != null and is_instance_valid(_pix): # PIXTELLS: the shapes are painted at game resolution, shown here
+		_pix.track(self)
+		var any: bool = _any_live()
+		_pix.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if any else SubViewport.UPDATE_DISABLED
+		if any:
+			if under:
+				draw_set_transform_matrix(get_global_transform().affine_inverse())
+			draw_texture_rect(_pix.vp.get_texture(), _pix.rect(), false)
+		_pix.queue_redraw()
+		return
+	paint_into(self)
+
+
+## PIXTELLS (DEMO_STANDARDS section 6): while this overlay's world is drawn bigger than its game pixels (the big canvas,
+## a cutscene's zoom), its shapes go to an LxTellPix painter one texel per game pixel, so they step like pixel art;
+## back on the classic canvas the painter goes and this node paints itself exactly as before.
+func _pix_sync() -> void:
+	var want: bool = LxTellPix.wanted(self)
+	var on: bool = _pix != null and is_instance_valid(_pix)
+	if want and not on:
+		_pix = LxTellPix.make(self)
+		_pix.material = _clip_mat
+		material = LxTellPix.premult()
+		queue_redraw()
+	elif on and not want:
+		if _dither.is_valid():
+			RenderingServer.canvas_item_set_parent(_dither, get_canvas_item())
+			_dither_parent = get_canvas_item()
+		_pix.vp.queue_free()
+		_pix = null
+		material = _clip_mat
+		queue_redraw()
+	elif on:
+		var w: Array = _pix.where(self)
+		if w[0] != _pix.origin or w[1] != _pix.px:
+			queue_redraw()
+
+
+## Any owner still drawing a shape this frame.
+func _any_live() -> bool:
+	for id: Variant in _lists.keys():
+		if int((_lists[id] as Dictionary)["ep"]) == int(_epoch.get(id, -1)):
+			return true
+	return false
+
+
+## Paints every live shape onto `ci`: this node (classic canvas) or its PIXTELLS painter (world coordinates as is).
+func paint_into(ci: CanvasItem) -> void:
 	var t0: int = Time.get_ticks_usec()
-	_paint_all()
+	_paint_all(ci)
 	paint_usec += Time.get_ticks_usec() - t0
 
 
-func _paint_all() -> void:
-	if under: # commands are in world (canvas) coordinates; this node sits somewhere in the world
+func _paint_all(ci: CanvasItem) -> void:
+	if under and ci == self: # commands are in world (canvas) coordinates; this node sits somewhere in the world
 		draw_set_transform_matrix(get_global_transform().affine_inverse())
 	var live: Array[Array] = []
 	var boxes: Array[Vector4] = []
@@ -276,11 +329,13 @@ func _paint_all() -> void:
 		LxTellReach.add_bystanders(live, boxes, MAX_BOXES)
 	if _dither_mat != null and not _dither.is_valid():
 		_dither = RenderingServer.canvas_item_create()
-		RenderingServer.canvas_item_set_parent(_dither, get_canvas_item())
 		RenderingServer.canvas_item_set_material(_dither, _dither_mat.get_rid())
 	if _dither.is_valid():
+		if _dither_parent != ci.get_canvas_item():
+			_dither_parent = ci.get_canvas_item()
+			RenderingServer.canvas_item_set_parent(_dither, _dither_parent)
 		RenderingServer.canvas_item_clear(_dither)
-	for mat: Variant in [material, _dither_mat]:
+	for mat: Variant in [_clip_mat, _dither_mat]:
 		if mat is ShaderMaterial:
 			(mat as ShaderMaterial).set_shader_parameter("box_count", boxes.size())
 			if not boxes.is_empty():
@@ -289,9 +344,9 @@ func _paint_all() -> void:
 				(mat as ShaderMaterial).set_shader_parameter("boxes", pk)
 	for cmds: Array in live:
 		for cmd: Variant in cmds:
-			LxTellPaint.paint(self, cmd as Array, _dither)
+			LxTellPaint.paint(ci, cmd as Array, _dither)
 	if not under:
-		_edge_cues()
+		_edge_cues(ci)
 
 
 ## Records that the owner `id` showed a shape this frame (and whether its rim is cream: locked or striking).
@@ -310,7 +365,7 @@ func _note_telling(id: int, cmds: Array) -> void:
 ## D7 RIMREAD: a sweep or blow whose owner stands beyond the frame gets a cue on the screen edge toward it (blind
 ## round 5, C #5: "crossing sweeps can enter from beyond the frame"): a rose chevron with a dark rim, cream once
 ## locked, from the tell's first frame to its strike. Not the Curfew Keeper (his own off-screen markers).
-func _edge_cues() -> void:
+func _edge_cues(ci: CanvasItem) -> void:
 	var vp: Viewport = get_viewport()
 	if vp == null:
 		return
@@ -345,7 +400,7 @@ func _edge_cues() -> void:
 			if feet.distance_to(wick) > CUE_NEAR and not shape.intersects(view.grow(CUE_REACH)):
 				continue
 			done[bid] = true
-			_cue(view, body, locked)
+			_cue(ci, view, body, locked)
 		else:
 			# a shape drawn by no foe on screen (a boss's overlay: the Chandelier's crossing lanes): when it reaches
 			# well beyond the frame, the cue sits toward its far end, where the sweep comes from
@@ -354,7 +409,7 @@ func _edge_cues() -> void:
 			var far: Vector2 = _far_point(cmds, view)
 			if _beyond(far, view) < CUE_BEYOND:
 				continue
-			_cue(view, far, locked)
+			_cue(ci, view, far, locked)
 
 
 ## How far `p` lies outside `view` (0 inside).
@@ -421,7 +476,7 @@ static func _cmds_rect(cmds: Array) -> Rect2:
 
 
 ## One chevron on the screen edge, on the line from the screen's centre to `at`, pointing out toward it.
-func _cue(view: Rect2, at: Vector2, locked: bool) -> void:
+func _cue(ci: CanvasItem, view: Rect2, at: Vector2, locked: bool) -> void:
 	var c: Vector2 = view.get_center()
 	var d: Vector2 = at - c
 	if d.length() < 1.0:
@@ -437,10 +492,10 @@ func _cue(view: Rect2, at: Vector2, locked: bool) -> void:
 	var tip: Vector2 = p + u * 3.0
 	var tri := PackedVector2Array([tip, p - u * 3.0 + n * 4.0, p - u * 1.0, p - u * 3.0 - n * 4.0])
 	var rim := PackedVector2Array([tip + u, p - u * 4.0 + n * 5.0, p - u * 2.0, p - u * 4.0 - n * 5.0])
-	draw_colored_polygon(rim, Color(pal["void"] as Color, 0.85))
-	draw_colored_polygon(tri, (pal["cream"] if locked else pal["rose"]) as Color)
+	ci.draw_colored_polygon(rim, Color(pal["void"] as Color, 0.85))
+	ci.draw_colored_polygon(tri, (pal["cream"] if locked else pal["rose"]) as Color)
 	var back: Vector2 = (p - u * 7.0).round() # a second, dimmer chevron behind it: "from there, coming in"
-	draw_colored_polygon(PackedVector2Array([back + u * 2.0, back - u * 2.0 + n * 3.0, back - u * 0.5, back - u * 2.0 - n * 3.0]),
+	ci.draw_colored_polygon(PackedVector2Array([back + u * 2.0, back - u * 2.0 + n * 3.0, back - u * 0.5, back - u * 2.0 - n * 3.0]),
 		Color(pal["wine"] as Color, 0.9))
 
 

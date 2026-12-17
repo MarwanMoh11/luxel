@@ -166,6 +166,8 @@ func draw_prop(canvas: CanvasItem, origin: Vector2, prop_key: String, time_s: fl
 
 	var anchor: Vector2 = _to_vec2(pinfo.get("anchor", null), default_anchor)
 	canvas.draw_texture_rect_region(tex, Rect2((origin - anchor).round(), src_rect.size), src_rect, modulate)
+	if canvas.has_meta(&"lx_rec_draws"): # what a prop-drawn toy shows, for LxActorMask (in front of an actor it hides it)
+		_rec_draw(canvas, [tex, Rect2((origin - anchor).round(), src_rect.size), src_rect, Vector2.ZERO, Vector2.ONE])
 	if record_draws:
 		var u2: Rect2 = used_src(tex, src_rect)
 		note_drawn(canvas, Rect2((origin - anchor).round() + u2.position, u2.size))

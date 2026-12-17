@@ -34,14 +34,15 @@ func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; _build_backdrop(
 
 func open(show_slots: bool = false) -> void:
 	visible = true; mode = Mode.SLOTS if show_slots else Mode.MAIN
-	_main_idx = clampi(_main_idx, 0, _main_items().size() - 1)
+	_main_idx = 0 # always back on PLAY (coming back from the arcade, the cursor stayed on ARCADE: one key reopened it)
 	_elapsed = 0.0; _confirm_idx = 1; _hover_del = -1; _hover_back = false; refresh_slots(); queue_redraw()
 
 func _main_items() -> Array[String]:
 	var base: Array[String] = MAIN_ITEMS_NO_QUIT if OS.has_feature("web") or OS.has_feature("mobile") else MAIN_ITEMS
 	var out: Array[String] = base.duplicate()
-	if LxArcade.offered(): out.insert(1, "ARCADE_TITLE_ITEM") # LUXEL ARCADE, open from the start (luxel/arcade/)
 	if LxDemo.active(): out.insert(out.find("TITLE_OPTIONS") + 1, "DEMO_FEEDBACK") # demo: before QUIT (the stranger test's form, LxDemoFeedback)
+	# LUXEL ARCADE (luxel/arcade/): only once found in the game, and never right under PLAY (a misclick landed there)
+	if LxArcade.on_title(): out.insert(out.find("TITLE_QUIT") if out.has("TITLE_QUIT") else out.size(), "ARCADE_TITLE_ITEM")
 	return out
 
 
@@ -131,7 +132,9 @@ func _activate_main(idx: int) -> void:
 			if Lx.save != null and (not Lx.save.debug_mode or fresh_force) and fresh_install(_summaries): select_slot(1); return
 			mode = Mode.SLOTS
 		"TITLE_OPTIONS": options_requested.emit()
-		"ARCADE_TITLE_ITEM": LxArcade.launch("title")
+		"ARCADE_TITLE_ITEM":
+			_main_idx = 0 # back on PLAY when the arcade closes over the title
+			LxArcade.launch("title")
 		"DEMO_FEEDBACK": LxDemoFeedback.open_form("title")
 		"TITLE_QUIT": quit_requested.emit()
 	queue_redraw()

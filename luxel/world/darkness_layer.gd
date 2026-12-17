@@ -80,7 +80,7 @@ func _ready() -> void:
 	sounds.name = "AmbientSounds"
 	add_child(sounds)
 
-func _process(_d: float) -> void: light_frame.apply(); LxActorLight.apply(_mat) # big screens A3 (no-op unless LxInterp is on); Wick lit as where he stands
+func _process(_d: float) -> void: light_frame.apply(); LxActorLight.apply(_mat, self) # big screens A3 (no-op unless LxInterp is on); Wick lit as where he stands
 func _exit_tree() -> void:
 	if active_instance == self:
 		active_instance = null

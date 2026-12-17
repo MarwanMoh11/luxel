@@ -107,7 +107,12 @@ func _find_door() -> LxDoor:
 
 func _sync_door_signals(force_open: bool) -> void:
 	var door: LxDoor = _find_door()
-	if door != null and force_open and not door.opened:
+	if door == null:
+		return
+	# the arch is the door's look (frame, drapes, lock, gold opening): the door keeps its collision and logic but draws
+	# nothing, or its own jambs show inside the arch's opening as a second door (Marwan, 2026-12-17)
+	door.self_modulate.a = 0.0
+	if force_open and not door.opened:
 		door.on_signal(relay_id, true)
 
 
