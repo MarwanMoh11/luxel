@@ -16,6 +16,12 @@ if [ "$1" != "--check" ]; then
 	mkdir -p "$OUT"
 	rm -f "$OUT"/index.*
 	python3 tools/opengame/stage_jam.py
+	# FINALE=1: the staged copy ships the new ending switched on (LxFinale.ON); the source tree keeps it off.
+	if [ "$FINALE" = "1" ]; then
+		sed -i '' 's/^const ON: bool = false$/const ON: bool = true/' "$STAGE/luxel/finale/finale.gd"
+		grep -q '^const ON: bool = true$' "$STAGE/luxel/finale/finale.gd" || { echo "FINALE=1: switch not flipped"; exit 1; }
+		echo "staged with the finale ON"
+	fi
 	sh tests/luxel/glock.sh --headless --path "$PWD/$STAGE" --import > "$LOG" 2>&1 || { tail -30 "$LOG"; exit 1; }
 	sh tests/luxel/glock.sh --headless --path "$PWD/$STAGE" --export-release "Web Jam" "$PWD/$OUT/index.html" >> "$LOG" 2>&1 || { tail -30 "$LOG"; exit 1; }
 	echo "exported: $OUT ($(grep -ci 'error' "$LOG") lines with 'error' in $LOG)"
