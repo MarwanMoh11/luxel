@@ -335,8 +335,13 @@ func _paint_all(ci: CanvasItem) -> void:
 			_dither_parent = ci.get_canvas_item()
 			RenderingServer.canvas_item_set_parent(_dither, _dither_parent)
 		RenderingServer.canvas_item_clear(_dither)
+	var mk: LxActorMask = LxActorLight.mask() if LxActorLight.sent else null # bodies by their drawn pixels, not boxes
 	for mat: Variant in [_clip_mat, _dither_mat]:
 		if mat is ShaderMaterial:
+			(mat as ShaderMaterial).set_shader_parameter("act_on", mk != null)
+			if mk != null:
+				(mat as ShaderMaterial).set_shader_parameter("act_mask", mk.get_texture())
+				(mat as ShaderMaterial).set_shader_parameter("act_origin", mk.origin)
 			(mat as ShaderMaterial).set_shader_parameter("box_count", boxes.size())
 			if not boxes.is_empty():
 				var pk := PackedVector4Array(boxes)

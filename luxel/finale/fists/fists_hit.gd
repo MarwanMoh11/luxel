@@ -190,10 +190,10 @@ static func haul(w: LxWick, s: LxFistsState, dt: float) -> bool:
 		return true
 	s.dir = gap.normalized()
 	w.facing = s.dir
-	if juice() and not LxHudFx.flash_reduced() and fmod(s.t, 0.05) < dt:
+	if juice() and not LxHudFx.flash_reduced() and posmod(roundi(s.t / maxf(0.001, dt)), 2) == 1:
 		# Whoever is dragged ploughs the floor: dust kicked up at their feet, back along the pull.
 		var dragged: Vector2 = w.global_position if s.snag_heavy or not (e is LxEnemyBrain) else epos
-		s.add_fx("drag", dragged + Vector2(0.0, 1.0), -s.dir if dragged == w.global_position else s.dir, 0.26)
+		s.add_fx("drag", dragged + Vector2(0.0, 1.0), -s.dir if dragged == w.global_position else s.dir, 0.3)
 	if s.snag_heavy or not (e is LxEnemyBrain):
 		w.push_external(s.dir * LxFists.PULL_SPEED, "fist")
 	else:

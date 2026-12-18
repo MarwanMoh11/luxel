@@ -141,9 +141,14 @@ static func _star(ci: CanvasItem, p: Vector2, d: Vector2, u: float, sz: float, f
 	var col: Color = Color((PAL["apricot"] if fred else PAL["cream"]) as Color, 1.0 - u)
 	if sz > 0.95 and u < 0.2 and not fred:
 		# The contact frame (CHAIN JUICE): a solid core the size of the blow, held through the hit-stop.
-		var c: float = 3.0 if sz < 1.5 else 5.0
-		_px(ci, p, PAL["void"] as Color, c + 2.0)
-		_px(ci, p, PAL["cream"] as Color, c)
+		var c: int = 1 if sz < 1.5 else 2
+		for y: int in range(-c - 1, c + 2):
+			for x: int in range(-c - 1, c + 2):
+				var m: int = absi(x) + absi(y)
+				if m <= c:
+					_px(ci, p + Vector2(x, y), PAL["cream"] as Color)
+				elif m == c + 1:
+					_px(ci, p + Vector2(x, y), PAL["void"] as Color)
 	_px(ci, p, col, 2.0 if u < 0.5 else 1.0)
 	for k: int in range(1, int(arm) + 1):
 		var fade: Color = Color(col, col.a * (1.0 - float(k) / (arm + 1.0)))
@@ -197,9 +202,9 @@ static func _dust(ci: CanvasItem, p: Vector2, d: Vector2, u: float) -> void:
 static func _crack(ci: CanvasItem, p: Vector2, d: Vector2, u: float, sz: float, fred: bool) -> void:
 	var n: Vector2 = d.orthogonal()
 	var a: float = 1.0 - u
-	if u < 0.35:
-		_px(ci, p, Color(PAL["cream"] as Color, a), 2.0)
-		var arm: int = roundi((2.0 + u * 8.0) * sz)
+	if u < 0.5:
+		_px(ci, p, Color(PAL["cream"] as Color, a), 3.0 if u < 0.2 else 2.0)
+		var arm: int = roundi((3.0 + u * 7.0) * sz)
 		for k: int in range(2, arm + 1, 1 if not fred else 2):
 			var fade: Color = Color((PAL["cream"] if k < arm - 1 else PAL["gold"]) as Color, a * (1.0 - float(k) / float(arm + 2)))
 			_px(ci, p + (d + n).normalized() * k, fade)
@@ -251,10 +256,10 @@ static func _skid(ci: CanvasItem, p: Vector2, d: Vector2, u: float) -> void:
 
 ## Ploughing the floor while hauled: a pair of stone puffs thrown back off the dragged feet.
 static func _drag(ci: CanvasItem, p: Vector2, d: Vector2, u: float) -> void:
-	var a: float = (1.0 - u) * 0.75
-	for i: int in range(2):
-		var q: Vector2 = p + d * (2.0 + u * 5.0) + d.orthogonal() * (float(i) * 2.0 - 1.0) * (2.0 + u * 3.0) + Vector2(0.0, -u * 3.0)
-		_px(ci, q, Color((PAL["stone"] if i == 0 else PAL["mauve"]) as Color, a), 2.0 if u < 0.4 else 1.0)
+	var a: float = 1.0 - u * u
+	for i: int in range(3):
+		var q: Vector2 = p + d * (3.0 + u * 8.0 + float(i % 2) * 2.0) + d.orthogonal() * float(i - 1) * (3.0 + u * 4.0) + Vector2(0.0, -u * 4.0)
+		_px(ci, q, Color((PAL["stone"] if i != 1 else PAL["mauve"]) as Color, a), 2.0 if u < 0.6 else 1.0)
 
 
 ## The thrown end biting: a cream bar across the line where the clasp shuts, and two gold sparks off it.
