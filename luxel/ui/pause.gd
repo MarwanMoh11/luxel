@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
+	event = LxView.local_event(self, event) # wide mode: the UI layer sits LxView.pad() px right (the UI scale: UI.md)
 	if not visible:
 		return
 	if LxUiNav.handle_tab_bar_key(event, 3):
@@ -255,13 +255,16 @@ func _draw_dimmed_frame() -> void:
 	var v: Color = LxPalette.PAL["void"]
 	var n: Color = LxPalette.PAL["night"]
 	# Subtle pixel-stepped atmospheric frame border on viewport edges.
-	var l: float = LxView.left_x(self) # the real screen edges (wide mode reaches past 0..320)
-	var r: float = LxView.right_x(self)
-	draw_rect(LxView.hstrip(self, 0.0, 2.0), v)
-	draw_rect(LxView.hstrip(self, 178.0, 2.0), v)
-	draw_rect(Rect2(l, 2.0, 2.0, 176.0), v)
-	draw_rect(Rect2(r - 2.0, 2.0, 2.0, 176.0), v)
-	for c: Vector2 in [Vector2(l + 2.0, 2.0), Vector2(r - 6.0, 2.0), Vector2(l + 2.0, 174.0), Vector2(r - 6.0, 174.0)]:
+	var sr: Rect2 = LxView.screen_rect(self) # the real screen edges (wide mode and the wide look reach past 0..320 x 0..180)
+	var l: float = sr.position.x
+	var r: float = sr.end.x
+	var t: float = sr.position.y
+	var b: float = sr.end.y
+	draw_rect(Rect2(l, t, r - l, 2.0), v)
+	draw_rect(Rect2(l, b - 2.0, r - l, 2.0), v)
+	draw_rect(Rect2(l, t + 2.0, 2.0, b - t - 4.0), v)
+	draw_rect(Rect2(r - 2.0, t + 2.0, 2.0, b - t - 4.0), v)
+	for c: Vector2 in [Vector2(l + 2.0, t + 2.0), Vector2(r - 6.0, t + 2.0), Vector2(l + 2.0, b - 6.0), Vector2(r - 6.0, b - 6.0)]:
 		draw_rect(Rect2(c, Vector2(4.0, 4.0)), n)
 	# Recessed drop shadow + outer void rim behind pause panel.
 	draw_rect(Rect2(PANEL_RECT.position + Vector2(3.0, 3.0), PANEL_RECT.size), v)

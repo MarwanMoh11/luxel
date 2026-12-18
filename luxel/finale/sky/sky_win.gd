@@ -12,10 +12,11 @@ extends Node
 ##   1.40  BOOM     the explosion (an impact frame); the white swells out of his mouth with a dithered rim until the
 ##                  whole screen is white. He does NOT disintegrate (Marwan, Dec 18: overrides the Dec 17 speck beat)
 ##   3.00  WHITE    everything is white (bars too); a high ring; the arena is reset under it
-##   4.60  REVEAL   the white thins to the sky: his empty cloak hangs where he was and starts to float down; beside
-##                  it a dark wisp gathers in the dust and opens two blue eyes
-##   6.00  FLEE     the eyes run for the far clouds on spindly legs, chittering; stop once, look back, giggle; gone
-##                  at ~11.7 s with a far-off cry. The cloak sways down past Wick, falling, falling
+##   4.60  REVEAL   the white thins to the sky: his empty cloak hangs where he was, still
+##   5.10  GLOW     an ominous blue light wells out of the empty hood and the cloth, dim, breathing, melting into the
+##                  dark (Marwan, Dec 18: "I don't want a small creature coming out"; the eyes and their sounds are gone)
+##   7.20  FALL     the cloak starts to float down while the blue thins into the night; gone by ~11.7 s.
+##                  His own sounds only: the round 2 afterimage's whisper as it wakes, his low bell as it fades
 ##  12.90  RELEASE  LxPipFusion.release (Pip's cost) while the cloak keeps falling below; then LxEpilogue starts at its
 ##                  descent (the cloak falls with Wick to the plaza, where he takes it)
 ## Pauses with the pause menu (LxFinalePause). Hold Space / E / Enter to skip after the first viewing.
@@ -29,10 +30,9 @@ const T_BOOM: float = 1.40
 const T_WHITE: float = 3.00       # fully white (his specks fly in the open first)
 const T_REVEAL: float = 4.60      # the white starts to thin
 const REVEAL_S: float = 2.20
-const T_EYES: float = 5.20        # the eyes open in the dust
-const T_RUN: float = 6.00
-const T_LOOK: float = 8.80        # he stops, looks back, giggles
-const T_GONE: float = 11.70       # into the far clouds
+const T_GLOW: float = 5.10        # the blue light starts to well out of the empty hood
+const T_FALL: float = 7.20        # the cloak lets go and floats down
+const T_GONE: float = 11.70       # the blue has thinned into the night
 const T_RELEASE: float = 12.90
 const PIN_T: float = 1.8          # LxSkyFinale.t is held here so round 2's burst code (sky_scenes) stays inert (Asks)
 const SKIP_HOLD_S: float = 0.60
@@ -45,11 +45,9 @@ var f: LxSkyFinale = null
 var mouth: Vector2 = Vector2.ZERO        # world: his open mouth (where the beam went in)
 var cloak_top: Vector2 = Vector2.ZERO    # world: the empty hood's tip
 var cloak_v: float = 0.0
-var eyes: Vector2 = Vector2.ZERO         # world
-var eye_scale: float = 1.0
 var specks: Array[Dictionary] = []      # his body, pixel by pixel
 var rings: Array[Dictionary] = []
-var wisps: Array[Dictionary] = []
+var wisps: Array[Dictionary] = []      # blue motes leaking out of the cloth
 var released: bool = false
 var skip_hold: float = 0.0
 var _fired: Dictionary = {}
@@ -124,7 +122,6 @@ func _ready() -> void:
 	audio.call("play", "win_flood", -4.0)
 	# BEAM2 (Marwan, Dec 18): he does NOT come apart; the white swallows him (beam_clash.gd draws FLOOD and BOOM)
 	cloak_top = mouth + Vector2(0.0, -40.0)
-	eyes = mouth + Vector2(44.0, 6.0) # in the dust beside the cloak, never on it
 
 
 func _exit_tree() -> void:
@@ -154,17 +151,11 @@ func _physics_process(dt: float) -> void:
 		w.velocity = Vector2.ZERO
 		w.facing = Vector2.UP
 		Flow.keep_in_band(w)
-	if t >= T_REVEAL:
+	if t >= T_FALL:
 		# the cloak: an empty thing, floating down slowly, swaying like a leaf (a little faster once past Wick)
-		cloak_v = move_toward(cloak_v, 12.0 if t < T_RELEASE else 16.0, dt * 2.0)
+		cloak_v = move_toward(cloak_v, 12.0 if t < T_RELEASE else 16.0, dt * 4.0)
 		cloak_top.y += cloak_v * dt
-		cloak_top.x = mouth.x + sin((t - T_REVEAL) * 0.9) * 10.0
-	if t >= T_RUN and t < T_GONE:
-		var u: float = clampf((t - T_RUN) / (T_GONE - T_RUN), 0.0, 1.0)
-		var stop: bool = t >= T_LOOK and t < T_LOOK + 1.3
-		if not stop:
-			eyes += Vector2(34.0, -7.0) * dt * (1.0 - 0.5 * u) # running for the far clouds
-		eye_scale = lerpf(1.0, 0.35, u)
+		cloak_top.x = mouth.x + sin((t - T_FALL) * 0.9) * 10.0
 	if released and LxEpilogue.running():
 		_finish()
 	_world.queue_redraw()
@@ -188,17 +179,11 @@ func _beats() -> void:
 		LxCinematic.zoom(1.0, 0.0)
 	if _at("reveal", T_REVEAL):
 		f.music.play("afterimage", 0.6)
-	if _at("eyes", T_EYES):
-		audio.call("play", "keeper_flee_whisper", -8.0)
-	if _at("run", T_RUN):
-		audio.call("play", "keeper_flee_skitter", -7.0)
-	for i: int in 5: # the skitter as he runs, further each time
-		if _at("sk%d" % i, T_RUN + 0.55 + float(i) * 0.5 + (1.3 if T_RUN + 0.55 + float(i) * 0.5 >= T_LOOK else 0.0)):
-			audio.call("play", "keeper_flee_skitter", -8.0 - float(i) * 2.0, 0.92 + 0.05 * float(i % 3))
-	if _at("look", T_LOOK + 0.2):
-		audio.call("play", "keeper_flee_giggle", -7.0)
-	if _at("cry", T_GONE - 0.5):
-		audio.call("play", "keeper_flee_cry", -9.0)
+	# his own escape sounds (round 2's afterimage, where his eye slipped away): the whisper, then his low bell
+	if _at("glow", T_GLOW):
+		_sfx("shadow_whisper")
+	if _at("toll", T_FALL + 1.6):
+		_sfx("keeper_scream") # his own scream, the one he wakes with (Marwan, 2026-12-18; keeper_idle is a clock chime)
 	if _at("follow", T_GONE):
 		if Lx.camera != null and is_instance_valid(Lx.camera): # the camera goes down with the cloak
 			Lx.camera.set_cinematic_focus(Vector2(mouth.x, cloak_top.y + 40.0), 1.4)
@@ -246,6 +231,11 @@ func _at(key: String, at: float) -> bool:
 		return false
 	_fired[key] = true
 	return true
+
+
+func _sfx(id: String) -> void:
+	if Lx.events != null:
+		Lx.events.sfx_requested.emit(id, cloak_top, false)
 
 
 func _shake(v: float) -> void:

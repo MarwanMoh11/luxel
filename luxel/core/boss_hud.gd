@@ -92,13 +92,13 @@ static func under_bar(b: LxEnemyBrain, sp: Vector2) -> bool:
 ## D11 UXBUGS item 4: the same test for a given band (top or bottom); LxHud moves a single bar to the other band when its
 ## boss has stood under it a moment (and isn't under the other one).
 static func under_band(sp: Vector2, top: bool) -> bool:
-	var band := Rect2(72.0, 14.0, 176.0, 24.0) if top else Rect2(72.0, 136.0, 176.0, 24.0)
+	var band := Rect2(72.0, 14.0 + LxView.hud_top(), 176.0, 24.0) if top else Rect2(72.0, 136.0 + LxView.hud_bottom(), 176.0, 24.0)
 	return band.intersects(Rect2(sp.x - 16.0, sp.y - 60.0, 32.0, 62.0))
 
 
 ## The bar's row: `bar_y` while it slides between bands (LxHud), else its band's.
 static func bar_y(b: Dictionary) -> float:
-	return float(b.get("bar_y", 26.0 if bool(b.get("top", false)) else 148.0))
+	return float(b.get("bar_y", (26.0 + LxView.hud_top()) if bool(b.get("top", false)) else (148.0 + LxView.hud_bottom())))
 
 
 static func _bar_xy(b: Dictionary, idx: int, dual: bool) -> Vector2:
@@ -152,9 +152,15 @@ static func _draw_edge_tell(ci: CanvasItem, b: Dictionary, blink_t: float) -> vo
 	var w: float = LxView.width()
 	var sp := Vector2(float(b["sx"]), float(b["sy"]) - 20.0)
 	var inner := Rect2(8.0, 14.0, w - 16.0, 152.0)
-	if Rect2(-6.0, -10.0, w + 12.0, 194.0).has_point(sp):
-		return
+	var outer := Rect2(-6.0, -10.0, w + 12.0, 194.0)
 	var c := Vector2(w * 0.5, 90.0)
+	if LxUiScale.on(): # the UI scale: the UI layer's own screen, its 320x180 layout centred (round 2 UI.md)
+		var sr := Rect2(-LxView.ui_pad(), -LxView.ui_pad_y(), LxView.ui_width(), LxView.ui_height())
+		inner = Rect2(sr.position + Vector2(8.0, 14.0), sr.size - Vector2(16.0, 28.0))
+		outer = sr.grow_individual(6.0, 10.0, 6.0, 4.0)
+		c = sr.get_center()
+	if outer.has_point(sp):
+		return
 	var d: Vector2 = (sp - c).normalized()
 	var tx: float = INF if absf(d.x) < 0.001 else ((inner.end.x - c.x) if d.x > 0.0 else (inner.position.x - c.x)) / d.x
 	var ty: float = INF if absf(d.y) < 0.001 else ((inner.end.y - c.y) if d.y > 0.0 else (inner.position.y - c.y)) / d.y

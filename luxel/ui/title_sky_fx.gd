@@ -5,6 +5,39 @@ extends RefCounted
 ## Strictly uses LxPalette.PAL (20 opaque Last Light colours).
 
 
+const Art := preload("res://luxel/ui/wide_screen_art.gd")
+
+
+static func draw_wide_accents(ci: CanvasItem, t: float, fr: bool, west: float, east: float, dome: float, dy: float) -> void:
+	var b := Art.frame(ci)
+	_draw_sky_constellations(ci, t, fr)
+	for i: int in 2:
+		var x := b.position.x - 12 + fmod(42 + i * b.size.x * 0.46 + t * (5.2 + i * 1.4), b.size.x + 24)
+		var y := 26 + i * 16 + sin(t * 1.4 + i * 2.1) * 2.5 - dy
+		Art.bird(ci, Vector2(Art.snap(x), Art.snap(y)), 0.0 if fr else (-1.0 if fmod(t * 2.2 + i * 0.45, 1.0) < 0.5 else 1.0))
+	var u := fmod(t + 2.8, 7.4) / 0.78
+	if u < 1.0:
+		var head := Vector2(218 - 90 * u, 12 + 32 * u - dy).snapped(Art.DOT)
+		var tail := Vector2(90, -32).normalized() * (12.0 if fr else 18.0) * sin(u * PI)
+		Art.line(ci, head + tail * 0.45, head + tail, LxPalette.PAL["blue"])
+		Art.line(ci, head, head + tail * 0.45, LxPalette.PAL["sky"])
+		Art.spark(ci, head, LxPalette.PAL["cream"], LxPalette.PAL["ice"])
+	var power := (0.5 + 0.5 * sin(t * 1.9) - 0.36) / 0.64
+	if power > 0:
+		var length := lerpf(10, 28 if fr else 46, power)
+		for step: int in range(8, roundi(length * 2)):
+			var fraction := step * 0.5 / length
+			var h := Art.snap((1 + fraction * 5) * minf(1.0, sqrt(1.0 - fraction) * 3.0))
+			var x := 39 + west + step * 0.5
+			ci.draw_rect(Rect2(x, 117 + dy - h, 0.5, 2 * h + 0.5), Color(LxPalette.PAL["gold"], power * (0.14 if fr else 0.22)))
+			if fraction < 0.55: ci.draw_rect(Rect2(x, 117 + dy, 0.5, 0.5), Color(LxPalette.PAL["cream"], power * 0.22))
+	for i: int in 5:
+		var x := b.position.x - 44 + Art.snap(fmod(i * b.size.x * 0.22 + t * ((2.4 if fr else 4.2) + i % 2 * 1.4), b.size.x + 44))
+		var y := 144 + dy + i % 3 * 2
+		ci.draw_rect(Rect2(x, y, 22 + i % 3 * 10, 0.5), Color(LxPalette.PAL["mauve"], 0.22 if fr else 0.30))
+	_draw_relit_horizon(ci, t, fr, [east, west, west, dome, dome, -dome, east, 0.0], dy)
+
+
 static func draw_sky_accents(ci: CanvasItem, elapsed: float) -> void:
 	var fred: bool = LxHudFx.flash_reduced()
 
@@ -67,7 +100,7 @@ static func draw_sky_accents(ci: CanvasItem, elapsed: float) -> void:
 	_draw_relit_horizon(ci, elapsed, fred)
 
 
-static func _draw_relit_horizon(ci: CanvasItem, elapsed: float, fred: bool) -> void:
+static func _draw_relit_horizon(ci: CanvasItem, elapsed: float, fred: bool, offsets: Array = [], dy: float = 0.0) -> void:
 	var sums: Variant = ci.get("_summaries")
 	if not (sums is Array):
 		return
@@ -98,9 +131,9 @@ static func _draw_relit_horizon(ci: CanvasItem, elapsed: float, fred: bool) -> v
 	]
 	if relit.size() >= 8:
 		var glow_a: float = 0.22 if fred else 0.30
-		ci.draw_rect(LxView.hstrip(ci, 141.0, 2.0), Color(LxPalette.PAL["coral"], glow_a * 0.55))
-		ci.draw_rect(LxView.hstrip(ci, 143.0, 2.0), Color(LxPalette.PAL["apricot"], glow_a * 0.78))
-		ci.draw_rect(LxView.hstrip(ci, 145.0, 1.0), Color(LxPalette.PAL["gold"], 0.35 if fred else 0.50))
+		ci.draw_rect(LxView.hstrip(ci, 141.0 + dy, 2.0), Color(LxPalette.PAL["coral"], glow_a * 0.55))
+		ci.draw_rect(LxView.hstrip(ci, 143.0 + dy, 2.0), Color(LxPalette.PAL["apricot"], glow_a * 0.78))
+		ci.draw_rect(LxView.hstrip(ci, 145.0 + dy, 1.0), Color(LxPalette.PAL["gold"], 0.35 if fred else 0.50))
 	for i: int in range(pts.size()):
 		var isl_i: int = i + 1
 		var is_relit: bool = relit.has(isl_i)
@@ -108,6 +141,7 @@ static func _draw_relit_horizon(ci: CanvasItem, elapsed: float, fred: bool) -> v
 		if not is_relit and not is_harm:
 			continue
 		var p: Vector2 = pts[i]
+		if not offsets.is_empty(): p += Vector2(offsets[i], dy)
 		var tw: float = 0.85 if fred else (0.72 + 0.28 * sin(elapsed * 2.2 + float(i) * 1.1))
 		var bh: float = roundf(6.0 + 3.0 * tw)
 		var b_glow: Color = LxBiomePalette.col(isl_i, "glow")
@@ -117,10 +151,10 @@ static func _draw_relit_horizon(ci: CanvasItem, elapsed: float, fred: bool) -> v
 			ci.draw_rect(Rect2(p + Vector2(-1.0, 0.0), Vector2(3.0, 1.0)), Color(b_hi, 0.72 * tw))
 			ci.draw_rect(Rect2(p, Vector2.ONE), Color(LxPalette.PAL["cream"], 0.95))
 			var rx: float = roundf(p.x + (0.0 if fred else sin(elapsed * 2.4 + float(i)) * 1.0))
-			ci.draw_rect(Rect2(rx - 1.0, 148.0 + float(i % 3) * 2.0, 3.0, 1.0), Color(b_glow, 0.42 * tw))
+			ci.draw_rect(Rect2(rx - 1.0, 148.0 + dy + float(i % 3) * 2.0, 3.0, 1.0), Color(b_glow, 0.42 * tw))
 			# Shimmering 3-step biome reflection ripple down the dark archipelago sea
 			for rw: int in range(3):
-				var wy: float = 151.0 + float(rw) * 3.0 + float(i % 2)
+				var wy: float = 151.0 + dy + float(rw) * 3.0 + float(i % 2)
 				var wx: float = roundf(p.x + (0.0 if fred else sin(elapsed * 1.9 + float(i) * 1.3 + float(rw) * 1.7) * (1.2 + float(rw) * 0.5)))
 				var ww: float = 3.0 - float(rw) * 0.5
 				ci.draw_rect(Rect2(wx - 1.0, wy, maxf(1.0, roundf(ww)), 1.0), Color(b_hi if rw == 2 else b_glow, (0.34 - float(rw) * 0.08) * tw))
@@ -129,7 +163,12 @@ static func _draw_relit_horizon(ci: CanvasItem, elapsed: float, fred: bool) -> v
 				var wu: float = fposmod(elapsed * 0.45 + float(i) * 0.27, 1.0)
 				match isl_i:
 					1: # Warm brass bell-chime resonance arc rising above Bell Isle spire
-						ci.draw_arc(Vector2(p.x, p.y - 3.0), roundf(3.0 + wu * 5.0), PI * 1.15, PI * 1.85, 8, Color(LxPalette.PAL["gold"], sin(wu * PI) * 0.78), 1.0)
+						if LxView.look:
+							var radius := Art.snap(3.0 + wu * 5.0)
+							for j: int in 36:
+								var point := p + Vector2(0, -3) + Vector2.from_angle(PI * (1.15 + j * 0.02)) * radius
+								ci.draw_rect(Rect2(point.snapped(Art.DOT), Art.DOT), Color(LxPalette.PAL["gold"], sin(wu * PI) * 0.78))
+						else: ci.draw_arc(Vector2(p.x, p.y - 3.0), roundf(3.0 + wu * 5.0), PI * 1.15, PI * 1.85, 8, Color(LxPalette.PAL["gold"], sin(wu * PI) * 0.78), 1.0)
 					2: # Crisp sea-ice lighthouse spray glint above Tidewater Harbor
 						ci.draw_rect(Rect2(roundf(p.x + sin(elapsed * 2.4) * 3.0), roundf(p.y - 4.0 - wu * 7.0), 1.0, 1.0), Color(LxPalette.PAL["ice"], sin(wu * PI) * 0.85))
 					3: # Rising emerald firefly above Thornwood
@@ -160,14 +199,15 @@ static func _draw_relit_horizon(ci: CanvasItem, elapsed: float, fred: bool) -> v
 			var u: float = fposmod(elapsed * 0.16 + float(fi) * 0.19, 1.0)
 			var on_right: bool = (fi % 2 == 1)
 			var base_x: float = (294.0 + float(fi % 3) * 6.0) if on_right else (12.0 + float(fi % 3) * 6.0)
+			if LxView.look: base_x += Art.extra(ci).x * (1.0 if on_right else -1.0)
 			var fx: float = roundf(base_x + sin(elapsed * 1.4 + float(fi) * 2.1) * 3.0)
-			var fy: float = roundf(138.0 - u * 86.0)
+			var fy: float = roundf(138.0 + dy - u * (86.0 + dy * 2))
 			var fa: float = sin(u * PI) * 0.72
 			if fa > 0.05:
 				ci.draw_rect(Rect2(fx, fy, 1.0, 1.0), Color(LxBiomePalette.col(iid, "glow"), fa))
 	# 8/8 Harmony Mastery serene North Star halo crowning the upper center sky
 	if harmony.size() >= 8:
-		var ns := Vector2(160.0, 8.0)
+		var ns := Vector2(160.0, 8.0 - dy)
 		var nt: float = 0.88 if fred else (0.76 + 0.24 * sin(elapsed * 1.9))
 		ci.draw_line(ns + Vector2(-4.0, 0.0), ns + Vector2(4.0, 0.0), Color(LxPalette.PAL["gold"] as Color, 0.58 * nt), 1.0)
 		ci.draw_line(ns + Vector2(0.0, -3.0), ns + Vector2(0.0, 3.0), Color(LxPalette.PAL["gold"] as Color, 0.58 * nt), 1.0)
@@ -184,9 +224,13 @@ static func _draw_sky_constellations(ci: CanvasItem, elapsed: float, fred: bool)
 	var line_a: float = 0.14 if fred else (0.13 + 0.05 * sin(elapsed * 1.1))
 	for fi: int in range(figs.size()):
 		var pts: Array = figs[fi] as Array
+		if LxView.look:
+			var offset := Vector2(roundf(Art.extra(ci).x * (-0.8 if fi == 0 else 0.8)), -roundf(Art.extra(ci).y * 0.55))
+			for j: int in pts.size(): pts[j] = (pts[j] as Vector2) + offset
 		var lc: Color = Color(LxPalette.PAL["blue"] if fi == 0 else LxPalette.PAL["dusk"], line_a)
 		for k: int in range(pts.size() - 1):
-			ci.draw_line(pts[k] as Vector2, pts[k + 1] as Vector2, lc, 1.0)
+			if LxView.look: Art.line(ci, pts[k], pts[k + 1], lc)
+			else: ci.draw_line(pts[k] as Vector2, pts[k + 1] as Vector2, lc, 1.0)
 		for k: int in range(pts.size() - 1):
 			var sp: Vector2 = pts[k] as Vector2
 			var tw: float = 0.72 if fred else (0.52 + 0.42 * sin(elapsed * 1.8 + float(fi) * 2.3 + float(k) * 1.2))

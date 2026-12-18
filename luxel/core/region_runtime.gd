@@ -315,6 +315,7 @@ static func setup_ground_visual(region: LxRegionLoader) -> Sprite2D:
 	else:
 		_ground_missing[png_path] = true
 	if tex == null: return null
+	tex = LxHdArt.wrap(png_path, tex) # `-- hd=1` (hd_art.gd)
 	var sp := Sprite2D.new()
 	sp.name = "PaintedGround"; sp.texture = tex; sp.centered = false
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; sp.z_as_relative = false; sp.z_index = -10

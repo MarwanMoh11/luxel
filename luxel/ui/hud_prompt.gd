@@ -30,7 +30,7 @@ static func draw(hud: LxHud, notice_rect: Rect2, prompt_a: float, boss_active: b
 ## True while this frame's plate covers the world rect `world_rect` (a teaching keycap over Wick asks before drawing).
 static func covers_world(world_rect: Rect2) -> bool:
 	if not last_rect.has_area() or Engine.get_process_frames() - _last_frame > 2 or Lx.camera == null: return false
-	return Rect2(world_rect.position - Lx.camera.global_position + Vector2(160.0, 90.0), world_rect.size).intersects(last_rect.grow(1.0))
+	return LxView.world_rect_to_ui(_ci(), world_rect).intersects(last_rect.grow(1.0))
 
 
 ## The world texts on screen the HUD keeps clear of (HUD space; refreshed once a frame).
@@ -39,13 +39,12 @@ static func keep_clear() -> Array[Rect2]:
 	if f == _kc_frame: return _kc
 	_kc_frame = f; _kc = []
 	if Lx.world == null or not is_instance_valid(Lx.world) or not Lx.world.has_method("get_interactables") or Lx.camera == null: return _kc
-	var off: Vector2 = Vector2(160.0, 90.0) - Lx.camera.global_position
-	var view := Rect2(-LxView.pad() - 8.0, -8.0, LxView.BASE_W + LxView.pad() * 2.0 + 16.0, 196.0)
+	var view := Rect2(-LxView.ui_pad() - 8.0, -8.0 - LxView.ui_pad_y(), LxView.BASE_W + LxView.ui_pad() * 2.0 + 16.0, 196.0 + LxView.ui_pad_y() * 2.0)
 	for it: Variant in (Lx.world.call("get_interactables") as Array):
 		if not (it is Object) or not is_instance_valid(it) or not (it as Object).has_method("hud_keep_clear"): continue
 		var wr: Variant = (it as Object).call("hud_keep_clear")
 		if not (wr is Rect2) or not (wr as Rect2).has_area(): continue
-		var sr := Rect2((wr as Rect2).position + off, (wr as Rect2).size)
+		var sr: Rect2 = LxView.world_rect_to_ui(_ci(), wr as Rect2)
 		if sr.intersects(view): _kc.append(sr)
 	return _kc
 
@@ -128,16 +127,20 @@ static func _boss_near(at: Vector2, r: float) -> bool:
 
 
 static func _over_boss(rect: Rect2) -> bool:
-	var off: Vector2 = Vector2(160.0, 90.0) - Lx.camera.global_position if Lx.camera != null else Vector2.ZERO
 	for e: Variant in (Lx.world.call("get_enemies") as Array if Lx.world != null and Lx.world.has_method("get_enemies") else []):
 		if e is LxBossBase and is_instance_valid(e) and (e as LxBossBase).is_alive():
 			for b: Rect2 in LxHurtShape.boxes(e):
-				if Rect2(b.position + off, b.size).grow(2.0).intersects(rect): return true
+				if LxView.world_rect_to_ui(_ci(), b).grow(2.0).intersects(rect): return true
 	return false
 
 
 static func _to_screen(world_pos: Vector2) -> Vector2:
-	return world_pos - Lx.camera.global_position + Vector2(160.0, 90.0) if Lx.camera != null else world_pos
+	return LxView.world_to_ui(_ci(), world_pos) # classic: world - camera + (160, 90); the UI scale: the real screen point
+
+
+## The HUD node the plates draw in (its layer decides the UI scale; null: the classic mapping).
+static func _ci() -> CanvasItem:
+	return Lx.ui.hud if (Lx.ui != null and is_instance_valid(Lx.ui) and Lx.ui.hud != null and is_instance_valid(Lx.ui.hud)) else null
 
 
 ## Above the thing E acts on; below it (and below Wick) when that is too high or covers the notice or Wick; and never on
@@ -147,17 +150,18 @@ static func place_rect(world_pos: Vector2, w: float, h: float, notice_rect: Rect
 	var player_sp: Vector2 = _to_screen((Lx.player as Node2D).global_position) if (Lx.player != null and is_instance_valid(Lx.player) and Lx.player is Node2D) else anchor_sp
 	var sp: Vector2 = anchor_sp + Vector2(0.0, -24.0)
 	var half_w: float = w * 0.5
-	var cx: float = clampf(sp.x, 8.0 + half_w - LxView.pad(), 312.0 - half_w + LxView.pad())
+	var cx: float = clampf(sp.x, 8.0 + half_w - LxView.ui_pad(), 312.0 - half_w + LxView.ui_pad())
 	var raw_y: float = sp.y - h * 0.5
-	var py: float = clampf(raw_y, 18.0, 146.0 - h)
+	var t0: float = LxView.hud_top(); var b0: float = LxView.hud_bottom() # the wide look's taller view (0 otherwise)
+	var py: float = clampf(raw_y, 18.0 + t0, 146.0 + b0 - h)
 	var rect := Rect2(roundf(cx - half_w), roundf(py), w, h)
 	var hits_notice: bool = notice_rect.has_area() and rect.intersects(notice_rect.grow(2.0))
 	var hits_player: bool = rect.intersects(Rect2(player_sp - Vector2(10.0, 16.0), Vector2(20.0, 20.0)))
-	if raw_y < 32.0 or anchor_sp.y < 54.0 or hits_notice or hits_player or not clear_of(rect.grow(1.0)):
-		py = clampf(maxf(anchor_sp.y + 18.0, player_sp.y + 12.0), 18.0, 146.0 - h)
+	if raw_y < 32.0 + t0 or anchor_sp.y < 54.0 + t0 or hits_notice or hits_player or not clear_of(rect.grow(1.0)):
+		py = clampf(maxf(anchor_sp.y + 18.0, player_sp.y + 12.0), 18.0 + t0, 146.0 + b0 - h)
 		rect = Rect2(roundf(cx - half_w), roundf(py), w, h)
 		if notice_rect.has_area() and rect.position.x < notice_rect.end.x + 2.0 and rect.end.x > notice_rect.position.x - 2.0:
-			py = clampf(maxf(py, notice_rect.end.y + 3.0), 18.0, 146.0 - h)
+			py = clampf(maxf(py, notice_rect.end.y + 3.0), 18.0 + t0, 146.0 + b0 - h)
 			rect = Rect2(roundf(cx - half_w), roundf(py), w, h)
 		for k: Rect2 in keep_clear(): # D11 item 5: step down past the text it would cover
 			if k.intersects(rect.grow(1.0)):

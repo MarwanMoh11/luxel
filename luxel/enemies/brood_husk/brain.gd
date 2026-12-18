@@ -13,8 +13,15 @@ const DROP_AHEAD: float = 16.0
 const DROP_R: float = 22.0
 const GUARD_HALF: float = 1.25   ## rad: blows from within this of its facing meet the bell
 const BREAK_SECS: float = 1.5
+## The shell wears out (Marwan, 2026-12-18: "his shield should be breakable", "he is too OP"): lashes on its front used
+## to clank off for good, so only the yank opened it. Each blocked lash adds wear (the lash finisher 2); at WEAR_MAX the
+## bell cracks aside exactly as a heavy blow cracks it. Wear fades if Wick leaves it alone for WEAR_FADE s.
+const WEAR_MAX: int = 3
+const WEAR_FADE: float = 3.0
 
 var guard_broken_t: float = 0.0
+var wear: int = 0
+var _wear_t: float = 0.0
 
 
 func _init() -> void:
@@ -60,6 +67,10 @@ func _commit_step(_dt: float) -> bool:
 
 func _step_brain(dt: float) -> void:
 	guard_broken_t = maxf(0.0, guard_broken_t - dt)
+	if wear > 0:
+		_wear_t += dt
+		if _wear_t >= WEAR_FADE:
+			wear = 0
 	super._step_brain(dt)
 
 
@@ -81,6 +92,11 @@ func take_hit(hit: LxHit) -> int:
 	var front: bool = _from_front(hit.origin)
 	var heavy: bool = hit.source == LxFistsHit.SRC_HEAVY
 	if is_guarding() and front and not heavy:
+		wear += 2 if int(hit.get_meta(&"lx_fist_move", -1)) == LxFists.Move.LASH_C else 1
+		_wear_t = 0.0
+		if wear >= WEAR_MAX: # worn through: it cracks as the heavy blow cracks it, and this blow lands
+			heavy = true
+	if is_guarding() and front and not heavy:
 		stats["blocked"] = int(stats["blocked"]) + 1
 		flash_t = 0.0
 		clank_t = 0.15
@@ -93,6 +109,7 @@ func take_hit(hit: LxHit) -> int:
 		return HitResult.BLOCKED
 	if is_guarding() and heavy:
 		guard_broken_t = BREAK_SECS
+		wear = 0
 		_release_token()
 		_emit_sfx("brood_husk_crack")
 		var res: int = super.take_hit(hit)

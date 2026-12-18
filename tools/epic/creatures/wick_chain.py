@@ -562,15 +562,17 @@ def anims(sheet: Image.Image) -> dict:
         a["crawl"] = crawl_rows["crawl"]
         a["rise"] = crawl_rows["rise"]
         a["dragged"] = (hang_frames(b, d, drag=True), [80.0] * 4, True)
-        a["fly"] = (fly_frames(b, d, 6, glide=False), [65.0] * 6, True)
-        a["glide"] = (fly_frames(b, d, 4, glide=True), [160.0] * 4, True)
+        import wick_wings  # the air rows' beating wings (2026-12-18); fly_frames above is the older version
+        air = wick_wings.rows(b, d)
+        a["fly"] = air["fly"]
+        a["glide"] = air["glide"]
         a["catch_pip"] = (catch_frames(b, d), [180.0, 220.0, 220.0, 180.0], True)
         import wick_lash
         combat = wick_lash.rows(b, d)
         a.update({k: v for k, v in combat.items() if not k.startswith("parry")})
         fr, em = reunite_frames(b, d, lan, idle0)
         a["reunite"] = (fr, [260.0, 220.0, 220.0, 200.0, 240.0, 160.0, 220.0, 120.0], False, em)
-        a["descend"] = (fly_frames(b, d, 4, glide=False, cupped=True), [190.0] * 4, True)
+        a["descend"] = air["descend"]
         a.update(kcloak(sheet, d))
         a.update({k: v for k, v in combat.items() if k.startswith("parry")})
         a["crawl_rest"] = crawl_rows["crawl_rest"]

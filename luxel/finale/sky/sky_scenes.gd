@@ -430,7 +430,7 @@ static func _draw_stinger(f: LxSkyFinale, ci: CanvasItem, sr: Rect2) -> void:
 	var center := sr.get_center().round()
 	var shore := center + Vector2(-20, 9)
 	ci.draw_rect(sr.grow(4), c("void"))
-	ci.draw_texture(SEA, center - Vector2(240, 100))
+	ci.draw_texture(LxHdArt.wrap(SEA.resource_path, SEA), center - Vector2(240, 100)) # the wide look's twin
 	# The disc of the sun stays still. Its reflection jitters with the swell.
 	for i: int in 15:
 		var x := 68.0 + sin(t * 1.9 + i * 11.0) * (12 + i)
@@ -441,7 +441,7 @@ static func _draw_stinger(f: LxSkyFinale, ci: CanvasItem, sr: Rect2) -> void:
 	if height > 0.0:
 		var corner := shore + Vector2(roundf(2 * sin(t * 3.0)), -height)
 		var size := Vector2(40.0, height)
-		ci.draw_texture_rect_region(CROWN, Rect2(corner, size), Rect2(Vector2.ZERO, size))
+		ci.draw_texture_rect_region(LxHdArt.wrap(CROWN.resource_path, CROWN), Rect2(corner, size), Rect2(Vector2.ZERO, size))
 	for i: int in 3:
 		var u := (t - 0.5 - i * 0.55) / 1.45
 		if u < 0.0 or u > 1.0:

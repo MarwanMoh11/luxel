@@ -59,7 +59,7 @@ func _ready() -> void:
 	overlay_material.shader = NIGHT_MUL
 	var ground := Sprite2D.new()
 	ground.name = "Ground"
-	ground.texture = load(GROUND) as Texture2D
+	ground.texture = LxHdArt.wrap(GROUND, load(GROUND) as Texture2D)
 	ground.centered = false
 	add_child(ground)
 	_night = Node2D.new()
@@ -154,7 +154,8 @@ func _paint_night() -> void:
 func _sheet(sheet: String) -> Dictionary:
 	if not _sheet_data.has(sheet):
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SHEETS + sheet + ".json"))
-		d["tex"] = load(SHEETS + str(d["sheet"])) as Texture2D
+		var path := SHEETS + str(d["sheet"])
+		d["tex"] = LxHdArt.wrap(path, load(path) as Texture2D)
 		_sheet_data[sheet] = d
 	return _sheet_data[sheet]
 

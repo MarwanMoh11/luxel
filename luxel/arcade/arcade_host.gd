@@ -22,7 +22,8 @@ var from := "title" ## where leaving returns to: "title" or "island"
 var main: Node ## the Luxel main scene (Lx.root)
 var game: Node2D ## arcade_game.gd
 var quiet := false ## checks: no sound
-var _container: SubViewportContainer
+var _container: Control # the door animates this in world pixels
+var _picture: SubViewportContainer
 var _viewport: SubViewport
 var _bg: ColorRect
 var _under: Node2D
@@ -44,6 +45,9 @@ static func open(main_node: Node, from_where: String, quiet_run := false) -> Can
 	h.set("main", main_node)
 	h.set("from", from_where)
 	h.set("quiet", quiet_run)
+	if LxView.look:
+		h.set_meta(&"lx_world_scale", true)
+		h.set_meta(LxCinematic.NATIVE, true)
 	LxArcade.host = h
 	main_node.get_tree().root.add_child(h)
 	return h
@@ -53,7 +57,7 @@ func _ready() -> void:
 	name = "LuxelArcade"
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_meta(LxCinematic.NATIVE, true) # covers the real screen itself: wide mode never centres this layer
+	if not LxView.look: set_meta(LxCinematic.NATIVE, true) # classic phone view never centres this layer
 	_suspend_main()
 	_bg = ColorRect.new()
 	_bg.color = LxPalette.PAL["void"]
@@ -62,10 +66,17 @@ func _ready() -> void:
 	_under = Node2D.new()
 	_under.name = "DoorUnder"
 	add_child(_under)
-	_container = SubViewportContainer.new()
-	_container.stretch = true
-	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_picture = SubViewportContainer.new()
+	_picture.stretch = true
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_container = _picture
+	if LxView.look:
+		# Render once at art density. Keep the door, HUD and touch geometry in logical view units.
+		_container = Control.new()
+		_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_picture.scale = Vector2.ONE / GAME.DENSITY
+		_container.add_child(_picture)
 	add_child(_container)
 	_viewport = SubViewport.new()
 	_viewport.size = Vector2i(LxView.size())
@@ -74,7 +85,7 @@ func _ready() -> void:
 	_viewport.gui_disable_input = true
 	_viewport.audio_listener_enable_2d = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_container.add_child(_viewport)
+	_picture.add_child(_viewport)
 	game = GAME.new()
 	game.set("quiet", quiet)
 	_viewport.add_child(game)
@@ -138,12 +149,12 @@ func _finish_close() -> void:
 
 ## The top-left of the cards' centred 320x180 layout on the real screen (fingers and the mouse map through it).
 func origin() -> Vector2:
-	return _container.position + Vector2(LxView.pad(), 0.0) if _container != null else Vector2.ZERO
+	return _container.position + Vector2(LxView.pad(), LxView.pad_y()) if _container != null else Vector2.ZERO
 
 
 func _process(_delta: float) -> void:
 	LxView.refresh(get_window()) # the UI root that polls it sleeps while the arcade is open (a phone turned round)
-	if _container.size != LxView.size():
+	if _container.size != LxView.size() or (LxView.look and (offset != LxPresent.margin or scale.x != float(LxPresent.scale))):
 		_fit()
 	# leaving to somewhere without a booth screen: once the picture is a dot, the black fades to show the game
 	if _closing and not _revealed and not bool(_door.get("dive")) and float(_door.get("t")) > DOOR.POWER_OFF:
@@ -156,13 +167,29 @@ func _process(_delta: float) -> void:
 
 
 func _fit() -> void:
+	if not is_inside_tree():
+		return # the window resized while the tree tears down (LxPresent's _exit_tree at quit)
 	offset = Vector2.ZERO
 	var size: Vector2 = get_viewport().get_visible_rect().size
+	if LxView.look:
+		scale = Vector2.ONE * LxPresent.scale
+		offset = LxPresent.margin
+		size = LxView.size()
+		_picture.size = size * GAME.DENSITY
+		game.call("fit_layers")
 	_bg.position = Vector2.ZERO
 	_bg.size = size
 	_container.size = LxView.size()
 	if not transitioning():
 		_container.position = ((size - LxView.size()) * 0.5).floor()
+
+
+## The host and touch node can receive input before the root's fill pass re-pushes it.
+func local_point(point: Vector2, event: InputEvent) -> Vector2:
+	if not LxView.look:
+		return point
+	var raw := point if event.has_meta(LxPresent.REPUSHED) else LxPresent.unmagnify(point)
+	return transform.affine_inverse() * raw
 
 
 func _input(event: InputEvent) -> void:
@@ -178,9 +205,9 @@ func _input(event: InputEvent) -> void:
 		return
 	var mouse: Vector2
 	if event is InputEventMouse:
-		mouse = (event as InputEventMouse).position - origin()
+		mouse = local_point((event as InputEventMouse).position, event) - origin()
 	else:
-		mouse = get_viewport().get_mouse_position() - origin()
+		mouse = local_point(get_viewport().get_mouse_position(), event) - origin()
 	game.call("handle_event", event, mouse)
 	get_viewport().set_input_as_handled()
 

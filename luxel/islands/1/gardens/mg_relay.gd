@@ -40,6 +40,16 @@ var _hud: Node2D = null
 var _fx_layer: CanvasLayer = null
 var _fx: Node2D = null
 var _fade: ColorRect = null
+var _chain: LxMgBellChain = null
+var _last_bid: String = ""
+## From this catch on, the bells already rung stay counted when Wick is shown out (Marwan, 2026-12-18: the gardens were
+## too hard for people to reach the rest of the game). The first catches still void the relay, so the clean run is the
+## puzzle; a player stuck on it keeps their progress.
+const MERCY_AFTER: int = 3
+## A bell with prop `dismiss` {butler, post, look}: once it is counted that butler leaves his round for the post (the
+## gate bell sends the porter out of the court, so the doorbell can be reached; Marwan, 2026-12-18: "he is blocking
+## everything"). Undone when a catch voids the relay.
+var _dismissed: Dictionary = {}   ## butler id -> [route_pts, route_wait, route_looks] (his own round, to restore)
 
 
 func _toy_setup() -> void:
@@ -168,6 +178,7 @@ func _on_room_notified(event_name: String, data: Dictionary) -> void:
 		return
 	counted[bid] = true
 	var bell: Node = _find(bid)
+	_dismiss_for(bell)
 	if bell is LxMgBell:
 		(bell as LxMgBell).set_counted(true)
 		LxWorldJuice.progress((bell as LxMgBell).pos)   # D4B E4: each counted bell climbs the relay's run of notes
@@ -175,6 +186,7 @@ func _on_room_notified(event_name: String, data: Dictionary) -> void:
 		if arch is Node2D:
 			_motes.append({"a": (bell as LxMgBell).pos + Vector2(0.0, -6.0), "b": (arch as LxToy).pos + Vector2(0.0, -20.0), "t": 0.0})
 	if counted.size() >= bell_ids.size():
+		_last_bid = bid
 		_win()
 
 
@@ -230,15 +242,17 @@ func caught(butler: LxMgButler, at: Vector2) -> void:
 		if b != butler:
 			b.sus = 0.0
 	butler.alert_at(at)
-	if not counted.is_empty():
-		_emit_sfx("denied")
-	for bid: String in counted.keys():
-		var bell: Node = _find(bid)
-		if bell is LxMgBell:
-			(bell as LxMgBell).set_counted(false)
-	counted.clear()
+	if whistles < MERCY_AFTER:
+		if not counted.is_empty():
+			_emit_sfx("denied")
+		for bid: String in counted.keys():
+			var bell: Node = _find(bid)
+			if bell is LxMgBell:
+				(bell as LxMgBell).set_counted(false)
+		counted.clear()
+		_drain_t = 1.0
+		_restore_dismissed()
 	_motes.clear()
-	_drain_t = 1.0
 	var arch: Node = _find(str(props.get("arch_id", "arch_mg_manor")))
 	if arch != null and arch.has_method("lock_shut"):
 		arch.call("lock_shut")
@@ -322,11 +336,63 @@ func _win() -> void:
 		(door as LxDoor).on_signal(id, true)
 	for b: LxMgButler in butlers():
 		b.go_off_duty()
+	_start_chain()
 	set_powered(true)
 	emit_power(true)
 	_emit_sfx("shrine_unlock")
 	if Lx.events != null:
 		Lx.events.save_requested.emit("manor_portico_open")
+
+
+func _dismiss_for(bell: Node) -> void:
+	if not (bell is LxToy) or not ((bell as LxToy).props.get("dismiss") is Dictionary):
+		return
+	var d: Dictionary = (bell as LxToy).props["dismiss"] as Dictionary
+	var b: Node = _find(str(d.get("butler", "")))
+	if not (b is LxMgButler) or _dismissed.has((b as LxMgButler).id):
+		return
+	var mb: LxMgButler = b as LxMgButler
+	_dismissed[mb.id] = [mb.route_pts.duplicate(), mb.route_wait.duplicate(), mb.route_looks.duplicate()]
+	var post: Vector2 = LxMapFormat.to_vec2(d.get("post", null), mb.pos)
+	var looks := PackedFloat32Array()
+	for a: Variant in (d.get("look", [0]) as Array):
+		looks.append(deg_to_rad(float(a)))
+	mb.route_pts.assign([post])
+	mb.route_wait.assign([float(d.get("wait", 3.0))])
+	mb.route_looks.assign([looks])
+	mb.ri = 0
+
+
+func _restore_dismissed() -> void:
+	for bid: Variant in _dismissed.keys():
+		var b: Node = _find(str(bid))
+		if b is LxMgButler:
+			var r: Array = _dismissed[bid] as Array
+			(b as LxMgButler).route_pts.assign(r[0])
+			(b as LxMgButler).route_wait.assign(r[1])
+			(b as LxMgButler).route_looks.assign(r[2])
+			(b as LxMgButler).ri = 0
+	_dismissed.clear()
+
+
+## The finish: a chain of light rings every bell from the last one rung, then reaches each butler, who comes apart.
+func _start_chain() -> void:
+	if _fx_layer == null:
+		return
+	if _chain == null:
+		_chain = LxMgBellChain.new()
+		_chain.name = "BellChain"
+		_chain.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_fx_layer.add_child(_chain)
+	var pts: Array[Vector2] = []
+	var first: Node = _find(_last_bid)
+	if first is LxMgBell:
+		pts.append((first as LxMgBell).pos)
+	for bid: String in bell_ids:
+		var bell: Node = _find(bid)
+		if bell is LxMgBell and bid != _last_bid:
+			pts.append((bell as LxMgBell).pos)
+	_chain.start(pts, butlers())
 
 
 func tick(dt: float) -> void:

@@ -297,13 +297,13 @@ static func _root(w: LxWick, _s: LxFistsState, lunge_px_s: float) -> void:
 		w.push_external(_s.dir * lunge_px_s, "fist")
 
 
-## SKY2 sets lx_fly in the sky: wings beating while he moves, spread flat while still (the round 1 float otherwise).
+## In the sky (lx_float): wings beating while he moves, the slower hover beat while still.
 static func sky_anim(w: LxWick) -> String:
 	if bool(w.get_meta(&"lx_clash_hold", false)): # BEAM2: the lantern held up by its handle in the clash
 		return "clash_hold"
-	if bool(w.get_meta(&"lx_fly", false)):
-		return "fly" if w.velocity.length() > 10.0 else "glide"
-	return "float"
+	# In the air his wings always beat (Marwan 2026-12-18): a full beat while he moves, the slower hover beat while
+	# still; the wingless round 1 `float` row never plays in the air (tools/epic/creatures/wick_wings.py).
+	return "fly" if w.velocity.length() > 10.0 else "glide"
 
 
 ## For the drawing and the checks: the current swing's anim and the time into it, or ["", 0]. The anim's frames are

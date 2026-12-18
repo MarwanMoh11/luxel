@@ -41,6 +41,13 @@ static func path() -> String:
 	return "%s/%s" % [DIR, "debug_arcade.cfg" if debug else "arcade.cfg"]
 
 
+## In the Arcade's own viewport, there is no root fill margin or separate menu magnification.
+static func screen_rect(ci: CanvasItem) -> Rect2:
+	if LxView.look:
+		return Rect2(-Vector2(LxView.pad(), LxView.pad_y()), LxView.size())
+	return LxView.screen_rect(ci)
+
+
 static func _load() -> ConfigFile:
 	var p := path()
 	if _cfg != null and _cfg_path == p:

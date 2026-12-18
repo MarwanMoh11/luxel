@@ -116,7 +116,7 @@ func _refund() -> void:
 func draw(ci: Node2D) -> void:
 	screens.dim(0.78)
 	LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_M_STALL_TITLE"), VIEW.x * 0.5, 6.0, c("gold"), 2)
-	DRAW.bank(ci, SHOP.gold(), 314.0, 4.0)
+	DRAW.bank(ci, SHOP.gold(), 314.0 + (LxView.pad() if LxView.look else 0.0), 4.0 - LxView.pad_y())
 	var n := SHOP.STALL.size()
 	for i in range(_top, mini(_top + SHOWN, n)):
 		_row(ci, i, TOP_Y + float(i - _top) * ROW_H)

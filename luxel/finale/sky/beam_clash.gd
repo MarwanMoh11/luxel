@@ -118,6 +118,7 @@ func _layer(n: int) -> CanvasLayer:
 	var l := CanvasLayer.new()
 	l.layer = n
 	l.follow_viewport_enabled = true
+	l.set_meta(&"lx_world_scale", true) # world art (the white flood over the clash): never at the UI scale (wide look)
 	add_child(l)
 	return l
 

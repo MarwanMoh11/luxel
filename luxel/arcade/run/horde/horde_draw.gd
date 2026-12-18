@@ -21,7 +21,6 @@ const GLOAM := 4
 ## with ice cores, so a tide reads apart from the gold-rimmed elites).
 const GLOAM_KEYS := {"a": "mauve", "g": "ice", "c": "plum", "e": "sky", "w": "night", "r": "mauve", "t": "dusk",
 	"m": "plum", "i": "sky", "s": "blue", "p": "night", "v": "void", "n": "void", "d": "night", "b": "dusk"}
-const ROWS := 240 ## the visible rows the y-sort buckets (the view's 180 + the 24 px margins + slack)
 const MARGIN := 24.0
 const HOP_FPS := 12.0 ## the Snuffer hop: 12 frames a second
 const DIRS: Array[String] = ["side", "front", "back"]
@@ -50,6 +49,7 @@ var _ice_mod := Color.WHITE
 var _is_code := PackedByteArray() # per kind
 var _fps := PackedFloat32Array() # per kind
 var _cy := PackedFloat32Array() # per kind
+var _row_count := 240 ## visible height + the two margins and rounding slack
 var _count := PackedInt32Array()
 var _vis := PackedInt32Array()
 var _rows := PackedInt32Array()
@@ -80,7 +80,9 @@ func setup(h) -> void:
 	var cream: Color = LxPalette.PAL["cream"]
 	var ice: Color = LxPalette.PAL["ice"]
 	_ice_mod = Color(ice.r / cream.r, ice.g / cream.g, ice.b / cream.b) # cream flash x this = ice
-	_count.resize(ROWS + 1)
+	if LxView.look:
+		_row_count = LxWideLook.MAX_VIEW.y + int(MARGIN * 2) + 1
+	_count.resize(_row_count + 1)
 	ground_layer = run.view.add_layer(run.view.Slot.GROUND, _paint_ground)
 	ground_layer.material = SHADOW.material()
 	for prop: Node in run.island.get_node("Sort").get_children():
@@ -88,7 +90,7 @@ func setup(h) -> void:
 			var sp := prop as Sprite2D
 			_prop_y.append(ceili(sp.position.y))
 			_prop_box.append(Rect2(sp.position + sp.get_rect().position, sp.get_rect().size))
-	_cut.resize(ROWS)
+	_cut.resize(_row_count)
 	run.view.syncs.append(sync_bands)
 
 
@@ -207,19 +209,19 @@ func sync_bands() -> void:
 		var p := pos[i]
 		if not rect.has_point(p):
 			continue
-		var row := clampi(roundi(p.y) - top, 0, ROWS - 1)
+		var row := clampi(roundi(p.y) - top, 0, _row_count - 1)
 		_count[row + 1] += 1
 		_vis.append(i)
 		_rows.append(row)
 	drawn = _vis.size()
 	for j in POP_CAP: # a pop is in the list as -1 - j
 		if r_t[j] < 9.0 and rect.has_point(r_pos[j]):
-			var row := clampi(roundi(r_pos[j].y) - top, 0, ROWS - 1)
+			var row := clampi(roundi(r_pos[j].y) - top, 0, _row_count - 1)
 			_count[row + 1] += 1
 			_vis.append(-1 - j)
 			_rows.append(row)
 	var total := _vis.size()
-	for r in ROWS:
+	for r in _row_count:
 		_count[r + 1] += _count[r]
 	_order.resize(total)
 	_order_row.resize(total)
@@ -260,15 +262,15 @@ func _mark_cuts(rect: Rect2, top: int) -> void:
 	_cut.fill(0)
 	for k in _prop_y.size():
 		var row := _prop_y[k] - top
-		if row >= 0 and row < ROWS and _prop_box[k].intersects(rect):
+		if row >= 0 and row < _row_count and _prop_box[k].intersects(rect):
 			_cut[row] = 1
 	var row := ceili(run.view.body.position.y) - top
-	if row >= 0 and row < ROWS:
+	if row >= 0 and row < _row_count:
 		_cut[row] = 1
 	for e in run.enemies:
 		if e.node != null and not e.flyer():
 			row = ceili(e.node.position.y) - top
-			if row >= 0 and row < ROWS:
+			if row >= 0 and row < _row_count:
 				_cut[row] = 1
 
 

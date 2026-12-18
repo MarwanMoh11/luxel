@@ -367,7 +367,7 @@ func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 		wick.draw_rect(Rect2(wp - Vector2.ONE, Vector2(2.0, 2.0)), Color(LxWick.PAL_CREAM, winv))
 
 	if not has_lan:
-		var ma: float = 0.09 if flash_red else (0.08 + 0.03 * sin(clock_t * 3.0))
+		var ma: float = 0.09 # steady: a pulsing glow behind him read as his sprite flickering (2026-12-18)
 		var c_ice: Color = LxPalette.color("ice"); c_ice.a = ma
 		wick.draw_circle(base + Vector2(0.0, -6.0), 11.0, c_ice)
 	elif lan_in_hand:

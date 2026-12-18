@@ -62,6 +62,8 @@ func _clapper(p: Vector2, body: Color, hi: Color) -> void:
 func _draw() -> void:
 	var red: bool = LxHudFx.flash_reduced()
 	var cx: float = roundf(LxView.width() * 0.5)
+	if LxView.look: # the wide look draws this layer at the UI scale: centre on the real screen (round 2, UI.md Asks)
+		cx = roundf(LxView.screen_rect(self).get_center().x)
 	var box := Rect2(cx - 52.0, 12.0, 104.0, 62.0)
 	draw_rect(Rect2(box.position + Vector2(1.0, box.size.y), Vector2(box.size.x, 1.0)), Color(LxPalette.PAL["void"] as Color, 0.7))
 	draw_rect(box, Color(LxPalette.PAL["night"] as Color, 0.94)) # a 1 px drop, no 2 px dark frame (D3_UI.md)

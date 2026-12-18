@@ -18,6 +18,7 @@ const GEARS_META: String = "res://luxel/art/islands/1/manor_r5_dial_gears.json"
 static var _gtex: Texture2D = null
 static var _gmeta: Dictionary = {}
 static var _gtried: bool = false
+static var _gstamp: int = 0 # LxLookSwap.stamp when _gtex was loaded
 
 
 static func draw(d: LxWsDial) -> void:
@@ -55,10 +56,14 @@ static func draw(d: LxWsDial) -> void:
 
 
 static func _gears() -> bool:
+	if _gtried and _gtex != null and LxLookSwap.stale(_gstamp): # the LOOK changed mid-room (round 2 UI.md item 9)
+		_gstamp = LxLookSwap.stamp
+		_gtex = LxHdArt.wrap(GEARS, load(GEARS) as Texture2D)
 	if not _gtried:
+		_gstamp = LxLookSwap.stamp
 		_gtried = true
 		if ResourceLoader.exists(GEARS) and FileAccess.file_exists(GEARS_META):
-			_gtex = load(GEARS) as Texture2D
+			_gtex = LxHdArt.wrap(GEARS, load(GEARS) as Texture2D) # the wide look's twin (hd_art.gd)
 			var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(GEARS_META))
 			if j is Dictionary:
 				_gmeta = j as Dictionary

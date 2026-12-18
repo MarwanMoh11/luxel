@@ -30,7 +30,7 @@ func setup(spec: Dictionary) -> void:
 	radius = 10.0
 	if LxFinale.flag(LxFinale.FLAG_FOUND):
 		taken = true
-	z_index = 0
+	z_index = -4 # it lies on the floor: under Wick and the brood when they walk over it (Marwan, 2026-12-18: it drew on top of him)
 	_sheet = LxSpriteSheet.load_sheet(ATLAS_PATH)
 
 

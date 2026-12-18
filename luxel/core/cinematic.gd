@@ -20,6 +20,9 @@ extends Node
 ## on a whole step draws straight, as before. Play outside a cutscene never builds the pass.
 ## Big screens (LxPresent, AUDIT.md 3B): when play already draws on the big canvas, a scene shares it (same S, no
 ## window or layer changes) and only moves the camera zoom and this pass; at its end the zoom goes back to LxPresent's.
+## Wide look (LxWideLook): a scene's `r` still means "r times the classic 320 view across", so a scene asks for the same
+## world it showed before (1.5 -> 1.25 on the 384 view); the world is drawn at an even zoom (2x art twins keep whole
+## pixels) and never under 2 canvas px per world px (a 2x canvas, the web's, can't zoom out: the scene holds at 1).
 
 const BAR_S: float = 0.35
 const WANT: float = 1.5 # how much more world across a cutscene shows, when the screen scale allows it exactly
@@ -105,7 +108,7 @@ static func zoom(r: float, secs: float = 1.0) -> void:
 	if not on():
 		return
 	var c: LxCinematic = _inst
-	var to: float = c._fit(r)
+	var to: float = c._fit(maxf(1.0, r * LxView.BASE_W / LxView.width()) if LxView.look else r)
 	c._r_from = c._r; c._r_to = to; c._r_t = 0.0; c._r_s = maxf(0.0, secs)
 	c._move_zr = c._zoom_for(maxf(c._r, to))
 	if c._r_s <= 0.0:
@@ -146,6 +149,8 @@ static func abort() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if _inst != self or is_queued_for_deletion(): # restored (a room change) but not freed yet: a catch-up physics tick after a
+		return                                      # slow load must not hide the HUD again (round 2 UI.md, ROOMS' report)
 	if _r_s > 0.0 and _r_t < _r_s:
 		_r_t = minf(_r_s, _r_t + dt)
 		var e: float = _r_t / _r_s
@@ -176,8 +181,14 @@ func _fit(r: float) -> float:
 		return maxf(1.0, rmax)
 	if not _big:
 		return 1.0
+	if LxView.look: # the 2x twins: the world drawn at 2 canvas px per world px at least
+		rmax = minf(rmax, float(_s) / 2.0)
+		if rmax <= 1.0:
+			return 1.0
 	for z: int in range(1, _s):
 		var rz: float = float(_s) / float(z)
+		if LxView.look and z % 2 != 0:
+			continue
 		if (10 * _s) % z == 0 and rz <= rmax + 0.001 and absf(rz - rmax) <= SNAP:
 			return rz
 	return maxf(1.0, rmax)
@@ -185,7 +196,10 @@ func _fit(r: float) -> float:
 
 ## The whole zoom that shows at least `r` times the game's view across.
 func _zoom_for(r: float) -> int:
-	return maxi(1, floori(float(_s) / maxf(1.0, r) + 0.0001))
+	var z: int = maxi(1, floori(float(_s) / maxf(1.0, r) + 0.0001))
+	if LxView.look and z > 2: # even, so the 2x twins land on whole canvas pixels
+		z = z / 2 * 2
+	return z
 
 
 func _set_r(r: float) -> void:

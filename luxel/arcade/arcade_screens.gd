@@ -96,13 +96,13 @@ func c(name: String) -> Color:
 func dim(a: float) -> void:
 	var col := c("void")
 	col.a = a
-	draw_rect(LxView.screen_rect(self), col)
+	draw_rect(LxArcade.screen_rect(self), col)
 
 
 ## The arcade is a machine on the island you can walk away from (ARCWALK): a cabinet's frame round the whole screen,
 ## a brass plate along its foot with the way out at the left and what this is in the middle, a coin slot at the right.
 func bezel(ci: CanvasItem) -> void:
-	var r: Rect2 = LxView.screen_rect(ci)
+	var r: Rect2 = LxArcade.screen_rect(ci)
 	var col_out := c("dusk")
 	var col_in := c("plum")
 	ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), col_out)

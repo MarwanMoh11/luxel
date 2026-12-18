@@ -43,7 +43,7 @@ func _flow() -> int:
 
 
 func _screen() -> Vector2:
-	return get_viewport().get_visible_rect().size
+	return LxView.size() if LxView.look else get_viewport().get_visible_rect().size
 
 
 func _process(delta: float) -> void:
@@ -63,7 +63,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if host != null and is_instance_valid(host) and bool(host.call("transitioning")):
 		return # the way in or out is playing (the host skips it on a press)
-	event = make_input_local(event)
+	if LxView.look:
+		var p: Vector2 = event.get("position")
+		var local: Vector2 = host.call("local_point", p, event)
+		event = event.xformed_by(Transform2D(0.0, local - p))
+	else:
+		event = make_input_local(event)
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:

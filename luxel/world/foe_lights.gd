@@ -569,12 +569,12 @@ static func _keeper_eye_world(k: LxEnemyBrain) -> Vector2:
 ## within KEEPER_EYE_SEARCH px; INF when there is none (his sleeping frames draw no eye: his code draws it at the point).
 static func _keeper_eye_px(tex: Texture2D, src: Rect2, uv: Vector2) -> Vector2:
 	var u: Vector2i = Vector2i(floori(uv.x), floori(uv.y))
-	var key: String = "%s|%s|%d|%d" % [tex.resource_path, str(src), u.x, u.y]
+	var key: String = "%s|%s|%d|%d" % [LxHdArt.src_path(tex), str(src), u.x, u.y] # a wide-look twin keys as its 1x original
 	if _keeper_eye_cache.has(key):
 		return _keeper_eye_cache[key] as Vector2
 	var best: Vector2 = Vector2.INF
 	LxSpriteSheet.used_src(tex, src) # loads the sheet's image into LxSpriteSheet's cache
-	var im: Image = LxSpriteSheet._img_cache.get(tex.resource_path) as Image
+	var im: Image = LxSpriteSheet._img_cache.get(LxHdArt.src_path(tex)) as Image
 	if im != null:
 		var want: Array[Color] = [PAL["cream"] as Color, PAL["ice"] as Color, PAL["gold"] as Color, PAL["apricot"] as Color]
 		var bd: float = INF

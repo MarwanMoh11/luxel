@@ -218,7 +218,7 @@ func _draw() -> void:
 				break
 			steel.push_front(path[i])
 	var closed := kit.move == M.YANK and kit.phase == P.WIND
-	var hot := kit.move in [M.PARRY, M.PARRY_SNAP] and kit.phase == P.ACTIVE
+	var hot := (kit.move in [M.PARRY, M.PARRY_SNAP] and kit.phase == P.ACTIVE) or LxFistsDraw.struck(kit)
 	if steel.size() >= 2:
 		LxChainLinks.draw(self, steel, not closed, Color(tint, tint.a * (0.82 if not hot else 1.0)), hot)
 	LxFistsDraw.marks(self, host, kit)

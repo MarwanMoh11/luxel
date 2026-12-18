@@ -25,6 +25,10 @@ extends Node
 ## `-- fill=stretch|sharp|0` (above).
 ## Sub-pixel camera: with LxInterp on (package A1) the camera is drawn on LxInterp.present_grid = 1/scale; with it off
 ## this node puts Camera2D.offset on the tick's unrounded centre (LxCameraRig.draw_center()), a view-only nudge.
+## Wide look (LxWideLook, VIEW.md): always on a real window (even with `hires=0` or in a capture), the view 384x216 (or
+## wider/taller on other screen shapes), the canvas at least 2 px per world px so the 2x art twins show every pixel,
+## and LxWideLook.plan picks the scale: an exact whole stretch where the screen allows (4K), else the sharp fill (1080p
+## k 1.25 over a 4x canvas, 1440p k 1.67 over a 4x canvas: the light cap holds, PERF 2026-12-18).
 
 const DEFAULT_ON: bool = true # on since WP_B's done checks passed (2026-12-15, WP_B.md); `-- hires=0` for the old canvas
 ## Until package C computes the light at game resolution, the night veil's shader runs its light loop for every canvas
@@ -89,11 +93,13 @@ static func install(from: Node, on_demand: bool = false) -> void:
 ## Whether this run may draw on the big canvas: not with `hires=0`; tests, captures and headless runs only with hires=1.
 static func allowed() -> bool:
 	_read_args()
-	if _arg_hires == "0":
-		return false
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree != null and tree.current_scene != null and tree.current_scene.scene_file_path.begins_with("res://luxel/editor/"):
 		return false # the level editor runs the game in its own window modes (luxel/editor/editor.gd)
+	if LxView.look: # the wide look's 2x art needs the big canvas on every real (or faked) window
+		return DisplayServer.get_name() != "headless" or LxView.sim_win_px != Vector2i.ZERO or _arg_win != Vector2i.ZERO
+	if _arg_hires == "0":
+		return false
 	if _arg_hires != "":
 		return true
 	return not (DisplayServer.get_name() == "headless" or LxUiRoot.harness_window())
@@ -101,7 +107,7 @@ static func allowed() -> bool:
 
 ## Whether it starts on the big canvas (the player's PICTURE option can still turn it on: set_picture).
 static func wanted() -> bool:
-	return allowed() and (_arg_hires != "" or DEFAULT_ON)
+	return allowed() and (_arg_hires != "" or DEFAULT_ON or LxView.look)
 
 
 ## Package F's PICTURE row: "full" (the whole screen scale), "balanced" (a 2x canvas), "pixel" (the classic 320x180).
@@ -115,6 +121,7 @@ static func set_picture(mode: String) -> void:
 		var tree: SceneTree = Engine.get_main_loop() as SceneTree
 		if tree != null and tree.root != null:
 			install(tree.root, true)
+	LxQuality.set_active(mode == "auto") # AUTO (PERF 2026-12-18): the canvas cap follows the device (LxQuality)
 	relayout()
 
 
@@ -170,6 +177,16 @@ static func view_rect() -> Rect2:
 	return Rect2(margin, LxView.size() * float(scale))
 
 
+## Where a full-screen world overlay (the night veil) needs to draw, in canvas px. Under the sharp fill the canvas is
+## the whole window but only view_rect() is ever seen (the pass magnifies it past the window's edges), so the veil
+## covers just that: PERF 2026-12-18, the light shader ran over ~1.6x the pixels the player sees. Else the whole canvas.
+static func veil_rect(vp: Viewport, fallback: Vector2) -> Rect2:
+	if enabled and k > 1.0005 and not LxCinematic.on():
+		return view_rect()
+	var vr: Vector2 = vp.get_visible_rect().size if vp != null else Vector2.ZERO
+	return Rect2(Vector2.ZERO, vr if (vr.x > 0.0 and vr.y > 0.0) else fallback)
+
+
 static func _read_args() -> void:
 	if _args_read:
 		return
@@ -196,10 +213,16 @@ static func _read_args() -> void:
 func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	_hooked = true
+	if LxQuality.active and get_node_or_null("LxQuality") == null:
+		LxQuality.set_active(true) # AUTO was picked before this node joined the tree
+	RenderingServer.frame_pre_draw.connect(_clip_world)
 	_refresh(true)
 
 
 func _exit_tree() -> void:
+	_set_clip(false)
+	if RenderingServer.frame_pre_draw.is_connected(_clip_world):
+		RenderingServer.frame_pre_draw.disconnect(_clip_world)
 	_go_classic()
 	if _hooked and get_tree() != null and get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.disconnect(_on_node_added)
@@ -228,24 +251,30 @@ func _refresh(force: bool) -> void:
 	if not is_inside_tree() or (LxCinematic.on() and not force):
 		return # a cutscene shares this canvas: never re-laid under it
 	var ws: Vector2i = _win_px()
-	var arcade: bool = LxArcade.running()
-	var key: String = "%s|%s|%s|%s|%d" % [ws, LxView.size(), arcade, LxView.wide, get_window().content_scale_mode]
+	var arcade: bool = LxArcade.running() # refresh the fill layer on entry and exit even when the canvas stays big
+	var key: String = "%s|%s|%s|%s|%s|%d" % [ws, LxView.size(), arcade, LxView.wide, LxView.look, get_window().content_scale_mode]
 	if key == _last_key and not force:
 		if enabled: _keep_zoom()
 		return
 	_last_key = key
-	if arcade or ws.x <= 0 or ws.y <= 0 or get_window().content_scale_mode != Window.CONTENT_SCALE_MODE_VIEWPORT:
-		_go_classic() # the arcade draws its own SubViewport for the 320x180 view (out of scope: AUDIT.md section 2)
+	if (arcade and not LxView.look) or ws.x <= 0 or ws.y <= 0 or get_window().content_scale_mode != Window.CONTENT_SCALE_MODE_VIEWPORT:
+		_go_classic() # only the classic Arcade changes canvas on entry
 		return
 	_layout(ws)
 
 
 func _layout(ws: Vector2i) -> void:
+	if LxView.look:
+		_layout_look(ws)
+		return
 	var view: Vector2 = LxView.size()
 	var s_full: int = maxi(1, mini(floori(float(ws.x) / view.x), floori(float(ws.y) / view.y)))
 	var cap: int = mult
 	if light_cap > 0 and _arg_hires == "" and not _arg_mult: # the per-pixel night veil's cost (LIGHT_CAP)
 		cap = light_cap if cap <= 0 else mini(cap, light_cap)
+	var auto_c: int = LxQuality.cap_now() # AUTO: this device's cap (1 = the classic pixel canvas)
+	if auto_c > 0:
+		cap = auto_c if cap <= 0 else mini(cap, auto_c)
 	var sc: int = s_full if cap <= 0 else mini(s_full, cap)
 	if cap > 0 and not LxView.wide and fill == "bars": # capped with bars: a divisor of S, so the integer stretch fills
 		while sc > 1 and s_full % sc != 0:
@@ -282,6 +311,45 @@ func _layout(ws: Vector2i) -> void:
 		print("LxPresent: window %s S=%d scale=%d canvas=%s k=%.3f fill=%s" % [str(ws), s_full, sc, str(Vector2i(new_canvas)), new_k, fill])
 
 
+## The wide look (LxWideLook.plan): an even canvas scale of at least 2, then an exact whole stretch or the sharp fill.
+func _layout_look(ws: Vector2i) -> void:
+	var view: Vector2 = LxView.size()
+	var user_cap: int = mult if (mult > 1 or _arg_mult) else (0 if mult == 0 else 2)
+	var auto_c: int = LxQuality.cap_now() # AUTO: this device's cap, never under the look's 2x art
+	if auto_c > 0:
+		user_cap = maxi(2, auto_c) if user_cap <= 0 else mini(user_cap, maxi(2, auto_c))
+	var cap: int = light_cap if (light_cap > 0 and _arg_hires == "" and not _arg_mult) else 0
+	var bars: bool = fill == "bars"
+	var p: Dictionary = LxWideLook.plan(ws, Vector2i(view), cap, bars, user_cap)
+	var sc: int = int(p["sc"])
+	var exact: Vector2 = view * float(sc)
+	var kk: float = float(p["k"])
+	var win: Window = get_window()
+	enabled = true
+	screen_scale = maxi(1, floori(minf(float(ws.x) / view.x, float(ws.y) / view.y)))
+	scale = sc
+	if kk > 1.0005: # the sharp fill: the canvas is the window, the drawn view magnified by k about its centre
+		canvas = Vector2(ws)
+		margin = ((canvas - exact) * 0.5).floor()
+		k = kk
+		win.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER
+	else: # a whole stretch (or a window under 2x: Godot shrinks the 2x canvas)
+		canvas = exact
+		margin = Vector2.ZERO
+		k = 1.0
+		win.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if int(p["stretch"]) > 0 else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	win.content_scale_size = Vector2i(canvas)
+	LxView.layer_k = float(sc)
+	LxInterp.present_grid = (1.0 / float(sc)) if subpixel else 1.0
+	_keep_zoom()
+	for n: Node in win.find_children("*", "CanvasLayer", true, false):
+		_scale_layer(n as CanvasLayer)
+	_sync_pass()
+	if _arg_hires != "" or OS.get_cmdline_user_args().has("widelook_log"):
+		print("LxPresent: wide look window %s view %s canvas x%d %s stretch %d k=%.3f fill=%s" % [str(ws), str(Vector2i(view)), sc, str(Vector2i(canvas)), int(p["stretch"]), k, fill])
+
+
 ## Back to the classic 320x180 canvas (hires off, the arcade, a window under 2x).
 func _go_classic() -> void:
 	if not enabled:
@@ -290,7 +358,7 @@ func _go_classic() -> void:
 	var win: Window = get_window() if is_inside_tree() else null
 	if win != null and win.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT: # the classic canvas is the view itself
 		win.content_scale_size = Vector2i(LxView.size())
-		win.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL if LxView.wide else Window.CONTENT_SCALE_STRETCH_INTEGER
+		win.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL if (LxView.wide or LxView.look) else Window.CONTENT_SCALE_STRETCH_INTEGER
 	LxView.layer_k = 1.0
 	for l: Variant in _layers.keys():
 		if is_instance_valid(l):
@@ -344,9 +412,13 @@ func _scale_layer(l: CanvasLayer) -> void:
 		var off0: Vector2 = l.offset
 		if LxView.wide:
 			off0.x = 0.0 # LxView.centre_layer owns x in wide mode (pad x layer_k), before and after the big canvas
+		if LxView.look:
+			off0 = Vector2.ZERO # the wide look: LxView.centre_layer owns both axes (pad, pad_y, the margin)
 		_layers[l] = [l.scale, off0]
 		l.tree_exiting.connect(func() -> void: _layers.erase(l), CONNECT_ONE_SHOT)
 	var base: Array = _layers[l] as Array
+	if LxUiScale.apply(l, base[0] as Vector2): # the wide look's UI layers: above the fill pass at the UI scale (UI.md)
+		return
 	l.scale = (base[0] as Vector2) * float(scale)
 	l.offset = (base[1] as Vector2) * float(scale) + margin
 	LxView.centre_layer(l) # wide mode: pad x scale (LxView owns the centring)
@@ -371,10 +443,16 @@ func _sync_pass() -> void:
 		rect.name = "Fill"
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rect.material = _pass_mat
+		var copy := BackBufferCopy.new() # PERF: the pass reads only the view, so only the view is copied (not the window)
+		copy.name = "ViewCopy"
+		copy.copy_mode = BackBufferCopy.COPY_MODE_RECT
+		_pass.add_child(copy)
 		_pass.add_child(rect)
 		add_child(_pass)
 	_pass.visible = true
-	(_pass.get_child(0) as ColorRect).size = canvas
+	_pass.layer = LxUiScale.pass_layer() # under the UI layers while the UI scale is on (LxUiScale, UI.md)
+	(_pass.get_node("Fill") as ColorRect).size = canvas
+	(_pass.get_node("ViewCopy") as BackBufferCopy).rect = view_rect()
 	_pass_mat.set_shader_parameter("k", k)
 	_pass_mat.set_shader_parameter("view_rect", Vector4(margin.x, margin.y, LxView.width() * float(scale), LxView.height() * float(scale)))
 	_pass_mat.set_shader_parameter("bar_col", LxPalette.PAL["void"] as Color)
@@ -401,6 +479,43 @@ func _input(event: InputEvent) -> void:
 	ev.set_meta(REPUSHED, true)
 	get_viewport().set_input_as_handled()
 	get_viewport().push_input(ev, true)
+
+
+# ---- draw only the view (PERF item 8, BRIEF2) ---------------------------------------------------------------------
+
+## Under the sharp fill the canvas is the whole window, but only view_rect() is ever seen: the pass magnifies it over
+## the rest. The world (the main scene's canvas items on layer 0: grounds, props, actors) is clipped to that rect, so
+## the GPU never shades the margin (at 1080p x4 about a third of the canvas, at x2 three quarters). One scissor, set
+## just before each frame draws (frame_pre_draw: the camera, tweens and LxInterp have all moved by then). Off in
+## cutscenes (LxCinematic magnifies the whole canvas) and with `-- clip=0`.
+var _clipped: CanvasItem = null
+static var _no_clip: int = -1
+
+
+func _clip_world() -> void:
+	if _no_clip < 0:
+		_no_clip = 1 if OS.get_cmdline_user_args().has("clip=0") else 0
+	var want: bool = enabled and k > 1.0005 and _no_clip == 0 and not LxCinematic.on() and is_inside_tree()
+	var main: CanvasItem = Lx.root as CanvasItem if (Lx.root is CanvasItem and is_instance_valid(Lx.root)) else null
+	if not want or main == null or not main.is_inside_tree() or main.get_viewport() != get_viewport():
+		_set_clip(false)
+		return
+	if _clipped != main:
+		_set_clip(false)
+		_clipped = main
+	var to_canvas: Transform2D = get_viewport().get_canvas_transform() * main.get_global_transform()
+	var local: Rect2 = to_canvas.affine_inverse() * view_rect().grow(4.0)
+	RenderingServer.canvas_item_set_custom_rect(main.get_canvas_item(), true, local)
+	RenderingServer.canvas_item_set_clip(main.get_canvas_item(), true)
+
+
+func _set_clip(on: bool) -> void:
+	if on or _clipped == null:
+		return
+	if is_instance_valid(_clipped):
+		RenderingServer.canvas_item_set_clip(_clipped.get_canvas_item(), false)
+		RenderingServer.canvas_item_set_custom_rect(_clipped.get_canvas_item(), false)
+	_clipped = null
 
 
 # ---- the sub-pixel camera ----------------------------------------------------------------------------------------

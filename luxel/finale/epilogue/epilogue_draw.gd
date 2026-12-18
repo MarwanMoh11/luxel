@@ -35,13 +35,13 @@ static func _h(i: int) -> float:
 static func _night_island() -> Texture2D:
 	if _night_tex == null and ResourceLoader.exists(NIGHT_ISLAND_PATH):
 		_night_tex = load(NIGHT_ISLAND_PATH) as Texture2D
-	return _night_tex
+	return LxHdArt.wrap(NIGHT_ISLAND_PATH, _night_tex) # the wide look's 2x twin (cached by LxHdArt; off: as loaded)
 
 
 static func _dawn_island() -> Texture2D:
 	if _dawn_tex == null and ResourceLoader.exists(DAWN_ISLAND_PATH):
 		_dawn_tex = load(DAWN_ISLAND_PATH) as Texture2D
-	return _dawn_tex
+	return LxHdArt.wrap(DAWN_ISLAND_PATH, _dawn_tex)
 
 
 static func _keeper_sheet() -> LxSpriteSheet:
@@ -54,6 +54,9 @@ static func _keeper_sheet() -> LxSpriteSheet:
 
 static func _oval(ci: CanvasItem, cx: float, cy: float, rx: float, ry: float, col: Color) -> void:
 	if rx <= 0.4 or ry <= 0.4 or col.a <= 0.005:
+		return
+	if LxSkyDraw.fine() > 1.0: # WIDE LOOK: the oval on the 2x art grid
+		LxSkyDraw.oval(ci, Vector2(cx, cy), rx, ry, col)
 		return
 	var iy: int = int(roundf(ry))
 	var rc: Vector2 = Vector2(roundf(cx), roundf(cy))

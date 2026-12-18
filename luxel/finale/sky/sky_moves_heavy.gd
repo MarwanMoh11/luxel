@@ -81,9 +81,9 @@ static func _leap(k: LxSkyKeeper, _dt: float) -> void:
 				k.lift = 0.0
 				k.step_id = "land"; k.mt = 0.0; k.state = LxEnemyBrain.State.COMMIT
 				k.body_anim = "vault_land"; k.body_t = 0.0
-				var gaps: Array[Vector2] = [Vector2(randf() * TAU, 0.42), Vector2(0.0, 0.42)]
+				var gaps: Array[Vector2] = [Vector2(randf() * TAU, 0.6), Vector2(0.0, 0.6)] # wider (was 0.42), 2026-12-18
 				gaps[1].x = gaps[0].x + PI
-				k.hazards.ring(k.pos, 118.0, gaps, 1.0, 150.0, LEAP_R + 2.0)
+				k.hazards.ring(k.pos, 96.0, gaps, 1.0, 150.0, LEAP_R + 2.0) # slower (was 118)
 				k.emit("keeper_vault_land")
 				if Lx.events != null:
 					Lx.events.shake_requested.emit(0.07 if LxHudFx.flash_reduced() else 0.16)

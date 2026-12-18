@@ -236,7 +236,9 @@ func _tick_wick(live: bool, dt: float) -> void:
 			w.queue_redraw()
 		elif away_k > 0.01:
 			var rec: Array = w.get_meta(&"lx_rec_draws") as Array
-			var fresh: bool = Engine.get_process_frames() - int(w.get_meta(&"lx_rec_frame", -9)) <= 1
+			# Wick redraws once per physics tick; at 120 Hz (or with SMOOTH MOTION) a process frame often has no new
+			# draw yet, and a one-frame window blinked his edge on and off (Marwan, 2026-12-18). His last frame stays valid.
+			var fresh: bool = Engine.get_process_frames() - int(w.get_meta(&"lx_rec_frame", -99)) <= 8
 			if fresh and not rec.is_empty():
 				_wick_rec = rec[rec.size() - 1] as Array # his body: the last frame he drew (after any dash ghosts)
 				_wick_hx = w.get_global_transform()

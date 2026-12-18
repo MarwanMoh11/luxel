@@ -100,9 +100,9 @@ static var _img_cache: Dictionary = {}
 
 
 static func _alpha_at(tex: Texture2D, p: Vector2) -> float:
-	var key: String = tex.resource_path
+	var key: String = LxHdArt.src_path(tex)
 	if not _img_cache.has(key):
-		_img_cache[key] = tex.get_image()
+		_img_cache[key] = LxHdArt.image_1x(tex)
 	var img: Image = _img_cache[key] as Image
 	if img == null or p.x < 0 or p.y < 0 or p.x >= img.get_width() or p.y >= img.get_height():
 		return 0.0

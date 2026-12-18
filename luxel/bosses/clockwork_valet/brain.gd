@@ -8,8 +8,8 @@ extends LxBossBase
 ##   Service); his key is sheathed.
 ## - The light elsewhere (valet_lures.gd): a thrown lantern (bow, then fetch), a relit lamp (trim), a bench clock
 ##   (wind), the lantern jammed in a well (he kneels to prise it out), a perfect dash through his run (stumble). Then the
-##   key on his back is open, but ONLY A HEAVY BLOW turns it (dash, zip, recall, a thrown lantern): x2 and an unwind
-##   (2.2 s, open all round). A bolt on the open key only chips (x1, a tink).
+##   key on his back is open and ANY blow from behind or beside him turns it, bolts too (Marwan 2026-12-18; D4J had
+##   heavy blows only): x2 and an unwind (2.2 s, open all round). His back is a big hit area while the key is open.
 ## - Three movements (valet_dial_ctl.gd): I the dial wakes; II lights out, the works open, tin footmen; III midnight,
 ##   the great hand and the Hour Strike (valet_moves.gd).
 ## Every attack draws its zone and is logged in `fair` / `dmg_log` for tests/luxel/manor_r5_check; the dial logs its own
@@ -19,7 +19,10 @@ const Draw := preload("res://luxel/bosses/clockwork_valet/valet_draw.gd")
 
 enum Lure { NONE, BOW, FETCH, LAMP, WIND, JAM, STUMBLE } # LxValetLures.L_* (valet_clocks.gd uses WIND = 4)
 
-const BACK_COS: float = 0.34          # a hit travelling within ~70 deg of his facing came from behind
+const BACK_COS: float = -0.26         # a hit travelling within ~105 deg of his facing came from behind or beside him (was 0.34, ~70 deg; Marwan 2026-12-18: more forgiving)
+const BACK_MARGIN: float = 12.0       # while his key is open his back is a big hit area: his body + this, pushed to his back
+const BACK_PUSH: float = 12.0
+const BACK_BODY: Rect2 = Rect2(-18.0, -56.0, 36.0, 56.0)
 const KEY_MULT: float = 2.0
 const UNWIND_S: float = 2.2
 const UNWIND_JAM_S: float = 2.8
@@ -304,7 +307,19 @@ func _step_brain(dt: float) -> void:
 		intro.waiting_tick() # CUT VALET: the first visit's intro (valet_intro.gd)
 	else:
 		super._step_brain(dt)
+		_sync_back_area()
 	clock.step(self, active_attack_id)
+
+
+## While his key is open (a lure, an unwind) his back is a big hit area (LxHurtShape.EXTRA, local to his feet), like the
+## opening's: his whole body and a margin, leaned to his back. Gone while his trays are up.
+func _sync_back_area() -> void:
+	if is_alive() and boss_state != BossState.DEATH and is_key_exposed():
+		var r: Rect2 = BACK_BODY.grow_individual(BACK_MARGIN, 0.0, BACK_MARGIN, BACK_MARGIN)
+		r.position -= Vector2.from_angle(facing) * BACK_PUSH
+		set_meta(LxHurtShape.EXTRA, [r])
+	elif has_meta(LxHurtShape.EXTRA):
+		remove_meta(LxHurtShape.EXTRA)
 
 
 ## Under a card every foe skips its tick (fairness.gd), so nothing asks him to redraw: keep his drawn body (and with it
@@ -396,13 +411,13 @@ func _modify_incoming_damage(hit: LxHit, dmg: float) -> float:
 		d = (pos - o).normalized() if o.distance_to(pos) > 1.0 else Vector2.ZERO
 	var from_back: bool = d.length_squared() > 0.001 and d.normalized().dot(Vector2.from_angle(facing)) >= BACK_COS
 	if is_key_exposed() and from_back:
-		if hit.is_heavy():
-			stats["key_hits"] = int(stats["key_hits"]) + 1
-			_begin_unwind()
-			return dmg * KEY_MULT
-		stats["key_chips"] = int(stats["key_chips"]) + 1 # a bolt only chips the key (D4J: heavy blows turn it)
-		stage.play_sfx("d4j_valet_chip", pos)
-		return dmg
+		# any blow on the open key turns it, bolts included (Marwan 2026-12-18: "it can be triggered by normal bullets
+		# now"; D4J had heavy blows only, a bolt chipped)
+		stats["key_hits"] = int(stats["key_hits"]) + 1
+		if not hit.is_heavy():
+			stats["key_chips"] = int(stats["key_chips"]) + 1 # still counted: how many unwinds a bolt started
+		_begin_unwind()
+		return dmg * KEY_MULT
 	clank_t = 0.14
 	stats["blocked"] = int(stats["blocked"]) + 1
 	if src == LxHit.SOURCE_BOLT:

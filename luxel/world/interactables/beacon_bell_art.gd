@@ -19,14 +19,19 @@ const CROWN: Vector2 = Vector2(-1.0, -53.0)   # the fire's heart: beams and flar
 static var _tex: Texture2D = null
 static var _meta: Dictionary = {}
 static var _tried: bool = false
+static var _stamp: int = 0 # LxLookSwap.stamp when _tex was loaded
 static var _counts: Dictionary = {}
 
 
 static func ready() -> bool:
+	if _tried and LxLookSwap.stale(_stamp) and ResourceLoader.exists(TEX_PATH): # the LOOK changed mid-room (UI.md item 9)
+		_stamp = LxLookSwap.stamp
+		_tex = LxHdArt.wrap(TEX_PATH, load(TEX_PATH) as Texture2D)
 	if not _tried:
 		_tried = true
+		_stamp = LxLookSwap.stamp
 		if ResourceLoader.exists(TEX_PATH):
-			_tex = load(TEX_PATH) as Texture2D
+			_tex = LxHdArt.wrap(TEX_PATH, load(TEX_PATH) as Texture2D) # the wide look's twin (hd_art.gd)
 		if FileAccess.file_exists(META_PATH):
 			var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(META_PATH))
 			if v is Dictionary:

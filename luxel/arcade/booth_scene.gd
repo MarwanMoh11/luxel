@@ -145,6 +145,10 @@ func _entry() -> Dictionary:
 	var r: Rect2 = booth.get("SCREEN")
 	var a := xf * r.position
 	var b := xf * r.end
+	if LxView.look and LxPresent.enabled:
+		# The saved frame already includes the sharp fill. Match its glass in output pixels.
+		a = vis * 0.5 + (a - vis * 0.5) * LxPresent.k
+		b = vis * 0.5 + (b - vis * 0.5) * LxPresent.k
 	var out := {"uv": Rect2(a / vis, (b - a) / vis)}
 	if DisplayServer.get_name() != "headless":
 		var img := vp.get_texture().get_image()

@@ -26,6 +26,10 @@ var exposure := ARMOUR_WINDOW
 var kit: LxSuperLantern
 var tell_start := 0.0
 var _reaction_cooldown := 0.0
+## A shot-back chunk's flinch (sky_chunk.gd) at most once per FLINCH_GAP s: rapid fire shot every chunk he threw and
+## kept him reeling, so his rush never came (Marwan, 2026-12-18: "too much bullets stagger him").
+const FLINCH_GAP := 6.0
+var _flinch_cd := 0.0
 var chunks: Array[LxEnemyBrain] = []
 const STALK: Vector2 = Vector2(70.0, 84.0)  # ground / sky
 const KEEP_D: Vector2 = Vector2(96.0, 132.0) # sky: he stalks until Wick is this far (min, max)
@@ -172,6 +176,7 @@ func maw_point() -> Vector2:
 func tick(dt: float) -> void:
 	vis_t += dt
 	_reaction_cooldown = maxf(0.0, _reaction_cooldown - dt)
+	_flinch_cd = maxf(0.0, _flinch_cd - dt)
 	exposure = minf(ARMOUR_WINDOW, exposure + ARMOUR_REGEN * dt)
 	for i: int in range(chunks.size() - 1, -1, -1):
 		var chunk := chunks[i]
@@ -347,6 +352,15 @@ func hurt(dmg: float, from_p: Vector2) -> void:
 		state = State.POSITION
 		if on_beaten.is_valid():
 			on_beaten.call()
+
+
+## The shrapnel's small stagger, rationed (FLINCH_GAP). True if he reeled.
+func flinch(secs: float, mult: float) -> bool:
+	if _flinch_cd > 0.0:
+		return false
+	_flinch_cd = FLINCH_GAP
+	reel(secs, mult)
+	return true
 
 
 ## The big stagger (the sun bomb in his maw, a shatter's shrapnel at its strongest): open and hurt more.

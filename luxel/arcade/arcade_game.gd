@@ -8,6 +8,7 @@ signal leave_requested()
 
 enum Flow { START, PLAY, PICK, PAUSE, OVER, CHEST }
 
+const DENSITY := 2.0 # art pixels per world pixel in the wide SubViewport
 const ARENA := preload("res://luxel/arcade/world/arena.gd")
 const RUN := preload("res://luxel/arcade/run/arcade_run.gd")
 const FX := preload("res://luxel/arcade/arcade_fx.gd")
@@ -47,11 +48,13 @@ func _ready() -> void:
 	shard_audio.setup(fx)
 	var hud_layer := CanvasLayer.new()
 	hud_layer.layer = 4
+	if LxView.look: hud_layer.set_meta(LxPresent.NATIVE, true)
 	add_child(hud_layer)
 	hud = HUD.new()
 	hud_layer.add_child(hud)
 	var top_layer := CanvasLayer.new()
 	top_layer.layer = 10
+	if LxView.look: top_layer.set_meta(LxPresent.NATIVE, true)
 	add_child(top_layer)
 	screens = SCREENS.new()
 	top_layer.add_child(screens)
@@ -65,6 +68,15 @@ func _ready() -> void:
 	run.chest_ready.connect(_on_chest)
 	run.died.connect(_on_died)
 	to_start()
+
+
+## SubViewport layers have no root fill margin. Centre the cards on both axes.
+func fit_layers() -> void:
+	for layer: CanvasLayer in [hud.get_parent(), screens.get_parent()]:
+		layer.scale = Vector2.ONE * DENSITY
+		layer.offset = Vector2(LxView.pad(), LxView.pad_y()) * DENSITY
+	run.view.camera.zoom = Vector2.ONE * DENSITY
+	run.view.sync()
 
 
 ## The start card over the still arena.

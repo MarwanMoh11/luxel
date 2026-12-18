@@ -31,7 +31,7 @@ static var _tex_cache: Dictionary = {}
 
 static func tex(filename: String) -> Texture2D:
 	if _tex_cache.has(filename):
-		return _tex_cache[filename] as Texture2D
+		return LxHdArt.wrap(ART_DIR + filename, _tex_cache[filename] as Texture2D) # the wide look's 2x twin
 	var path: String = ART_DIR + filename
 	var loaded: Texture2D = null
 	if ResourceLoader.exists(path):
@@ -45,7 +45,7 @@ static func tex(filename: String) -> Texture2D:
 			if img.load(abs_p) == OK:
 				loaded = ImageTexture.create_from_image(img)
 	_tex_cache[filename] = loaded
-	return loaded
+	return LxHdArt.wrap(path, loaded)
 
 
 ## Draws one frame of a horizontal pixel-art strip centered at `center` (whole game px).

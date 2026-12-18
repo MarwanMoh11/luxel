@@ -223,6 +223,7 @@ func _setup_layers() -> void:
 	_closeup_layer = CanvasLayer.new()
 	_closeup_layer.name = "LxPipFusionCloseup"
 	_closeup_layer.layer = 10
+	_closeup_layer.set_meta(&"lx_world_scale", true) # a picture: magnified with the world, never at the UI scale (wide look)
 	var ui_node: Node = Lx.ui if (Lx.ui != null and is_instance_valid(Lx.ui) and Lx.ui.get_parent() != null) else null
 	if ui_node != null:
 		ui_node.get_parent().add_child(_closeup_layer)

@@ -41,6 +41,7 @@ var wave_origin: Vector2 = Vector2.ZERO
 var wave_radius: float = 0.0
 
 var _veil: ColorRect = null
+var _copy: BackBufferCopy = null # PERF: the veil's screen copy covers its own rect, not the whole window
 var _mat: ShaderMaterial = null
 var _clock: float = 0.0
 var _wave_speed: float = 280.0
@@ -99,6 +100,9 @@ func _ensure_veil() -> void:
 	_veil.size = VIEW_SIZE
 	_veil.color = LxPalette.PAL["cream"] as Color
 	_veil.material = _mat
+	_copy = BackBufferCopy.new()
+	_copy.copy_mode = BackBufferCopy.COPY_MODE_RECT
+	add_child(_copy)
 	add_child(_veil)
 
 func _sync_events() -> void:
@@ -224,12 +228,9 @@ func sync(dt: float, region: LxRegionLoader = null, extra_lights: Array[Vector4]
 			if darkness_strength <= 0.002:
 				wave_active = false
 
-	var view_sz: Vector2 = VIEW_SIZE
-	if get_viewport() != null:
-		var vr: Vector2 = get_viewport().get_visible_rect().size
-		if vr.x > 0.0 and vr.y > 0.0:
-			view_sz = vr
-	_veil.position = Vector2.ZERO; _veil.size = view_sz
+	var veil_r: Rect2 = LxPresent.veil_rect(get_viewport(), VIEW_SIZE) # PERF: under the sharp fill only the view
+	var view_sz: Vector2 = veil_r.size
+	_veil.position = veil_r.position; _veil.size = view_sz; _copy.rect = veil_r
 	view_sz = LxCinematic.world_view(view_sz) # a cutscene's zoom (CUT_CINEMA): the world the camera shows on the veil
 
 	var cam_center: Vector2 = Lx.camera.global_position if (Lx.camera != null and is_instance_valid(Lx.camera)) else view_sz * 0.5

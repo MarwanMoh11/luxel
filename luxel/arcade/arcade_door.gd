@@ -76,6 +76,7 @@ func _process(delta: float) -> void:
 		_shine += delta
 		if _shine > SHINE:
 			_shine = -1.0
+			if LxView.look: queue_redraw() # clear the last stripe above the lamp pips
 	if mode == "":
 		if _shine >= 0.0:
 			queue_redraw()
@@ -98,12 +99,12 @@ func _view() -> Rect2:
 
 
 func _base() -> Vector2:
-	var size: Vector2 = host.get_viewport().get_visible_rect().size
+	var size := _vis()
 	return ((size - LxView.size()) * 0.5).floor()
 
 
 func _vis() -> Vector2:
-	return host.get_viewport().get_visible_rect().size
+	return LxView.size() if LxView.look else host.get_viewport().get_visible_rect().size
 
 
 ## The booth's glass in host pixels, exactly as the booth's art draws it (16:9 like the view).
@@ -139,6 +140,11 @@ func _dive_xf(k: float) -> Array:
 	var my := pow(v.size.y / s.size.y, k) # the same as m on a 16:9 view; a wider phone view stretches a little
 	var centre := s.get_center().lerp(v.get_center(), k)
 	var origin := (centre - s.get_center() * m).round()
+	if LxView.look:
+		# Stretch the snapshot and the live picture together on non-16:9 views.
+		var magnification := Vector2(m, my)
+		origin = (centre - s.get_center() * magnification).round()
+		return [m, origin, s, Rect2(origin + s.position * magnification, s.size * magnification)]
 	var glass := Rect2(origin + s.position * m, s.size * m)
 	var gh := s.size.y * my
 	glass = Rect2(Vector2(glass.position.x, glass.get_center().y - gh * 0.5), Vector2(glass.size.x, gh))
@@ -208,7 +214,8 @@ func _draw_under() -> void:
 	var origin: Vector2 = xf[1]
 	var r: Rect2 = xf[3]
 	if snap != null:
-		under.draw_set_transform(origin, 0.0, Vector2(m, m))
+		var zoom := r.size / _screen_rect().size if LxView.look else Vector2(m, m)
+		under.draw_set_transform(origin, 0.0, zoom)
 		under.draw_texture_rect(snap, Rect2(Vector2.ZERO, vis), false)
 		under.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if mode == "out": # the glass stays dark with the dot in it all the way back (the booth carries it on from there)

@@ -60,21 +60,36 @@ static func draw_arrival_beat(ci: CanvasItem, t: float, lt: float) -> void:
 	var fr: bool = LxHudFx.flash_reduced()
 	var reveal: float = clampf(lt / 0.6, 0.0, 1.0)
 	var landed: bool = lt >= LANTERN_FALL_END
+	if LxView.look:
+		# Only the arrival is a world shot. Map the first gameplay camera into
+		# the UI layer, even when the player changed UI scale.
+		var sr := LxView.screen_rect(ci)
+		var scale := sr.size / LxView.size()
+		ci.draw_set_transform(sr.get_center() - WICK_AT * scale, 0.0, scale)
 	_draw_plaza(ci, t, lt, reveal, landed)
 	_draw_falling_lantern(ci, t, lt, fr)
 	_draw_wick_descent(ci, t, lt, fr)
+	if LxView.look: ci.draw_set_transform(Vector2.ZERO)
 
 
 ## The plaza from the island's ground art, dark, lit up by the lantern's pool once it lands. False if the art is missing.
 static func _draw_plaza(ci: CanvasItem, t: float, lt: float, reveal: float, lit: bool) -> bool:
-	var tex: Texture2D = load(GROUND_PATH) as Texture2D if ResourceLoader.exists(GROUND_PATH) else null
+	var tex: Texture2D
+	if LxView.look:
+		# Keep the source alive during the descent. Otherwise the resource cache
+		# can drop it between draws, loading the full plaza again each frame.
+		if not ci.has_meta(&"intro_ground") and ResourceLoader.exists(GROUND_PATH):
+			ci.set_meta(&"intro_ground", load(GROUND_PATH))
+		if ci.has_meta(&"intro_ground"):
+			tex = LxHdArt.wrap(GROUND_PATH, ci.get_meta(&"intro_ground") as Texture2D)
+	else:
+		tex = load(GROUND_PATH) as Texture2D if ResourceLoader.exists(GROUND_PATH) else null
 	if tex == null:
 		return false
 	var k: float = 1.0 - (1.0 - reveal) * (1.0 - reveal)
 	var night: Color = Color(NIGHT_TINT.r * k, NIGHT_TINT.g * k, NIGHT_TINT.b * k, 1.0)
-	var lft: float = LxView.left_x(ci)
-	var rgt: float = LxView.right_x(ci)
-	ci.draw_texture_rect_region(tex, Rect2(lft, 0.0, rgt - lft, 180.0), Rect2(VIEW_ORIGIN + Vector2(lft, 0.0), Vector2(rgt - lft, 180.0)), night)
+	var dst := Rect2(WICK_AT - LxView.half(), LxView.size()) if LxView.look else Rect2(LxView.left_x(ci), 0, LxView.right_x(ci) - LxView.left_x(ci), 180)
+	ci.draw_texture_rect_region(tex, dst, Rect2(VIEW_ORIGIN + dst.position, dst.size), night)
 	var sheet: LxSpriteSheet = LxSpriteSheet.load_sheet(SCENERY_SHEET)
 	if lit:
 		# The pool opens from the lantern over 0.45 s: two rings of the same ground, warm and brighter toward the flame.
@@ -93,12 +108,14 @@ static func _draw_plaza(ci: CanvasItem, t: float, lt: float, reveal: float, lit:
 static func _ground_disc(ci: CanvasItem, tex: Texture2D, c: Vector2, r: float, tint: Color) -> void:
 	if r < 1.0:
 		return
-	var ri: int = int(r)
+	var step := 0.5 if LxView.look else 1.0
+	var ri := int(r / step)
 	for dy: int in range(-ri, ri + 1):
-		var half: float = floorf(sqrt(maxf(0.0, r * r - float(dy * dy))))
+		var y := dy * step
+		var half := floorf(sqrt(maxf(0.0, r * r - y * y)) / step) * step
 		if half < 1.0:
 			continue
-		var dst := Rect2(c.x - half, c.y + float(dy), half * 2.0, 1.0)
+		var dst := Rect2(c.x - half, c.y + y, half * 2.0, step)
 		ci.draw_texture_rect_region(tex, dst, Rect2(VIEW_ORIGIN + dst.position, dst.size), tint)
 
 
@@ -113,12 +130,12 @@ static func _step(a: float, ladder: Array[String]) -> Color:
 
 static func _draw_falling_lantern(ci: CanvasItem, t: float, lt: float, fr: bool) -> void:
 	var u: float = clampf(lt / LANTERN_FALL_END, 0.0, 1.0)
-	var y: float = roundf(lerpf(-14.0, LANTERN_AT.y - 5.0, u * u))
+	var y: float = roundf(lerpf(-14.0 - LxView.pad_y(), LANTERN_AT.y - 5.0, u * u))
 	var at: Vector2 = Vector2(LANTERN_AT.x, y)
 	if u < 1.0:
 		for k: int in range(1, 5):
 			var trail: Color = _step(1.0 - float(k) * 0.22, WARM_LADDER)
-			if trail.a > 0.0: ci.draw_rect(Rect2(at.x, at.y - 8.0 - float(k) * 4.0, 1.0, 3.0), trail)
+			if trail.a > 0.0: ci.draw_rect(Rect2(at.x, at.y - 8.0 - float(k) * 4.0, 0.5 if LxView.look else 1.0, 3.0), trail)
 	else:
 		# Contact shadow under the resting lantern, and one ring of light where it touched down.
 		ci.draw_rect(Rect2(LANTERN_AT.x - 4.0, LANTERN_AT.y + 2.0, 9.0, 1.0), LxPalette.PAL["void"])
@@ -134,7 +151,7 @@ static func _draw_wick_descent(ci: CanvasItem, t: float, lt: float, fr: bool) ->
 		return
 	var sheet: LxSpriteSheet = LxSpriteSheet.load_sheet(WICK_SHEET)
 	var u: float = clampf((lt - WICK_FALL_START) / (WICK_FALL_END - WICK_FALL_START), 0.0, 1.0)
-	var start: Vector2 = Vector2(176.0, -18.0)
+	var start: Vector2 = Vector2(176.0, -18.0 - LxView.pad_y())
 	var eu: float = 1.0 - (1.0 - u) * (1.0 - u)
 	var at: Vector2 = Vector2(lerpf(start.x, WICK_AT.x, eu), lerpf(start.y, WICK_AT.y, eu))
 	if u < 1.0 and not fr:

@@ -55,12 +55,13 @@ func set_look(look: Dictionary) -> void:
 		if not FileAccess.file_exists(path):
 			return
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-		var tex := load(path.get_base_dir() + "/" + str(data.get("sheet", path.get_file().get_basename() + ".png"))) as Texture2D
+		var png := path.get_base_dir() + "/" + str(data.get("sheet", path.get_file().get_basename() + ".png"))
+		var tex := load(png) as Texture2D
 		var a: Array = data.get("anchor", [22, 36])
 		var f: Array = data.get("frame", [44, 40])
 		_cache[path] = [tex, data.get("animations", {}), Vector2(a[0], a[1]), Vector2(f[0], f[1])]
 	var c: Array = _cache[path]
-	_tex = c[0]
+	_tex = LxHdArt.wrap((c[0] as Texture2D).resource_path, c[0]) if LxView.look else c[0]
 	_anims = c[1]
 	_anchor = c[2]
 	_frame_size = c[3]
@@ -198,7 +199,7 @@ func frame_image() -> Image:
 	if rects.is_empty():
 		return null
 	var r: Array = rects[0]
-	var img := _tex.get_image()
+	var img := LxHdArt.image_1x(_tex)
 	if img == null:
 		return null
 	if img.is_compressed():

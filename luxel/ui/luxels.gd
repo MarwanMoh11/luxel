@@ -52,6 +52,15 @@ static func draw_cell(ci: CanvasItem, pos: Vector2, state: int) -> void:
 	var lit_edge: Color = LxPalette.color(str(names[1]))
 	var shade_edge: Color = LxPalette.color(str(names[2]))
 	var p: Vector2 = pos.round()
+	if LxView.look:
+		# A cut-glass lamp on the original five-unit pitch. The rim and bevel
+		# are one art pixel, with a separate point of light on the glass.
+		ci.draw_rect(Rect2(p - Vector2(0.5, 0.5), Vector2(5, 5)), LxPalette.PAL["night"])
+		ci.draw_rect(Rect2(p, Vector2(4, 4)), shade_edge)
+		ci.draw_rect(Rect2(p, Vector2(3.5, 3.5)), lit_edge)
+		ci.draw_rect(Rect2(p + Vector2(0.5, 0.5), Vector2(3, 3)), body)
+		ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(0.5, 0.5)), lit_edge)
+		return
 	var b: float = float(BLOCK)
 	ci.draw_rect(Rect2(p - Vector2.ONE, Vector2(b + 2.0, b + 2.0)), LxPalette.PAL["night"])
 	ci.draw_rect(Rect2(p, Vector2(b, b)), body)

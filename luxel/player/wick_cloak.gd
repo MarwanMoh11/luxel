@@ -66,7 +66,12 @@ static func _body(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name
 	var u: float = move_toward(float(st["u"]), 1.0 if want else 0.0, dt / ON_S)
 	wick.set_meta(META, {"u": u, "t": clock_t, "on": want})
 	if u <= 0.0:
-		return LxWickHurtBeat.draw_sprite(sheet, wick, origin, "throw" if not has_lan else anim_name, wick.facing, 1.0 if not has_lan else clock_t, mod, dscale)
+		if not has_lan: # before the lantern: his own breathing / hopping empty-handed rows (wick_side.py), not a frozen throw frame
+			if sheet.animations.has("empty_idle"):
+				anim_name = "empty_walk" if (wick.velocity.length() > 10.0 or wick.is_dashing()) else "empty_idle"
+			else:
+				anim_name = "throw"; clock_t = 1.0
+		return LxWickHurtBeat.draw_sprite(sheet, wick, origin, anim_name, wick.facing, clock_t, mod, dscale)
 	var use_kc: bool = kc_on or (LxHoodCloak.has_keeper_cloak() and u > 0.0)
 	var anim: String = ("kcloak_on" if has_kc_rows else "hood_on") if use_kc else "hood_on"
 	var t: float = (minf(floorf(u * 6.0), 5.0) + 0.5) * 0.06   # pick the frame by how far the hood has come

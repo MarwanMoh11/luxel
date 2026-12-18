@@ -3,23 +3,9 @@ extends RefCounted
 ## Studio pixel-art renderer for Intro, Death, Dawn/Display-Off Endings, Results & Credits.
 ## Uses ONLY the 20 opaque Last Light colours in LxPalette.PAL.
 
-const ICON_PAL: Dictionary = {
-	"k": "void", "n": "night", "d": "dusk", "m": "mauve", "s": "stone",
-	"w": "wine", "r": "coral", "a": "apricot", "g": "gold", "c": "cream",
-	"b": "blue", "y": "sky", "i": "ice", "l": "lime", "p": "pine", "o": "rose",
-}
-const STAT_ICONS: Array[Array] = [
-	["ggggg", ".ici.", "..c..", ".i.i.", "ggggg"], # Time: hourglass
-	[".aaa.", "annna", "angna", "annna", "aaaaa"], # Dungeons: doorway
-	["c.g.c", "cgggc", ".ggg.", "c.g.c", "..a.."], # Moths: moth
-	[".sss.", "snsns", "ssrss", ".s.s.", "..m.."], # Deaths: fallen wick
-]
-const RIGHT_STAT_ICONS: Array[Array] = [
-	["..c..", "g.g.g", "ggcgg", "ggggg", ".aaa."], # Clear %: crown
-	[".rrr.", "rnrnr", "rrrrr", ".rgr.", ".r.r."], # Bosses: boss skull
-	[".aga.", "aggga", "agcga", "aggga", ".ddd."], # Lamps relit: lantern
-	["..g..", "ggggg", ".a.a.", "rr.rr", "..w.."], # Sold settings / tolls: scale
-]
+const Art := preload("res://luxel/ui/wide_screen_art.gd")
+const Wide := preload("res://luxel/ui/wide_story_art.gd")
+const Icons := preload("res://luxel/ui/card_icons.gd")
 const RANK_STYLE: Dictionary = {
 	"RANK_S": ["gold", "wine", "cream"], "RANK_A": ["lime", "pine", "gold"],
 	"RANK_B": ["sky", "deep", "ice"], "RANK_C": ["apricot", "night", "coral"],
@@ -80,43 +66,49 @@ static func _draw_rivets(ci: CanvasItem, rect: Rect2, body: String, hi: String) 
 		ci.draw_rect(Rect2(rv, Vector2(1.0, 1.0)), LxPalette.PAL[hi])
 
 static func _draw_filigree_divider(ci: CanvasItem, x0: float, x1: float, y: float, link: String, gem: String, show_gem: bool = true) -> void:
+	var rule := 0.5 if LxView.look else 1.0
 	var cx: float = roundf((x0 + x1) * 0.5)
-	ci.draw_rect(Rect2(x0, y, x1 - x0, 1.0), LxPalette.PAL["night"])
-	ci.draw_rect(Rect2(x0 + 4.0, y, x1 - x0 - 8.0, 1.0), LxPalette.PAL["dusk"])
+	ci.draw_rect(Rect2(x0, y, x1 - x0, rule), LxPalette.PAL["night"])
+	ci.draw_rect(Rect2(x0 + 4.0, y, x1 - x0 - 8.0, rule), LxPalette.PAL["dusk"])
 	var x: float = x0 + 8.0
 	var step_i: int = 0
 	while x < x1 - 8.0:
 		if not show_gem or absf(x - cx) > 6.0:
-			ci.draw_rect(Rect2(x, y, 3.0, 1.0), LxPalette.PAL[link if step_i % 2 == 0 else "dusk"])
+			ci.draw_rect(Rect2(x, y, 3.0, rule), LxPalette.PAL[link if step_i % 2 == 0 else "dusk"])
 		x += 6.0
 		step_i += 1
 	if show_gem:
-		ci.draw_rect(Rect2(cx - 2.0, y, 5.0, 1.0), LxPalette.PAL[link])
+		ci.draw_rect(Rect2(cx - 2.0, y, 5.0, rule), LxPalette.PAL[link])
 		ci.draw_rect(Rect2(cx - 1.0, y - 1.0, 3.0, 3.0), LxPalette.PAL[gem])
-		ci.draw_rect(Rect2(cx, y, 1.0, 1.0), LxPalette.PAL["cream"])
+		ci.draw_rect(Rect2(cx, y, 1.0, rule), LxPalette.PAL["cream"])
 	else:
-		ci.draw_rect(Rect2(x0, y, 2.0, 1.0), LxPalette.PAL[link])
-		ci.draw_rect(Rect2(x1 - 2.0, y, 2.0, 1.0), LxPalette.PAL[link])
+		ci.draw_rect(Rect2(x0, y, 2.0, rule), LxPalette.PAL[link])
+		ci.draw_rect(Rect2(x1 - 2.0, y, 2.0, rule), LxPalette.PAL[link])
 
 static func _draw_split_filigree_divider(ci: CanvasItem, x0: float, x1: float, gap_x0: float, gap_x1: float, y: float, link: String, gem: String) -> void:
+	var rule := 0.5 if LxView.look else 1.0
 	for wing: Array in [[x0, gap_x0, true], [gap_x1, x1, false]]:
 		var wx0: float = float(wing[0])
 		var wx1: float = float(wing[1])
 		var is_left: bool = bool(wing[2])
-		ci.draw_rect(Rect2(wx0, y, wx1 - wx0, 1.0), LxPalette.PAL["night"])
-		ci.draw_rect(Rect2(wx0 + 2.0, y, wx1 - wx0 - 4.0, 1.0), LxPalette.PAL["dusk"])
+		ci.draw_rect(Rect2(wx0, y, wx1 - wx0, rule), LxPalette.PAL["night"])
+		ci.draw_rect(Rect2(wx0 + 2.0, y, wx1 - wx0 - 4.0, rule), LxPalette.PAL["dusk"])
 		var x: float = wx0 + 4.0
 		var wi: int = 0
 		while x < wx1 - 6.0:
-			ci.draw_rect(Rect2(x, y, 3.0, 1.0), LxPalette.PAL[link if wi % 2 == 0 else "dusk"])
+			ci.draw_rect(Rect2(x, y, 3.0, rule), LxPalette.PAL[link if wi % 2 == 0 else "dusk"])
 			x += 6.0
 			wi += 1
 		var tip_x: float = wx1 - 2.0 if is_left else wx0
-		ci.draw_rect(Rect2(tip_x, y, 2.0, 1.0), LxPalette.PAL[gem])
-		ci.draw_rect(Rect2(tip_x + (1.0 if is_left else 0.0), y, 1.0, 1.0), LxPalette.PAL["cream"])
+		ci.draw_rect(Rect2(tip_x, y, 2.0, rule), LxPalette.PAL[gem])
+		ci.draw_rect(Rect2(tip_x + (1.0 if is_left else 0.0), y, 1.0, rule), LxPalette.PAL["cream"])
 
 static func _draw_pixel_ring(ci: CanvasItem, center: Vector2, r: float, segs: int, col: Color, thickness: float = 1.0) -> void:
-	if col.a <= 0.0 or r < 1.0:
+	if col.a <= 0.0 or r < 1.0: return
+	if LxView.look:
+		for i: int in segs * 2:
+			var p := center + Vector2.from_angle(i * PI / segs) * r
+			ci.draw_rect(Rect2(p.snapped(Art.DOT), Art.DOT * thickness), col)
 		return
 	var cx: float = roundf(center.x)
 	var cy: float = roundf(center.y)
@@ -125,6 +117,7 @@ static func _draw_pixel_ring(ci: CanvasItem, center: Vector2, r: float, segs: in
 		ci.draw_rect(Rect2(roundf(cx + cos(a) * r), roundf(cy + sin(a) * r), thickness, thickness), col)
 
 static func draw_intro_backdrop(ci: CanvasItem, t: float) -> void:
+	if LxView.look: Wide.intro(ci, t); return
 	ci.draw_rect(LxView.hstrip(ci, 0.0, 180.0), LxPalette.PAL["void"])
 	var fr: bool = LxHudFx.flash_reduced()
 	if t < 2.5:
@@ -168,6 +161,7 @@ static func draw_intro_backdrop(ci: CanvasItem, t: float) -> void:
 		LxIntroArt.draw_arrival_beat(ci, t, t - 7.5)
 
 static func draw_death_vignette(ci: CanvasItem, panel: Rect2) -> void:
+	if LxView.look: Wide.death(ci, panel); return
 	var v: Color = LxPalette.PAL["void"]
 	var l: float = LxView.left_x(ci) # wide mode: the void frame reaches the real screen edges
 	var r: float = LxView.right_x(ci)
@@ -185,11 +179,13 @@ static func draw_death_vignette(ci: CanvasItem, panel: Rect2) -> void:
 static func draw_death_ornaments(ci: CanvasItem, panel: Rect2, t: float) -> void:
 	_draw_rivets(ci, panel, "coral", "gold")
 	# Extinguished/smoking miniature lantern crest atop DEATH_PANEL above DEATH_TITLE.
-	_px(ci, [[-8, -7, 17, 15]], "night", 160.0, 34.0)
-	_px(ci, [[-7, -6, 15, 13]], "coral", 160.0, 34.0)
-	_px(ci, [[-6, -5, 13, 11]], "void", 160.0, 34.0)
-	_px(ci, [[-1, -4, 3, 1], [-3, -3, 7, 1], [-2, -2, 1, 5], [2, -2, 1, 5], [-3, 3, 7, 1]], "mauve", 160.0, 34.0)
-	ci.draw_rect(Rect2(159.0, 32.0, 3.0, 5.0), LxPalette.PAL["night"])
+	if LxView.look: Wide.death_crest(ci)
+	else:
+		_px(ci, [[-8, -7, 17, 15]], "night", 160.0, 34.0)
+		_px(ci, [[-7, -6, 15, 13]], "coral", 160.0, 34.0)
+		_px(ci, [[-6, -5, 13, 11]], "void", 160.0, 34.0)
+		_px(ci, [[-1, -4, 3, 1], [-3, -3, 7, 1], [-2, -2, 1, 5], [2, -2, 1, 5], [-3, 3, 7, 1]], "mauve", 160.0, 34.0)
+		ci.draw_rect(Rect2(159.0, 32.0, 3.0, 5.0), LxPalette.PAL["night"])
 	var fr_dm: bool = LxHudFx.flash_reduced()
 	var ember_pulse: float = 0.45 if fr_dm else fmod(t * 1.8, 1.0)
 	ci.draw_rect(Rect2(160.0, 35.0, 1.0, 2.0), LxPalette.PAL["apricot" if ember_pulse < 0.28 else ("coral" if ember_pulse < 0.62 else "wine")])
@@ -208,6 +204,7 @@ static func draw_death_ornaments(ci: CanvasItem, panel: Rect2, t: float) -> void
 	LxHudFx.draw_biome_crest(ci, isl_d, Vector2(panel.end.x - 17.0, 52.0), b_hi_d, LxPalette.PAL["cream"] as Color)
 
 static func draw_lantern_core(ci: CanvasItem, at: Vector2, tier: int, t: float) -> void:
+	if LxView.look: Art.lantern_core(ci, at, tier, t); return
 	var x: float = roundf(at.x)
 	var y: float = roundf(at.y)
 	if tier <= 0:
@@ -233,6 +230,7 @@ static func draw_lantern_core(ci: CanvasItem, at: Vector2, tier: int, t: float) 
 		ci.draw_rect(Rect2(x - 1.0 + shift, y - 1.0, 2.0, 2.0), LxPalette.PAL["gold" if flk else "apricot"])
 
 static func draw_ending_dawn(ci: CanvasItem, t: float, islands: Array[Vector2], motes: Array[Dictionary]) -> void:
+	if LxView.look: Wide.dawn(ci, t, islands, motes); return
 	var rise: float = clampf(t / 4.2, 0.0, 1.0)
 	_draw_dawn_sky(ci, t, rise)
 	_draw_dawn_sea(ci, t, rise)
@@ -377,6 +375,7 @@ static func _draw_dawn_island(ci: CanvasItem, idx: int, p: Vector2, t: float) ->
 	var lm: Array = ISLAND_LANDMARKS[clampi(idx, 0, ISLAND_LANDMARKS.size() - 1)]
 	_px(ci, lm[1] as Array, str(lm[0]), x, y)
 	_px(ci, lm[3] as Array, str(lm[2]), x, y)
+	if LxView.look: Wide.landmark(ci, p, idx)
 	var lamp_y: float = y + float(lm[4])
 	var lit_at: float = 1.0 + float(idx) * 0.35
 	if t >= lit_at:
@@ -389,13 +388,16 @@ static func _draw_dawn_island(ci: CanvasItem, idx: int, p: Vector2, t: float) ->
 			var ring_r: float = roundf(lerpf(3.0, 18.0, 1.0 - (1.0 - u_ring) * (1.0 - u_ring)))
 			var r_col: Color = LxPalette.PAL["cream"] if u_ring < 0.30 else (bio_glow if u_ring < 0.68 else LxPalette.PAL["gold"])
 			var r_w: float = 2.0 if u_ring < 0.5 else 1.0
-			ci.draw_arc(Vector2(x, lamp_y), ring_r, 0.0, TAU, 20, r_col, r_w, false)
+			if LxView.look: Art.disc(ci, Vector2(x, lamp_y), ring_r, r_col, r_w * 0.5)
+			else: ci.draw_arc(Vector2(x, lamp_y), ring_r, 0.0, TAU, 20, r_col, r_w, false)
 		if age < 0.55:
-			ci.draw_rect(Rect2(x - 2.0, 16.0, 4.0, lamp_y - 16.0), bio_glow)
-			ci.draw_rect(Rect2(x - 1.0, 16.0, 2.0, lamp_y - 16.0), LxPalette.PAL["cream"])
+			var top := Art.frame(ci).position.y + 16 if LxView.look else 16.0
+			ci.draw_rect(Rect2(x - 2.0, top, 4.0, lamp_y - top), bio_glow)
+			ci.draw_rect(Rect2(x - 1.0, top, 2.0, lamp_y - top), LxPalette.PAL["cream"])
 		else:
 			var bh: float = minf(lamp_y - 22.0, 22.0 + sin(t * 2.1 + float(idx)) * 4.0)
-			ci.draw_rect(Rect2(x, lamp_y - bh, 1.0, bh), bio_glow if flk else bio_hi)
+			if LxView.look: bh = Art.snap(bh)
+			ci.draw_rect(Rect2(x, lamp_y - bh, 0.5 if LxView.look else 1.0, bh), bio_glow if flk else bio_hi)
 		ci.draw_rect(Rect2(x - 2.0, lamp_y - 1.0, 4.0, 3.0), bio_glow)
 		ci.draw_rect(Rect2(x - 1.0, lamp_y - 2.0, 2.0, 3.0), LxPalette.PAL["cream"])
 		if Lx.state != null and bool(Lx.state.story_flags.get("disc_all_%d" % isl_id, false)):
@@ -406,7 +408,7 @@ static func _draw_dawn_island(ci: CanvasItem, idx: int, p: Vector2, t: float) ->
 		for rr: int in range(5):
 			var wob: float = roundf(sin(t * 3.0 + float(idx) + float(rr)) * 1.4)
 			var rw: float = maxf(2.0, 6.0 - float(rr))
-			ci.draw_rect(Rect2(roundf(x - rw * 0.5 + wob), y + 6.0 + float(rr) * 3.0, rw, 1.0), LxPalette.PAL["cream"] if rr == 0 else (bio_glow if rr < 3 else bio_hi))
+			ci.draw_rect(Rect2(roundf(x - rw * 0.5 + wob), y + 6.0 + float(rr) * 3.0, rw, 0.5 if LxView.look else 1.0), LxPalette.PAL["cream"] if rr == 0 else (bio_glow if rr < 3 else bio_hi))
 
 static func _draw_wick_silhouette(ci: CanvasItem, t: float) -> void:
 	# Foreground left cliff outcrop & Wick silhouette with warm eastern sunrise rim-light.
@@ -428,6 +430,7 @@ static func rank_text_color(rank_key: String) -> Color:
 	return LxPalette.PAL[str((RANK_STYLE.get(rank_key, RANK_STYLE["RANK_C"]) as Array)[0])]
 
 static func draw_results_backdrop(ci: CanvasItem, panel: Rect2, t: float) -> void:
+	if LxView.look: Wide.results(ci, panel, t); return
 	ci.draw_rect(LxView.hstrip(ci, 0.0, 180.0), LxPalette.PAL["void"])
 	ci.draw_rect(LxView.hstrip(ci, 148.0, 32.0), LxPalette.PAL["night"])
 	_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 146.0, LxPalette.PAL["night"])
@@ -438,15 +441,10 @@ static func draw_results_ornaments(ci: CanvasItem, panel: Rect2, rank_key: Strin
 	_draw_rivets(ci, panel, "apricot", "gold")
 	_draw_split_filigree_divider(ci, panel.position.x + 14.0, panel.end.x - 14.0, 146.0, 174.0, 35.0, "apricot", "gold")
 	_draw_rank_medallion(ci, rank_key, t)
-	LxPixelFont.draw_panel(ci, Rect2(34.0, 59.0, 252.0, 64.0), "night", "dusk", "void")
+	Art.panel(ci, Rect2(34.0, 59.0, 252.0, 64.0), "night", "dusk", "void")
 	LxPipStoryFx.draw_results_pip_badge(ci, panel, t)
-	ci.draw_rect(Rect2(160.0, 63.0, 1.0, 56.0), LxPalette.PAL["dusk"])
-	for row: int in range(STAT_ICONS.size()):
-		var iy: float = 64.0 + float(row) * 12.0
-		_draw_mini_icon(ci, STAT_ICONS[row], 40.0, iy)
-		_draw_mini_icon(ci, RIGHT_STAT_ICONS[row], 167.0, iy)
-	_draw_mini_icon(ci, ["..i..", ".icy.", "iccyb", ".yyb.", "..b.."], 40.0, 112.0)
-	_draw_mini_icon(ci, ["..ooc", "..o.o", "..o..", "coo..", ".ow.."], 167.0, 112.0)
+	ci.draw_rect(Rect2(160.0, 63.0, 0.5 if LxView.look else 1.0, 56.0), LxPalette.PAL["dusk"])
+	Icons.draw(ci)
 	_draw_filigree_divider(ci, panel.position.x + 22.0, panel.end.x - 22.0, 127.0, "mauve", "apricot", false)
 	var eff_relit: int = relit_count if relit_count >= 0 else (Lx.state.relit_islands.size() if Lx.state != null else 8)
 	for isl_c: int in range(1, 9):
@@ -473,11 +471,13 @@ static func draw_results_ornaments(ci: CanvasItem, panel: Rect2, rank_key: Strin
 static func _draw_rank_medallion(ci: CanvasItem, rank_key: String, t: float) -> void:
 	var st: Array = RANK_STYLE.get(rank_key, RANK_STYLE["RANK_C"]) as Array
 	var rim: String = str(st[0])
-	_px(ci, [[104, 44, 18, 8], [198, 44, 18, 8], [122, 39, 76, 17]], "night")
-	_px(ci, [[106, 45, 16, 6], [198, 45, 16, 6], [125, 41, 70, 13]], str(st[1]))
-	_px(ci, [[105, 45, 17, 1], [105, 50, 17, 1], [198, 45, 17, 1], [198, 50, 17, 1], [123, 40, 74, 1], [123, 54, 74, 1], [123, 40, 2, 15], [195, 40, 2, 15]], rim)
-	_px(ci, [[104, 47, 2, 2], [214, 47, 2, 2]], "dusk")
-	_px(ci, [[124, 40, 1, 1], [195, 40, 1, 1], [124, 54, 1, 1], [195, 54, 1, 1]], str(st[2]))
+	if LxView.look: Wide.rank_ribbon(ci, st)
+	else:
+		_px(ci, [[104, 44, 18, 8], [198, 44, 18, 8], [122, 39, 76, 17]], "night")
+		_px(ci, [[106, 45, 16, 6], [198, 45, 16, 6], [125, 41, 70, 13]], str(st[1]))
+		_px(ci, [[105, 45, 17, 1], [105, 50, 17, 1], [198, 45, 17, 1], [198, 50, 17, 1], [123, 40, 74, 1], [123, 54, 74, 1], [123, 40, 2, 15], [195, 40, 2, 15]], rim)
+		_px(ci, [[104, 47, 2, 2], [214, 47, 2, 2]], "dusk")
+		_px(ci, [[124, 40, 1, 1], [195, 40, 1, 1], [124, 54, 1, 1], [195, 54, 1, 1]], str(st[2]))
 	if rank_key == "RANK_S":
 		_px(ci, [[155, 36, 11, 2], [155, 35, 2, 1], [159, 34, 3, 2], [164, 35, 2, 1]], "gold")
 		_px(ci, [[160, 34, 1, 2], [156, 36, 1, 1], [164, 36, 1, 1]], "cream")
@@ -495,13 +495,6 @@ static func _draw_rank_medallion(ci: CanvasItem, rank_key: String, t: float) -> 
 	else:
 		ci.draw_rect(Rect2(158.0, 35.0, 5.0, 2.0), LxPalette.PAL["apricot"])
 		ci.draw_rect(Rect2(160.0, 35.0, 1.0, 1.0), LxPalette.PAL["coral"])
-
-static func _draw_mini_icon(ci: CanvasItem, rows: Array, ox: float, oy: float) -> void:
-	for r: int in range(rows.size()):
-		var row: String = str(rows[r])
-		for c: int in range(row.length()):
-			if row[c] != ".":
-				ci.draw_rect(Rect2(ox + float(c), oy + float(r), 1.0, 1.0), LxPalette.color(str(ICON_PAL.get(row[c], "cream"))))
 
 static func _draw_archipelago_silhouettes(ci: CanvasItem, horizon_y: float, lit_states: Array, elapsed: float) -> void:
 	var oy: float = horizon_y - 164.0
@@ -557,6 +550,7 @@ static func _draw_archipelago_silhouettes(ci: CanvasItem, horizon_y: float, lit_
 			ci.draw_rect(Rect2(bx, by - 1.0, 1.0, 1.0), LxPalette.PAL["void"])
 
 static func draw_credits_backdrop(ci: CanvasItem, t: float) -> void:
+	if LxView.look: Wide.credits(ci, t); return
 	ci.draw_rect(LxView.hstrip(ci, 0.0, 180.0), LxPalette.PAL["void"])
 	ci.draw_rect(LxView.hstrip(ci, 146.0, 34.0), LxPalette.PAL["night"])
 	_dither(ci, LxView.left_x(ci), LxView.right_x(ci), 144.0, LxPalette.PAL["night"])

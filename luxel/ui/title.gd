@@ -9,6 +9,8 @@ signal quit_requested()
 
 enum Mode { MAIN, SLOTS, CONFIRM_DELETE }
 
+const Art := preload("res://luxel/ui/wide_screen_art.gd")
+const WideTitle := preload("res://luxel/ui/wide_title_art.gd")
 const MAIN_ITEMS: Array[String] = ["TITLE_PLAY", "TITLE_OPTIONS", "TITLE_QUIT"]
 const MAIN_ITEMS_NO_QUIT: Array[String] = ["TITLE_PLAY", "TITLE_OPTIONS"] # web and phones (typed: an untyped literal broke the draw)
 const SLOT_COUNT: int = 3
@@ -28,7 +30,6 @@ var _stars: Array[Dictionary] = []
 var _fireflies: Array[Dictionary] = []
 var _wisps: Array[Dictionary] = []
 var fresh_force: bool = false # tests: take the fresh-install shortcut on debug saves too
-
 
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; _build_backdrop(); refresh_slots()
 
@@ -51,7 +52,6 @@ static func fresh_install(sums: Array[Dictionary]) -> bool: return sums.all(func
 
 func close() -> void: visible = false
 
-
 func refresh_slots() -> void:
 	_summaries.clear()
 	for i: int in range(1, SLOT_COUNT + 1):
@@ -61,7 +61,6 @@ func refresh_slots() -> void:
 			_summaries.append({"empty": true, "slot": i})
 	queue_redraw()
 
-
 func select_slot(slot_num: int) -> void:
 	var idx: int = clampi(slot_num - 1, 0, SLOT_COUNT - 1)
 	if idx >= _summaries.size():
@@ -69,7 +68,6 @@ func select_slot(slot_num: int) -> void:
 	var is_new: bool = bool(_summaries[idx].get("empty", true))
 	_play_ui_sfx("ui_confirm")
 	slot_selected.emit(idx + 1, is_new)
-
 
 func _process(delta: float) -> void:
 	if not visible:
@@ -86,9 +84,8 @@ func _process(delta: float) -> void:
 		w["x"] = nx
 	queue_redraw()
 
-
 func _unhandled_input(event: InputEvent) -> void:
-	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
+	event = LxView.local_event(self, event) if LxView.look else make_input_local(event)
 	if not visible:
 		return
 	if event is InputEventMouseMotion:
@@ -111,7 +108,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_input_slots(event)
 	elif mode == Mode.CONFIRM_DELETE:
 		_input_confirm(event)
-
 
 func _input_main(event: InputEvent) -> void:
 	var n: int = _main_items().size()
@@ -213,10 +209,10 @@ func _handle_mouse_click(pos: Vector2) -> bool:
 		if _confirm_btn_rect(1).has_point(pos): _play_ui_sfx("ui_back"); mode = Mode.SLOTS; return true
 	return false
 
-
 func _draw() -> void:
 	draw_rect(LxView.hstrip(self, 0.0, 180.0), LxPalette.PAL["void"])
-	_draw_backdrop()
+	if LxView.look: WideTitle.draw(self, _elapsed, _fireflies, _wisps)
+	else: _draw_backdrop()
 
 	if mode == Mode.MAIN:
 		_draw_main()
@@ -225,18 +221,15 @@ func _draw() -> void:
 		if mode == Mode.CONFIRM_DELETE:
 			_draw_confirm_delete()
 
-
 func _px(rects: Array, col: Color) -> void:
 	for r: Array in rects:
 		draw_rect(Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])), col)
-
 
 func _draw_backdrop() -> void:
 	_draw_sky_and_moon()
 	_draw_archipelago()
 	_draw_sea()
 	_draw_atmosphere()
-
 
 func _draw_sky_and_moon() -> void:
 	# Cool bands beneath the starfield.
@@ -262,7 +255,6 @@ func _draw_sky_and_moon() -> void:
 	_draw_crescent_moon(269.0, 19.0)
 	LxTitleSkyFx.draw_sky_accents(self, _elapsed)
 
-
 func _draw_dither_band(x0: float, x1: float, y: float, col: Color, seed_k: int = 0) -> void:
 	var x: float = x0
 	var s: int = seed_k
@@ -279,7 +271,6 @@ func _draw_dither_band(x0: float, x1: float, y: float, col: Color, seed_k: int =
 		x += w1 + gap
 		s += 1
 
-
 func _draw_crescent_moon(ox: float, oy: float) -> void:
 	var halo: Color = LxPalette.PAL["blue"] if (LxHudFx.flash_reduced() or fmod(_elapsed, 2.4) < 1.2) else LxPalette.PAL["deep"]
 	_px([[ox - 2.0, oy + 6.0, 1.0, 1.0], [ox + 3.0, oy - 2.0, 1.0, 1.0], [ox + 3.0, oy + 14.0, 1.0, 1.0]], halo)
@@ -291,7 +282,6 @@ func _draw_crescent_moon(ox: float, oy: float) -> void:
 			if ch != ".":
 				var col: Color = LxPalette.PAL["cream"] if ch == "C" else (LxPalette.PAL["ice"] if ch == "I" else LxPalette.PAL["sky"])
 				draw_rect(Rect2(ox + float(c), oy + float(r), 1.0, 1.0), col)
-
 
 func _draw_archipelago() -> void:
 	var night: Color = LxPalette.PAL["night"]
@@ -352,7 +342,6 @@ func _draw_archipelago() -> void:
 	_px([[lx - 1, ly - 2, 3, 1], [lx - 1, ly + 2, 3, 1]], night)
 	draw_rect(Rect2(lx - 1.0, ly - 1.0, 3.0, 3.0), LxPalette.PAL["gold"])
 	draw_rect(Rect2(lx, ly - 1.0, 2.0 if flk else 1.0, 2.0), LxPalette.PAL["cream"])
-
 
 func _draw_sea() -> void:
 	draw_rect(LxView.hstrip(self, 146.0, 34.0), LxPalette.PAL["night"])
@@ -422,6 +411,9 @@ func _draw_wick_lantern(ox: float, oy: float) -> void:
 	var x: float = roundf(ox); var y: float = roundf(oy)
 	var fred: bool = LxHudFx.flash_reduced()
 	var bright: bool = fred or fmod(_elapsed * 2.4, 1.0) < 0.55
+	if LxView.look:
+		Art.lamp(self, Vector2(x + 3, y + 4), bright, 0.0 if fred else Art.snap(sin(_elapsed * 7.0) * 0.5))
+		return
 	var shift: float = 0.0 if (fred or fmod(_elapsed * 4.8, 1.0) < 0.5) else 1.0
 	_px([[x + 2, y + 2, 3, 5], [x + 2, y + 8, 3, 1]], LxPalette.PAL["night"])
 	_px([[x + 2, y, 3, 1], [x + 1, y + 2, 1, 5], [x + 5, y + 2, 1, 5], [x + 1, y + 7, 5, 1]], LxPalette.PAL["apricot"])
@@ -434,13 +426,13 @@ func _draw_wick_lantern(ox: float, oy: float) -> void:
 
 func _draw_main() -> void:
 	var word: String = LxStrings.text("TITLE_WORDMARK")
-	LxLuxels.draw_wordmark(self, word, 160.0, 20.0, _elapsed)
+	LxLuxels.draw_wordmark(self, word, 160.0, 20.0 - floorf(_room_y() * 0.5), _elapsed)
 
 	var sub_p: float = clampf((_elapsed - LxLuxels.intro_duration(word)) / 0.4, 0.0, 1.0)
 	LxPixelFont.draw_faded(
 		self,
 		LxStrings.text("TITLE_SUBTITLE"),
-		Vector2(160.0, 52.0),
+		Vector2(160.0, 52.0 - floorf(_room_y() * 0.25)),
 		sub_p,
 		"apricot",
 		1,
@@ -451,7 +443,7 @@ func _draw_main() -> void:
 	for i: int in range(items.size()):
 		var r: Rect2 = _main_btn_rect(i)
 		var sel: bool = i == _main_idx
-		LxPixelFont.draw_panel(self, r, "plum" if sel else "dusk", "gold" if sel else "mauve", "night")
+		Art.panel(self, r, "plum" if sel else "dusk", "gold" if sel else "mauve", "night")
 		_px([[r.position.x + 2.0, r.position.y + 2.0, 1.0, 1.0], [r.end.x - 3.0, r.position.y + 2.0, 1.0, 1.0], [r.position.x + 2.0, r.end.y - 3.0, 1.0, 1.0], [r.end.x - 3.0, r.end.y - 3.0, 1.0, 1.0]], LxPalette.PAL["gold" if sel else "apricot"])
 		var ink: Color = LxPalette.PAL["gold"] if sel else LxPalette.PAL["cream"]
 		LxPixelFont.draw_centered(self, LxStrings.text(items[i]), r.get_center().x, r.position.y + 4.0, ink, 1)
@@ -460,7 +452,8 @@ func _draw_main() -> void:
 			_draw_wick_lantern(r.end.x - 12.0, r.position.y + 3.0)
 
 	var pulse_col: Color = LxPalette.PAL["cream"] if (LxHudFx.flash_reduced() or fmod(_elapsed, 1.6) < 0.8) else LxPalette.PAL["stone"]
-	LxPixelFont.draw_centered(self, LxTouchUi.hint("TITLE_PROMPT"), 160.0, 162.0, pulse_col, 1)
+	# a small UI scale: the prompt stays under the menu, not on the screen's bottom edge
+	LxPixelFont.draw_centered(self, LxTouchUi.hint("TITLE_PROMPT"), 160.0, 162.0 + minf(_room_y(), 24.0), pulse_col, 1)
 
 
 func _draw_slots() -> void:
@@ -470,7 +463,7 @@ func _draw_slots() -> void:
 		var sel: bool = i == _slot_idx
 		var info: Dictionary = _summaries[i] if i < _summaries.size() else {"empty": true}
 		var is_empty: bool = bool(info.get("empty", true))
-		LxPixelFont.draw_panel(self, r, "plum" if sel else "dusk", "gold" if sel else "mauve", "night")
+		Art.panel(self, r, "plum" if sel else "dusk", "gold" if sel else "mauve", "night")
 		_px([[r.position.x + 2.0, r.position.y + 2.0, 1.0, 1.0], [r.end.x - 3.0, r.position.y + 2.0, 1.0, 1.0], [r.position.x + 2.0, r.end.y - 3.0, 1.0, 1.0], [r.end.x - 3.0, r.end.y - 3.0, 1.0, 1.0]], LxPalette.PAL["gold" if sel else "apricot"])
 
 		var slot_lbl: String = LxStrings.fmt("SLOT_LABEL", [i + 1])
@@ -500,12 +493,12 @@ func _draw_slots() -> void:
 			LxPixelFont.draw_right(self, LxStrings.text("SLOT_CONTINUE"), r.end.x - 42.0, r.position.y + 5.0, LxPalette.PAL["gold"] if sel else LxPalette.PAL["stone"], 1)
 			var del_r: Rect2 = _slot_del_rect(i)
 			var del_hi: bool = _hover_del == i
-			LxPixelFont.draw_panel(self, del_r, "coral" if del_hi else ("wine" if sel else "night"), "gold" if del_hi else ("coral" if sel else "mauve"), "void")
+			Art.panel(self, del_r, "coral" if del_hi else ("wine" if sel else "night"), "gold" if del_hi else ("coral" if sel else "mauve"), "void")
 			LxPixelFont.draw_centered(self, LxStrings.text("SLOT_DELETE"), del_r.get_center().x, del_r.position.y + 3.0, LxPalette.PAL["cream"], 1)
 
 	LxPixelFont.draw_left(self, LxTouchUi.hint("SLOT_HINT"), Vector2(26.0, 164.0), LxPalette.PAL["stone"], 1)
 	var br: Rect2 = _back_btn_rect()
-	LxPixelFont.draw_panel(self, br, "plum" if _hover_back else "night", "gold" if _hover_back else "mauve", "void")
+	Art.panel(self, br, "plum" if _hover_back else "night", "gold" if _hover_back else "mauve", "void")
 	LxPixelFont.draw_centered(self, LxStrings.text("OPT_BACK"), br.get_center().x, br.position.y + 3.0, LxPalette.PAL["gold"] if _hover_back else LxPalette.PAL["cream"], 1)
 
 
@@ -539,7 +532,7 @@ func _draw_slot_badges(at: Vector2, hearts: int, dng_done: int, dng_total: int, 
 
 func _draw_confirm_delete() -> void:
 	var box := Rect2(74.0, 62.0, 172.0, 56.0)
-	LxPixelFont.draw_panel(self, box, "night", "coral", "void")
+	Art.panel(self, box, "night", "coral", "void")
 	var msg: String = LxStrings.fmt("SLOT_CONFIRM_DEL", [_slot_idx + 1])
 	LxPixelFont.draw_centered(self, msg, 160.0, 72.0, LxPalette.PAL["coral"], 1)
 	var labels: Array[String] = ["SLOT_YES", "SLOT_NO"]
@@ -547,11 +540,16 @@ func _draw_confirm_delete() -> void:
 		var br: Rect2 = _confirm_btn_rect(i)
 		var sel: bool = i == _confirm_idx
 		var fill: String = "coral" if (sel and i == 0) else ("plum" if sel else "dusk")
-		LxPixelFont.draw_panel(self, br, fill, "gold" if sel else "mauve", "void")
+		Art.panel(self, br, fill, "gold" if sel else "mauve", "void")
 		LxPixelFont.draw_centered(self, LxStrings.text(labels[i]), br.get_center().x, br.position.y + 4.0, LxPalette.PAL["cream"], 1)
 
 
-func _main_btn_rect(i: int) -> Rect2: return Rect2(106.0, 76.0 + float(i) * (20.0 if _main_items().size() <= 4 else 17.0), 108.0, 15.0)
+func _room_y() -> float:
+	return LxView.ui_pad_y() if LxView.look else 0.0
+
+func _main_btn_rect(i: int) -> Rect2:
+	var step := 20.0 if _main_items().size() <= 4 else 17.0
+	return Rect2(106.0, 76.0 + i * (step + minf(4, floorf(_room_y() / 5))), 108.0, 15.0)
 func _slot_rect(i: int) -> Rect2: return Rect2(26.0, 40.0 + float(i) * 38.0, 268.0, 30.0)
 func _slot_del_rect(i: int) -> Rect2:
 	var r: Rect2 = _slot_rect(i); return Rect2(r.end.x - 36.0, r.position.y + 9.0, 31.0, 12.0)

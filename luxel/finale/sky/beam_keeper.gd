@@ -24,18 +24,36 @@ const SC: float = 2.0
 
 static var _tex: ImageTexture = null
 static var _img: Image = null
+static var _tex_wide: bool = false      # _tex was built for the wide look (his 2x twin)
 static var _col: Dictionary = {}       # anim -> first atlas column
 static var _veins: Array = []          # [{pts: PackedVector2Array (frame px, relative to the mouth), depth}]
 
 
 static func _build(k: LxSkyKeeper) -> bool:
-	if _tex != null:
+	if _tex != null and _tex_wide == LxWideLook.on():
 		return true
 	if k == null or not is_instance_valid(k) or k._sprite_sheet == null:
 		return false
 	var src: Image = LxSpriteSheet._source_image(k._sprite_sheet.tex)
 	if src == null:
 		return false
+	_img = _recolour(k, src, 1)
+	_tex = ImageTexture.create_from_image(_img)
+	_tex_wide = LxWideLook.on()
+	if _tex_wide: # WIDE LOOK: the same recolour on his 2x twin (CAST_FOES), drawn through a 1x size override
+		var tw: Image = k._sprite_sheet.tex.get_image() if k._sprite_sheet.tex != null else null
+		if tw != null and tw.get_width() == src.get_width() * 2 and tw.get_height() == src.get_height() * 2:
+			_tex = ImageTexture.create_from_image(_recolour(k, tw, 2))
+			_tex.set_size_override(_img.get_size())
+	_build_veins()
+	return true
+
+
+## His maw frames recoloured cold (the mouth's inside to void), `d_in` art px per frame px (1, or 2 for his 2x twin).
+static func _recolour(k: LxSkyKeeper, src: Image, d_in: int) -> Image:
+	if src.is_compressed():
+		src = src.duplicate() as Image
+		src.decompress()
 	if src.get_format() != Image.FORMAT_RGBA8:
 		src = src.duplicate() as Image
 		src.convert(Image.FORMAT_RGBA8)
@@ -48,7 +66,8 @@ static func _build(k: LxSkyKeeper) -> bool:
 	var n: int = 0
 	for a: String in ANIMS:
 		n += (MOUTH_Y[a] as Array).size()
-	var img := Image.create(FW * n, ROWS, false, Image.FORMAT_RGBA8)
+	var dd: int = d_in
+	var img := Image.create(FW * n * dd, ROWS * dd, false, Image.FORMAT_RGBA8)
 	var col: int = 0
 	var sheet: LxSpriteSheet = k._sprite_sheet
 	for a: String in ANIMS:
@@ -58,13 +77,13 @@ static func _build(k: LxSkyKeeper) -> bool:
 			var r: Rect2 = LxSpriteSheet._to_rect2(rects[i])
 			var my: float = AY + float((MOUTH_Y[a] as Array)[i])
 			var open: bool = a != "maw_open" or i >= 3
-			var d: PackedByteArray = src.get_region(Rect2i(int(r.position.x), int(r.position.y), FW, ROWS)).get_data()
+			var d: PackedByteArray = src.get_region(Rect2i(int(r.position.x) * dd, int(r.position.y) * dd, FW * dd, ROWS * dd)).get_data()
 			for j: int in range(0, d.size(), 4):
 				if d[j + 3] < 128:
 					continue
 				var key: int = (d[j] << 16) | (d[j + 1] << 8) | d[j + 2]
-				var px: int = (j / 4) % FW
-				var py: int = (j / 4) / FW
+				var px: float = (float((j / 4) % (FW * dd)) + 0.5) / float(dd) - 0.5 # frame px (art px / d)
+				var py: float = (float((j / 4) / (FW * dd)) + 0.5) / float(dd) - 0.5
 				var e: float = pow((float(px) - AX) / 8.0, 2.0) + pow((float(py) - my) / 6.6, 2.0)
 				if open and e <= 1.0 and (key != teeth_key or e < 0.5): # teeth line the rim; the light inside goes
 					d[j] = vd.r8 # the inside of his mouth: the cold glow goes here
@@ -76,12 +95,9 @@ static func _build(k: LxSkyKeeper) -> bool:
 					d[j + 1] = to[1]
 					d[j + 2] = to[2]
 				d[j + 3] = 255
-			img.blit_rect(Image.create_from_data(FW, ROWS, false, Image.FORMAT_RGBA8, d), Rect2i(0, 0, FW, ROWS), Vector2i(col * FW, 0))
+			img.blit_rect(Image.create_from_data(FW * dd, ROWS * dd, false, Image.FORMAT_RGBA8, d), Rect2i(0, 0, FW * dd, ROWS * dd), Vector2i(col * FW * dd, 0))
 			col += 1
-	_img = img
-	_tex = ImageTexture.create_from_image(img)
-	_build_veins()
-	return true
+	return img
 
 
 static func _key(col: Color) -> int:

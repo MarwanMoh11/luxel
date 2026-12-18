@@ -101,7 +101,7 @@ func _tick_shatter(dt: float) -> void:
 			return
 		keeper.flash_t = 0.034
 		if keeper.state == State.POSITION or keeper.state == State.WAIT_TOKEN:
-			keeper.reel(0.7, 1.2)
+			keeper.flinch(0.7, 1.2) # rationed: a held stream can't keep him reeling
 		if Lx.player is LxWick:
 			(Lx.player as LxWick).spawn_sparks(keeper.pos + Vector2(0.0, -30.0 - keeper.lift), Vector2.UP, 10, LxPalette.color("apricot"), 30.0, 100.0, 0.35)
 	if shatter_t > 0.9 or (has_meta(&"paid") and shatter_t > 0.35):

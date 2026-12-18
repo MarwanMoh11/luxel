@@ -120,6 +120,8 @@ func sync_bosses(live_bosses: Array) -> void:
 		var ph_v: Array = prev_hold.get(iid, [from_hp, 0.0]) as Array
 		var hold: float = BOSS_LOSS_HOLD if float(ph_v[0]) > ch + 0.0001 else float(ph_v[1])
 		var sp: Vector2 = (b.get_viewport().get_canvas_transform() * b.global_position / LxView.layer_k) if b.is_inside_tree() else Vector2(160.0, 90.0) # D6: where it stands on screen
+		if LxUiScale.on(): sp = LxView.world_to_ui(self, b.global_position) if b.is_inside_tree() else Vector2(160.0, 90.0) # the UI scale (UI.md)
+		elif LxView.look: sp -= Vector2(LxView.pad(), LxView.pad_y()) # the wide look: in the centred UI layer's units, as the bands
 		var pb: Dictionary = prev_band.get(iid, {}) as Dictionary
 		var sky_fin: bool = LxFinale.flag(LxFinale.FLAG_SKY) and LxFinale.enabled() # SKYFIX: in the sky the Keeper is above Wick: bar on top, no flips
 		var top: bool = sky_fin or bool(pb.get("top", b.get("bar_top") == true or b.get("yard_guard") == true))
@@ -128,7 +130,7 @@ func sync_bosses(live_bosses: Array) -> void:
 		next_list.append({"id": bid, "iid": iid, "name_key": nk, "hp": ch, "max_hp": mh, "trail_hp": tr, "hold": hold, "phase": maxi(1, b.phase), "stagger_ratio": stag_r, "staggered": stag_on, "top": top, "yard": b.get("yard_guard") == true,
 			"sx": sp.x, "sy": sp.y, "telling": b.state == LxEnemyBrain.State.TELL, "pips": b.get_meta(&"lx_bar_pips", []), "ghost": gh, "in_t": float(prev_in.get(iid, 0.0)),
 			"under": under, "under_o": LxBossHud.under_band(sp, not top), "under_t": float(pb.get("under_t", 0.0)), "flip_cd": float(pb.get("flip_cd", 0.0)),
-			"bar_y": float(pb.get("bar_y", 26.0 if top else 148.0)), "flips": not (b.get_meta(&"lx_bar_pips", []) is Dictionary) and not sky_fin}) # the Chandelier's chained bar keeps its place (her UI hangs off it)
+			"bar_y": float(pb.get("bar_y", (26.0 + LxView.hud_top()) if top else (148.0 + LxView.hud_bottom()))), "flips": not (b.get_meta(&"lx_bar_pips", []) is Dictionary) and not sky_fin}) # the Chandelier's chained bar keeps its place (her UI hangs off it)
 		_check_hollow_twist(nk)
 		if next_list.size() >= 2: break
 	if next_list.is_empty(): hide_boss(); return
@@ -338,7 +340,7 @@ func _tick_bar_band(be: Dictionary, delta: float, single: bool) -> void:
 		be["under_t"] = (float(be.get("under_t", 0.0)) + delta) if bool(be.get("under", false)) else 0.0
 		if float(be["under_t"]) >= BAR_FLIP_S and float(be["flip_cd"]) <= 0.0 and not bool(be.get("under_o", false)):
 			be["top"] = not bool(be.get("top", false)); be["under_t"] = 0.0; be["flip_cd"] = BAR_FLIP_CD; be["under"] = false
-	var ty: float = 26.0 if bool(be.get("top", false)) else 148.0
+	var ty: float = (26.0 + LxView.hud_top()) if bool(be.get("top", false)) else (148.0 + LxView.hud_bottom()) # wide look: at the real edges
 	be["bar_y"] = ty if LxHudFx.flash_reduced() else move_toward(float(be.get("bar_y", ty)), ty, delta * 900.0)
 
 func _sync_player_ember() -> void:
@@ -356,8 +358,10 @@ func _draw() -> void:
 	var show_ember: bool = bool(vis.get("show_ember", true)) and not LxFists.active() and not LxSuperLantern.is_enabled()
 	var notice_col: Color = _notice_color()
 	var notice_r: Rect2 = _compute_notice_rect() if notice_col.a > 0.0 else Rect2()
-	var hl := Vector2(LxView.hud_left(), 0.0) # wide mode: corner groups at the real (safe) screen edges
-	var hr := Vector2(LxView.hud_right(), 0.0)
+	var hl := Vector2(LxView.hud_left(), LxView.hud_top()) # wide mode / wide look: corner groups at the real (safe) screen edges
+	var hr := Vector2(LxView.hud_right(), LxView.hud_top())
+	var hlb := Vector2(LxView.hud_left(), LxView.hud_bottom()) # bottom corners (the same as hl / hr unless the wide look)
+	var hrb := Vector2(LxView.hud_right(), LxView.hud_bottom())
 	draw_set_transform(hl)
 	if show_hearts: _draw_hearts(Vector2(5.0, 5.0)); _juice.draw_hearts(self, Vector2(5.0, 5.0))
 	LxHudOverlays.draw_temper_mark(self, Vector2(5.0, 5.0), clampi(Lx.state.max_hearts, 4, 12), show_hearts)
@@ -367,13 +371,14 @@ func _draw() -> void:
 	# The Keeper sprite disappears during the clash. Keep the map and move tray off the maw and its hold prompt.
 	if LxSkyFinale.running() and LxSkyFinale.current.stage == "clash": cer = true
 	var show_beacon: bool = not _boss_active and not in_dng and Lx.state.island_id > 0 and _notice_text.is_empty() and not cer
+	draw_set_transform(Vector2(0.0, LxView.hud_top()))
 	if show_beacon: _draw_beacon_gauge(160.0, 2.0); _juice.draw_beacons(self, 160.0, 2.0)
 	if bool(_challenge.get("active", false)):
 		LxHudOverlays.draw_challenge_timer(self, _challenge, _blink_t, 16.0 if (show_beacon or notice_r.has_area()) else 4.0)
 	draw_set_transform(hr)
 	var keys_shown: bool = _draw_shards_and_keys(Vector2(315.0, 5.0))
 	if keys_shown: _juice.draw_keys(self, Vector2(315.0, 5.0))
-	draw_set_transform(hl)
+	draw_set_transform(hlb)
 	if not cer: _draw_moves_tray(Vector2(5.0, 158.0)); _juice.draw_moves(self, Vector2(5.0, 158.0))
 	if not _boss_active: _draw_zip_cue(Vector2(5.0, 146.0))
 	draw_set_transform(hr)
@@ -383,6 +388,7 @@ func _draw() -> void:
 		var mw: float = float(LxPixelFont.width(LxStrings.fmt("HUD_MAP_HINT", [mg if not mg.is_empty() else "-"]), 1))
 		draw_rect(Rect2(mm_o.x + 50.0 - mw, mm_o.y + 30.0, mw + 4.0, 9.0), Color(LxPalette.PAL["void"] as Color, 0.72))
 		LxMinimap.draw_minimap(self, mm_o, _blink_t)
+	draw_set_transform(hrb)
 	if show_ember and not cer and Lx.state.has_move("sunflare"): _draw_ember_meter(Vector2(246.0, 166.0))
 	draw_set_transform(Vector2.ZERO)
 	if _boss_active: _draw_boss_bar()
@@ -463,16 +469,17 @@ func _zip_cue_origin(fallback: Vector2) -> Vector2:
 	var lo: Variant = Lx.player.get("lantern")
 	if not (lo is Object) or not ((lo as Object).get("pos") is Vector2): return fallback
 	var lsp: Vector2 = _world_to_screen((lo as Object).get("pos") as Vector2)
-	var lo_x: float = -LxView.pad(); var vw: float = LxView.BASE_W + LxView.pad() # the centred UI layer's span
-	if lsp.x < lo_x + 6.0 or lsp.x > vw - 6.0 or lsp.y < 10.0 or lsp.y > 172.0: return fallback
+	var lo_x: float = -LxView.ui_pad(); var vw: float = LxView.BASE_W + LxView.ui_pad() # the centred UI layer's span
+	var lo_y: float = -LxView.ui_pad_y(); var vh: float = LxView.BASE_H + LxView.ui_pad_y() # the wide look's taller span
+	if lsp.x < lo_x + 6.0 or lsp.x > vw - 6.0 or lsp.y < lo_y + 10.0 or lsp.y > vh - 8.0: return fallback
 	var wsp: Vector2 = _world_to_screen((Lx.player as Node2D).global_position) if Lx.player is Node2D else lsp
 	var w: float = 44.0 # the plate's width with a LMB keycap; clamped below so it never leaves the screen
 	var right: bool = wsp.x <= lsp.x # away from Wick
 	var x: float = lsp.x + 9.0 if right else lsp.x - 9.0 - w
 	if x + w > vw - 2.0: x = lsp.x - 9.0 - w
 	if x < lo_x + 2.0: x = lsp.x + 9.0
-	var at := Vector2(roundf(clampf(x, lo_x + 2.0, vw - w - 2.0)), roundf(clampf(lsp.y - 10.0, 16.0, 160.0)))
-	return at - Vector2(LxView.hud_left(), 0.0) # drawn under the left-corner shift
+	var at := Vector2(roundf(clampf(x, lo_x + 2.0, vw - w - 2.0)), roundf(clampf(lsp.y - 10.0, lo_y + 16.0, vh - 20.0)))
+	return at - Vector2(LxView.hud_left(), LxView.hud_bottom()) # drawn under the bottom-left corner shift
 
 func _draw_move_icon(move_id: String, at: Vector2, col: Color, dimmed: bool = false) -> void:
 	LxHudOverlays.draw_move_icon(self, move_id, at, col, dimmed)
@@ -498,7 +505,7 @@ func _notice_color() -> Color:
 
 func _compute_notice_rect() -> Rect2:
 	var w: float = float(LxPixelFont.width(_notice_text, 1)) + 30.0
-	return Rect2(roundf(160.0 - w * 0.5), 3.0, w, 11.0)
+	return Rect2(roundf(160.0 - w * 0.5), 3.0 + LxView.hud_top(), w, 11.0)
 
 func _draw_notice(rect: Rect2, col: Color) -> void:
 	var isl: int = Lx.state.island_id if Lx.state != null else 1
@@ -510,7 +517,7 @@ func _draw_notice(rect: Rect2, col: Color) -> void:
 
 
 func _world_to_screen(world_pos: Vector2) -> Vector2:
-	return world_pos - Lx.camera.global_position + Vector2(160.0, 90.0) if Lx.camera != null else world_pos
+	return LxView.world_to_ui(self, world_pos) # classic: world - camera + (160, 90); the UI scale: the real screen point
 
 func _count_island_beacons(island_id: int) -> int:
 	var p1: String = "isl%d_" % island_id; var p2: String = "%d:" % island_id

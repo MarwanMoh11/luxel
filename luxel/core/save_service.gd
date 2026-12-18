@@ -445,6 +445,7 @@ static func default_settings() -> Dictionary:
 		"cursor_size": 1,
 		"cursor_color": "gold",
 		"vsync": "on", "frame_cap": -1, "smooth_motion": true, "picture": LxDisplayOpts.default_picture(), "scaling": "fill", # LxDisplayOpts (clamped on read)
+		"picture_v": 0, "auto_tier": 0, # LxDisplayOpts PICTURE_V; LxQuality.SETTING_TIER (the canvas cap AUTO settled on here)
 		"touch_size": 1, "touch_look": 1, "touch_stick": 0, # LxTouchOptions
 		"pad_rumble": 1, "pad_deadzone": 1, # LxTouchOptions pad rows (LxInputService.rumble / stick_deadzone)
 		"bindings": {},

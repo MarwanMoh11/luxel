@@ -126,9 +126,9 @@ func get_light_pool() -> Vector4:
 		return Vector4(pos.x, pos.y - 4.0, 74.0 + surge * 54.0, 1.48 * (1.0 - u * 0.65))
 	if collected or not active:
 		return Vector4.ZERO
-	var fr: bool = LxHudFx.flash_reduced()
-	var breath: float = 0.0 if fr else sin(_clock * 3.8) * 3.5
-	return Vector4(pos.x, pos.y - 4.0, 76.0 + breath, 1.38)
+	# A steady pool (2026-12-18): Wick spawns 68 px away, on its edge, and every actor is lit like the floor at its feet,
+	# so a breathing radius pulsed his whole sprite on the game's first frame. The flame itself still flickers.
+	return Vector4(pos.x, pos.y - 4.0, 76.0, 1.38)
 
 
 func save_state() -> Dictionary:

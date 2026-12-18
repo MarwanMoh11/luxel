@@ -186,6 +186,8 @@ static func card_top(sy: float) -> float:
 static func wick_screen_y() -> float:
 	if not (Lx.player is Node2D) or not is_instance_valid(Lx.player) or not (Lx.player as Node2D).is_inside_tree(): return 90.0
 	var n: Node2D = Lx.player as Node2D
+	if LxUiScale.on() and Lx.ui != null and is_instance_valid(Lx.ui) and Lx.ui.hud != null: # the UI scale: in the UI layer's units
+		return LxView.world_to_ui(Lx.ui.hud, n.global_position).y
 	return (n.get_viewport().get_canvas_transform() * n.global_position).y / LxView.layer_k
 
 

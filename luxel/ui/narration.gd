@@ -429,8 +429,8 @@ func _tick_narration(delta: float) -> void:
 func _draw() -> void:
 	var sr: Rect2 = _screen_rect()
 	if _bar > 0.0:
-		var top_y: float = lerpf(sr.position.y, BAR_HEIGHT, _bar)
-		var bot_y: float = lerpf(sr.end.y, 180.0 - BAR_HEIGHT, _bar)
+		var top_y: float = lerpf(sr.position.y, sr.position.y + BAR_HEIGHT, _bar) # the bars at the real edges (wide look)
+		var bot_y: float = lerpf(sr.end.y, sr.end.y - BAR_HEIGHT, _bar)
 		draw_rect(Rect2(sr.position.x, sr.position.y, sr.size.x, top_y - sr.position.y).abs(), LxPalette.PAL["void"])
 		draw_rect(Rect2(sr.position.x, bot_y, sr.size.x, sr.end.y - bot_y).abs(), LxPalette.PAL["void"])
 		if _bar > 0.5:
@@ -464,6 +464,7 @@ func _draw_slot(s: Dictionary) -> void:
 	if y < 0.0:
 		if is_letterbox_on():
 			y = 166.0 if lines.size() == 1 else 165.0
+			if LxView.look: y += _screen_rect().end.y - LxView.BASE_H # in the real bottom bar (the wide look's UI view)
 		else:
 			var many_moves: bool = _unlocked_move_count() >= 4
 			var boss_bar: bool = _is_boss_bar_active()
@@ -471,6 +472,7 @@ func _draw_slot(s: Dictionary) -> void:
 			if slot_name == "title":
 				base_y -= 13.0 if _slots.has("main") else 2.0
 			y = base_y - gap * float(lines.size() - 1)
+			if LxView.look: y += LxView.hud_bottom() # over the bottom HUD row where it really is (round 2 UI.md)
 		var rc: LxRewardCard = LxRewardCard.live() # D11 UXBUGS: a line never crosses an open reward card; it sits just above it
 		if rc != null and rc.is_active() and not is_letterbox_on():
 			var ct: float = float(rc.current().get("y", LxRewardCard.Y))
@@ -549,4 +551,4 @@ func _screen_rect() -> Rect2:
 	var disp: Node = get_node_or_null("/root/Display")
 	if disp != null and disp.has_method("screen_rect"):
 		return disp.call("screen_rect") as Rect2
-	return LxView.screen_rect(self) if LxView.wide else VIEW_RECT
+	return LxView.screen_rect(self) if LxView.centred() else VIEW_RECT

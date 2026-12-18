@@ -8,6 +8,13 @@ const PALKEYS: Array[String] = ["void", "night", "dusk", "plum", "wine", "coral"
 static var _pal: Dictionary = {}
 
 
+## WIDE LOOK (round 2): with the look on, silhouettes (polygons, ellipses) and lines are rasterised on the 2x art grid
+## (half a world px), as the 2x art round them is drawn; single dots and bands (glints, debris) stay a world px.
+## 1 when the look is off: every call below draws exactly what it drew before.
+static func fine() -> float:
+	return 2.0 if LxWideLook.on() else 1.0
+
+
 static func c(key: String, a: float = 1.0) -> Color:
 	if _pal.is_empty():
 		for k: String in PALKEYS:
@@ -38,6 +45,9 @@ static func dot(ci: CanvasItem, x: int, y: int, col: Color) -> void:
 
 ## Bresenham through whole pixels (a jagged line is still on the grid).
 static func line(ci: CanvasItem, a: Vector2i, b: Vector2i, col: Color) -> void:
+	if fine() > 1.0:
+		_line_fine(ci, a, b, col)
+		return
 	var dx: int = absi(b.x - a.x)
 	var dy: int = -absi(b.y - a.y)
 	var sx: int = 1 if a.x < b.x else -1
@@ -58,6 +68,32 @@ static func line(ci: CanvasItem, a: Vector2i, b: Vector2i, col: Color) -> void:
 			y += sy
 
 
+## Bresenham on the 2x art grid between the two world pixels' centres: a one-art-px line.
+static func _line_fine(ci: CanvasItem, a: Vector2i, b: Vector2i, col: Color) -> void:
+	var dd: int = int(fine())
+	var x: int = a.x * dd + dd / 2
+	var y: int = a.y * dd + dd / 2
+	var x1: int = b.x * dd + dd / 2
+	var y1: int = b.y * dd + dd / 2
+	var dx: int = absi(x1 - x)
+	var dy: int = -absi(y1 - y)
+	var sx: int = 1 if x < x1 else -1
+	var sy: int = 1 if y < y1 else -1
+	var err: int = dx + dy
+	var u: float = 1.0 / float(dd)
+	for _i: int in 1024:
+		ci.draw_rect(Rect2(float(x) * u, float(y) * u, u, u), col)
+		if x == x1 and y == y1:
+			return
+		var e2: int = 2 * err
+		if e2 >= dy:
+			err += dy
+			x += sx
+		if e2 <= dx:
+			err += dx
+			y += sy
+
+
 static func polyline(ci: CanvasItem, pts: Array, col: Color) -> void:
 	for i: int in pts.size() - 1:
 		line(ci, pts[i], pts[i + 1], col)
@@ -67,6 +103,9 @@ static func polyline(ci: CanvasItem, pts: Array, col: Color) -> void:
 static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 	var n: int = pts.size()
 	if n < 3:
+		return
+	if fine() > 1.0:
+		_poly_fine(ci, pts, col, fine())
 		return
 	var y0: float = pts[0].y
 	var y1: float = pts[0].y
@@ -93,6 +132,35 @@ static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 			k += 2
 
 
+## poly() on the 2x art grid: scanlines every half world px, spans snapped to half world px.
+static func _poly_fine(ci: CanvasItem, pts: PackedVector2Array, col: Color, dd: float) -> void:
+	var n: int = pts.size()
+	var y0: float = pts[0].y
+	var y1: float = pts[0].y
+	for p: Vector2 in pts:
+		y0 = minf(y0, p.y)
+		y1 = maxf(y1, p.y)
+	var u: float = 1.0 / dd
+	for row: int in range(floori(y0 * dd), ceili((y1 + 1.0) * dd) + 1):
+		var yc: float = (float(row) + 0.5) * u
+		var xs: PackedFloat32Array = PackedFloat32Array()
+		for i: int in n:
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[(i + 1) % n]
+			if (a.y <= yc and b.y > yc) or (b.y <= yc and a.y > yc):
+				xs.append(a.x + (yc - a.y) / (b.y - a.y) * (b.x - a.x))
+		if xs.size() < 2:
+			continue
+		xs.sort()
+		var k: int = 0
+		while k + 1 < xs.size():
+			var xa: float = roundf(xs[k] * dd) * u
+			var xb: float = roundf(xs[k + 1] * dd) * u
+			if xb > xa:
+				ci.draw_rect(Rect2(xa, float(row) * u, xb - xa, u), col)
+			k += 2
+
+
 static func tri(ci: CanvasItem, a: Vector2, b: Vector2, d: Vector2, col: Color) -> void:
 	poly(ci, PackedVector2Array([a.round(), b.round(), d.round()]), col)
 
@@ -101,6 +169,21 @@ static func tri(ci: CanvasItem, a: Vector2, b: Vector2, d: Vector2, col: Color) 
 static func ellipse(ci: CanvasItem, cx: int, cy: int, rx: int, ry: int, col: Color) -> void:
 	if rx <= 0 or ry <= 0:
 		dot(ci, cx, cy, col)
+		return
+	if fine() > 1.0: # the same ellipse (centre on the pixel's centre, rx + 0.5 by ry + 0.5) on the 2x art grid
+		var dd: float = fine()
+		var u: float = 1.0 / dd
+		var ccx: float = float(cx) + 0.5
+		var ccy: float = float(cy) + 0.5
+		var bx: float = float(rx) + 0.5
+		var by: float = float(ry) + 0.5
+		for row: int in range(roundi((ccy - by) * dd), roundi((ccy + by) * dd)):
+			var v: float = ((float(row) + 0.5) * u - ccy) / by
+			var hw: float = bx * sqrt(maxf(0.0, 1.0 - v * v))
+			var xa: float = roundf((ccx - hw) * dd) * u
+			var xb: float = roundf((ccx + hw) * dd) * u
+			if xb > xa:
+				ci.draw_rect(Rect2(xa, float(row) * u, xb - xa, u), col)
 		return
 	for dy: int in range(-ry, ry + 1):
 		var k: float = 1.0 - pow(float(dy) / (float(ry) + 0.5), 2.0)

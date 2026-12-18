@@ -177,7 +177,7 @@ func _look_at(p: Vector2) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
+	event = LxView.local_event(self, event) # wide mode: the UI layer sits LxView.pad() px right (the UI scale: UI.md)
 	if not visible: return
 	if _from_pause and LxUiNav.handle_tab_bar_key(event, 4):
 		get_viewport().set_input_as_handled(); return

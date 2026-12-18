@@ -22,7 +22,7 @@ func load_meta() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
 	_size = Vector2(data["frame"][0], data["frame"][1])
 	_anchor = Vector2(data["anchor"][0], data["anchor"][1])
-	_body = load(SHEET) as Texture2D
+	_body = LxHdArt.wrap(SHEET, load(SHEET) as Texture2D)
 	if _body == null:
 		return
 	_flash = _silhouette(_body, LxPalette.PAL["cream"])
@@ -70,7 +70,7 @@ static func _cut(t: Texture2D, region: Rect2) -> Texture2D:
 
 ## Every opaque pixel of `t` in one colour (the hit and frost flash).
 static func _silhouette(t: Texture2D, tint: Color) -> Texture2D:
-	var img := t.get_image()
+	var img := LxHdArt.image_1x(t)
 	if img.get_format() != Image.FORMAT_RGBA8: img.convert(Image.FORMAT_RGBA8)
 	var px := img.get_data()
 	var rgb := PackedByteArray([tint.r8, tint.g8, tint.b8])

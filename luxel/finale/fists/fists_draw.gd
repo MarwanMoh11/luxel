@@ -35,7 +35,7 @@ static func body(sheet: LxSpriteSheet, w: LxWick, origin: Vector2, clock_t: floa
 	var path: Array[Vector2] = []
 	var behind := false
 	var holding := s.move == LxFists.Move.YANK and s.phase == LxFists.Phase.WIND
-	var hot := s.move in [LxFists.Move.PARRY, LxFists.Move.PARRY_SNAP] and s.phase == LxFists.Phase.ACTIVE
+	var hot := (s.move in [LxFists.Move.PARRY, LxFists.Move.PARRY_SNAP] and s.phase == LxFists.Phase.ACTIVE) or struck(s)
 	if LxFists.active() and s.pose_t >= s.pose_len:
 		# The new walk has its own hop, already baked into the grip and feet.
 		if anim == "chain_walk":
@@ -87,6 +87,14 @@ static func hand_point(sheet: LxSpriteSheet, w: LxWick, origin: Vector2, anim: S
 	return origin + Vector2(float(e[0]) * (-1.0 if flip else 1.0), float(e[1])) * dscale
 
 
+## A blow just landed (CHAIN JUICE): the links draw white-hot through the hit-stop and a few frames after.
+static func struck(s: LxFistsState) -> bool:
+	for f: Dictionary in s.fx:
+		if str(f["k"]) == "hot" and float(f["t"]) >= 0.0:
+			return true
+	return false
+
+
 static func _px(ci: CanvasItem, p: Vector2, col: Color, sz: float = 1.0) -> void:
 	ci.draw_rect(Rect2((p - Vector2(sz, sz) * 0.5).round(), Vector2(sz, sz)), col)
 
@@ -95,6 +103,8 @@ static func marks(ci: CanvasItem, w: LxWick, s: LxFistsState) -> void:
 	var fred: bool = LxHudFx.flash_reduced()
 	var off: Vector2 = -w.global_position
 	for f: Dictionary in s.fx:
+		if float(f["t"]) < 0.0:
+			continue # a mark still waiting for its moment (LxFistsHit._later)
 		var u: float = clampf(float(f["t"]) / maxf(0.01, float(f["life"])), 0.0, 1.0)
 		var p: Vector2 = (f["p"] as Vector2) + off
 		var d: Vector2 = f["d"] as Vector2
@@ -107,6 +117,13 @@ static func marks(ci: CanvasItem, w: LxWick, s: LxFistsState) -> void:
 			"clank": _clank(ci, p, u)
 			"shock": _shock(ci, p, d, u, fred)
 			"dust": _dust(ci, p, d, u)
+			"crack": _crack(ci, p, d, u, float(f["s"]), fred)
+			"slash": _slash(ci, p, d, u, float(f["s"]), fred)
+			"ring": _ring(ci, p, u, float(f["s"]), fred)
+			"skid": _skid(ci, p, d, u)
+			"drag": _drag(ci, p, d, u)
+			"bite": _bite(ci, p, d, u, fred)
+			"pop": _pop(ci, p, u, fred)
 
 
 ## The thrown end catching: a gold coil cinched round the point, popping out then tightening.
@@ -122,6 +139,11 @@ static func _snag(ci: CanvasItem, p: Vector2, u: float, fred: bool) -> void:
 static func _star(ci: CanvasItem, p: Vector2, d: Vector2, u: float, sz: float, fred: bool) -> void:
 	var arm: float = roundf(lerpf(2.0, 5.0, minf(1.0, u * 3.0)) * sz)
 	var col: Color = Color((PAL["apricot"] if fred else PAL["cream"]) as Color, 1.0 - u)
+	if sz > 0.95 and u < 0.2 and not fred:
+		# The contact frame (CHAIN JUICE): a solid core the size of the blow, held through the hit-stop.
+		var c: float = 3.0 if sz < 1.5 else 5.0
+		_px(ci, p, PAL["void"] as Color, c + 2.0)
+		_px(ci, p, PAL["cream"] as Color, c)
 	_px(ci, p, col, 2.0 if u < 0.5 else 1.0)
 	for k: int in range(1, int(arm) + 1):
 		var fade: Color = Color(col, col.a * (1.0 - float(k) / (arm + 1.0)))
@@ -167,3 +189,91 @@ static func _dust(ci: CanvasItem, p: Vector2, d: Vector2, u: float) -> void:
 	for i: int in range(4):
 		var q: Vector2 = p + d * (3.0 + u * 8.0 + float(i) * 1.5) + d.orthogonal() * float(i - 2) * 2.0 + Vector2(0.0, -u * 3.0)
 		_px(ci, q, Color((PAL["stone"] if i % 2 == 0 else PAL["mauve"]) as Color, (1.0 - u) * 0.7), 2.0 if i % 2 == 0 else 1.0)
+
+
+# --- CHAIN JUICE marks (2026-12-18). Whole game pixels, the 20 colours, nothing squashes a body. -------------------
+
+## The whip cracking where its end turns over: a cream snap with four short spikes and a puff left behind.
+static func _crack(ci: CanvasItem, p: Vector2, d: Vector2, u: float, sz: float, fred: bool) -> void:
+	var n: Vector2 = d.orthogonal()
+	var a: float = 1.0 - u
+	if u < 0.35:
+		_px(ci, p, Color(PAL["cream"] as Color, a), 2.0)
+		var arm: int = roundi((2.0 + u * 8.0) * sz)
+		for k: int in range(2, arm + 1, 1 if not fred else 2):
+			var fade: Color = Color((PAL["cream"] if k < arm - 1 else PAL["gold"]) as Color, a * (1.0 - float(k) / float(arm + 2)))
+			_px(ci, p + (d + n).normalized() * k, fade)
+			_px(ci, p + (d - n).normalized() * k, fade)
+			if not fred:
+				_px(ci, p + (-d + n * 0.4).normalized() * k * 0.6, fade)
+				_px(ci, p + (-d - n * 0.4).normalized() * k * 0.6, fade)
+	for i: int in range(3):
+		var q: Vector2 = p - d * (2.0 + u * 5.0 + float(i) * 2.0) + n * float(i - 1) * 2.0 + Vector2(0.0, -u * 2.0)
+		_px(ci, q, Color((PAL["stone"] if i != 1 else PAL["mauve"]) as Color, a * 0.6))
+
+
+## The whip's mark across the body: a short curved cream cut along the swing's travel, a gold edge behind it.
+static func _slash(ci: CanvasItem, p: Vector2, d: Vector2, u: float, sz: float, fred: bool) -> void:
+	var half: int = roundi((4.0 + 3.0 * sz) * (1.0 - u * 0.5))
+	var n: Vector2 = d.orthogonal()
+	var a: float = 1.0 - u
+	for k: int in range(-half, half + 1):
+		var bow: float = (1.0 - pow(float(k) / float(half + 1), 2.0)) * 2.0
+		var q: Vector2 = p + d * float(k) + n * bow
+		var edge: bool = absi(k) > half - 2
+		_px(ci, q, Color((PAL["gold"] if edge or fred else PAL["cream"]) as Color, a), 2.0 if (not edge and sz >= 1.5 and u < 0.4) else 1.0)
+		if not fred and not edge:
+			_px(ci, q - n, Color(PAL["apricot"] as Color, a * 0.7))
+
+
+## A heavy blow's ground ring at the foe's feet: an ellipse of 2 px stones going out, gold then apricot then gone.
+static func _ring(ci: CanvasItem, p: Vector2, u: float, sz: float, fred: bool) -> void:
+	var r: float = (5.0 + 13.0 * sqrt(u)) * sz
+	var count: int = 14 if not fred else 8
+	var col: Color = Color((PAL["gold"] if u < 0.35 else PAL["apricot"]) as Color, 1.0 - u)
+	for i: int in range(count):
+		var q: Vector2 = p + Vector2.from_angle(float(i) * TAU / float(count)) * Vector2(r, r * 0.45)
+		_px(ci, q, col, 2.0 if u < 0.5 and i % 2 == 0 else 1.0)
+
+
+## A sent foe's feet skidding: two short furrows back along the blow and dust lifting off them.
+static func _skid(ci: CanvasItem, p: Vector2, d: Vector2, u: float) -> void:
+	var a: float = (1.0 - u) * 0.8
+	var ln: int = roundi(3.0 + u * 7.0)
+	for side: int in [-1, 1]:
+		for k: int in range(ln):
+			var q: Vector2 = p - d * float(k) + d.orthogonal() * float(side) * 3.0
+			_px(ci, q, Color((PAL["night"] if k % 2 == 0 else PAL["mauve"]) as Color, a))
+	for i: int in range(3):
+		var q2: Vector2 = p - d * (2.0 + u * 6.0 + float(i) * 2.0) + Vector2(float(i - 1) * 3.0, -u * 4.0 - float(i))
+		_px(ci, q2, Color(PAL["stone"] as Color, a * 0.7), 2.0 if i == 1 and u < 0.5 else 1.0)
+
+
+## Ploughing the floor while hauled: a pair of stone puffs thrown back off the dragged feet.
+static func _drag(ci: CanvasItem, p: Vector2, d: Vector2, u: float) -> void:
+	var a: float = (1.0 - u) * 0.75
+	for i: int in range(2):
+		var q: Vector2 = p + d * (2.0 + u * 5.0) + d.orthogonal() * (float(i) * 2.0 - 1.0) * (2.0 + u * 3.0) + Vector2(0.0, -u * 3.0)
+		_px(ci, q, Color((PAL["stone"] if i == 0 else PAL["mauve"]) as Color, a), 2.0 if u < 0.4 else 1.0)
+
+
+## The thrown end biting: a cream bar across the line where the clasp shuts, and two gold sparks off it.
+static func _bite(ci: CanvasItem, p: Vector2, d: Vector2, u: float, fred: bool) -> void:
+	var n: Vector2 = d.orthogonal()
+	var a: float = 1.0 - u
+	var half: int = 4 if u < 0.4 else 2
+	for k: int in range(-half, half + 1):
+		_px(ci, p + n * float(k), Color((PAL["cream"] if absi(k) < half else PAL["gold"]) as Color, a))
+	if not fred:
+		_px(ci, p - d * (3.0 + u * 6.0) + n * 3.0, Color(PAL["gold"] as Color, a), 2.0)
+		_px(ci, p - d * (3.0 + u * 6.0) - n * 3.0, Color(PAL["gold"] as Color, a), 2.0)
+
+
+## A kill: the foe's light let go, a square of gold pixels thrown out and falling (shards follow on their own).
+static func _pop(ci: CanvasItem, p: Vector2, u: float, fred: bool) -> void:
+	var a: float = 1.0 - u
+	var r: float = 4.0 + u * 12.0
+	for i: int in range(8 if not fred else 4):
+		var ang: float = float(i) * TAU / float(8 if not fred else 4) + 0.39
+		var q: Vector2 = p + Vector2.from_angle(ang) * r + Vector2(0.0, u * u * 8.0)
+		_px(ci, q, Color((PAL["gold"] if i % 2 == 0 else PAL["cream"]) as Color, a), 2.0 if u < 0.5 else 1.0)

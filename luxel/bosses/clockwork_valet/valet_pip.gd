@@ -56,10 +56,10 @@ static func hint(v: LxBossBase, wick: LxWick) -> Dictionary:
 	var behind: Vector2 = _clamp(v.pos - fwd * 40.0, arena)
 	if exposed and not in_hand and lan.is_lure_active():
 		return {"key": "zip", "act": "shoot", "pos": lan.pos, "from": behind, "intro": true, "pace": 0.2}
-	if exposed and in_hand and lure >= 3: # trimming, winding, stumbling: back turned, the lantern in hand. D4J: a bolt only
-		# chips his key, so Pip rings at the key itself from behind (dash into it)
+	if exposed and in_hand and lure >= 3: # trimming, winding, stumbling: back turned, the lantern in hand. Any blow on
+		# his key turns it now, bolts too (2026-12-18), so Pip marks the key from behind as a shot
 		var bk: String = "wind" if lure == 4 else ("stumble" if lure == 6 else "key")
-		return {"key": bk, "act": "go", "pos": v.pos - fwd * 8.0, "from": behind, "intro": true, "pace": 0.2}
+		return {"key": bk, "act": "shoot", "pos": v.pos - fwd * 8.0, "from": behind, "intro": true, "pace": 0.2}
 	if not in_hand:
 		return {} # the light is on its way back or he is mid-attack: nothing to add
 	# A stalled fight (valet_nudge.gd: no lure for a while, only returned bolts): the beat comes up again at once under a

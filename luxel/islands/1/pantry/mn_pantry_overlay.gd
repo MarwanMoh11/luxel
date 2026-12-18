@@ -123,9 +123,10 @@ static func on_wick(p: Vector2) -> bool:
 	if l.x < 0.0 or l.y < 0.0 or l.x >= dst.size.x or l.y >= dst.size.y:
 		return false
 	var t: Texture2D = e[0] as Texture2D
-	if not LxSpriteSheet._img_cache.has(t.resource_path):
-		LxSpriteSheet._img_cache[t.resource_path] = LxSpriteSheet._source_image(t)
-	var img: Image = LxSpriteSheet._img_cache[t.resource_path] as Image
+	var tp: String = LxHdArt.src_path(t) # a wide-look twin reads its 1x original
+	if not LxSpriteSheet._img_cache.has(tp):
+		LxSpriteSheet._img_cache[tp] = LxSpriteSheet._source_image(t)
+	var img: Image = LxSpriteSheet._img_cache[tp] as Image
 	var px: Vector2i = Vector2i(((e[2] as Rect2).position + l).floor())
 	return img != null and Rect2i(Vector2i.ZERO, img.get_size()).has_point(px) and img.get_pixelv(px).a > 0.5
 

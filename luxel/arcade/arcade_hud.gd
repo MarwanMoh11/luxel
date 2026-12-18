@@ -137,13 +137,15 @@ func _gold() -> int:
 func _draw() -> void:
 	if run == null or not run.started:
 		return
-	_l = LxView.hud_left()
-	_r = VIEW.x + LxView.hud_right() - (PAUSE_W if TOUCH.touchy() else 0.0)
-	_b = LxView.safe_b
+	_l = LxView.safe_l - LxView.pad() if LxView.look else LxView.hud_left()
+	_r = LxView.width() - LxView.pad() - LxView.safe_r if LxView.look else VIEW.x + LxView.hud_right()
+	_r -= PAUSE_W if TOUCH.touchy() else 0.0
+	_b = LxView.safe_b - LxView.pad_y()
+	if LxView.look: draw_set_transform(Vector2(0, -LxView.pad_y()))
 	_draw_gauge()
 	_draw_hearts()
 	_draw_counts()
-	_draw_boss()
+	if not LxView.look or not run.frozen: _draw_boss()
 	_draw_score()
 	_draw_combo()
 	draw_set_transform(Vector2.ZERO)
@@ -152,11 +154,12 @@ func _draw() -> void:
 	_draw_lamps()
 	_draw_pops()
 	_draw_warns()
-	_draw_banners()
+	if not LxView.look or not run.frozen: _draw_banners()
+	if LxView.look: draw_set_transform(Vector2.ZERO)
 	if _flash > 0.0 and not LxHudFx.flash_reduced():
 		var c: Color = LxPalette.PAL["coral"]
 		c.a = 0.35 * _flash / 0.25
-		draw_rect(LxView.screen_rect(self), c, false, 2.0)
+		draw_rect(LxArcade.screen_rect(self), c, false, 2.0)
 
 
 func _c(name: String) -> Color:
@@ -164,7 +167,7 @@ func _c(name: String) -> Color:
 
 
 func _draw_gauge() -> void:
-	var x0 := LxView.left_x(self)
+	var x0 := LxArcade.screen_rect(self).position.x
 	var full := LxView.width()
 	draw_rect(Rect2(x0, 0, full, GAUGE_H + 1.0), _c("void"))
 	draw_rect(Rect2(x0, 0, full, GAUGE_H), _c("dusk"))
@@ -180,7 +183,7 @@ func _draw_gauge() -> void:
 		draw_rect(Rect2(x0 + got - 1.0, 0, 3, GAUGE_H + 1.0), _c("cream"))
 	if run.levelup_pending() and fmod(run.anim_time, 0.2) < 0.1:
 		draw_rect(Rect2(x0, 0, full, GAUGE_H), _c("cream"))
-	draw_set_transform(Vector2(0.0, TOP))
+	draw_set_transform(Vector2(0.0, TOP - LxView.pad_y()))
 	LxPixelFont.draw(self, LxStrings.fmt("ARCADE_HUD_LEVEL", [run.prog.level]), Vector2(_l + 4, 15), _c("apricot"))
 	var t: String = LxStrings.format_time(run.run_time)
 	LxPixelFont.draw_centered(self, t, VIEW.x * 0.5, 5.0, _c("cream"), 2)
@@ -327,7 +330,7 @@ func _draw_lamps() -> void:
 			draw_rect(Rect2(x + 1, at.y + 1, 1, 1), _c("cream"))
 		else:
 			draw_rect(Rect2(x, at.y, 3, 1), _c("dusk"))
-	var o: Vector2 = run.view.origin() - Vector2(LxView.left_x(self), 0.0)
+	var o: Vector2 = run.view.origin() - LxArcade.screen_rect(self).position
 	var rect: Rect2 = run.view_rect()
 	for i in n:
 		if lamps.is_lit(i) and lamps.dooming(i) and not rect.has_point(lamps.pos(i)):
@@ -335,7 +338,7 @@ func _draw_lamps() -> void:
 
 
 func _draw_pops() -> void:
-	var o: Vector2 = run.view.origin() - Vector2(LxView.left_x(self), 0.0)
+	var o: Vector2 = run.view.origin() - LxArcade.screen_rect(self).position
 	for p: Dictionary in _pops:
 		var u: float = float(p["t"]) / POP_LIFE
 		var at: Vector2 = (p["pos"] as Vector2) - o + Vector2(0, -10.0 * u)
@@ -344,7 +347,7 @@ func _draw_pops() -> void:
 
 
 func _draw_warns() -> void:
-	var o: Vector2 = run.view.origin() - Vector2(LxView.left_x(self), 0.0)
+	var o: Vector2 = run.view.origin() - LxArcade.screen_rect(self).position
 	for w: Dictionary in _warns:
 		_pip((w["pos"] as Vector2) - o, "coral" if w["kind"] == "owl" else "sky", false)
 	var rect: Rect2 = run.view_rect()
@@ -366,7 +369,7 @@ func _pip(p: Vector2, colour: String, big: bool) -> void:
 	if d.length() < 1.0:
 		return
 	var half_x := LxView.width() * 0.5 - maxf(LxView.safe_l, LxView.safe_r)
-	var k := minf((half_x - 6.0) / maxf(absf(d.x), 0.01), (centre.y - 6.0) / maxf(absf(d.y), 0.01))
+	var k := minf((half_x - 6.0) / maxf(absf(d.x), 0.01), (centre.y + LxView.pad_y() - 6.0) / maxf(absf(d.y), 0.01))
 	var at: Vector2 = (centre + d * minf(k, 1.0)).round()
 	var h := 3 if big else 2
 	draw_rect(Rect2(at - Vector2(h, h), Vector2(h * 2 + 1, h * 2 + 1)), _c("night"))
@@ -382,7 +385,11 @@ func _draw_banners() -> void:
 	# A dark band under the words, so damage numbers and swarm sparks behind them never read as letters.
 	var band_h := 28.0 if str(b["sub"]) != "" else 16.0
 	var band := Color(_c("void"), 0.72 * p)
-	draw_rect(Rect2(0.0, 41.0, VIEW.x, band_h), band)
+	if LxView.look:
+		draw_set_transform(Vector2(0, -LxView.pad_y()))
+		draw_rect(Rect2(-LxView.pad(), 41.0, LxView.width(), band_h), band)
+	else:
+		draw_rect(Rect2(0.0, 41.0, VIEW.x, band_h), band)
 	LxPixelFont.draw_faded(self, str(b["text"]), Vector2(VIEW.x * 0.5, 44.0), p, str(b["colour"]), 2,
 		HORIZONTAL_ALIGNMENT_CENTER)
 	if str(b["sub"]) != "":

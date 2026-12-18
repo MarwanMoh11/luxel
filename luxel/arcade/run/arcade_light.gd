@@ -68,7 +68,7 @@ func reset() -> void:
 func _read_table() -> void:
 	if not sheets.is_empty() or not FileAccess.file_exists(TABLE):
 		return
-	var atlas: Texture2D = load(ATLAS) as Texture2D
+	var atlas := LxHdArt.wrap(ATLAS, load(ATLAS) as Texture2D)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
 	var table: Dictionary = data.get("sheets", {})
 	for name: String in table:

@@ -174,12 +174,13 @@ func draw(ci: Node2D) -> void:
 			int(record.get("best_combo", 0))]), VIEW.x * 0.5, 55.0, c("stone"))
 	else:
 		LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_FIRST"), VIEW.x * 0.5, 51.0, c("stone"))
-	DRAW.bank(ci, META.gold(), 314.0, 4.0)
+	DRAW.bank(ci, META.gold(), 314.0 + (LxView.pad() if LxView.look else 0.0), 4.0 - LxView.pad_y())
 	if META.lamplighter():
-		LxPixelFont.draw(ci, LxStrings.text("ARCADE_M_LAMPLIGHTER"), Vector2(6.0, 4.0), c("gold"))
+		LxPixelFont.draw(ci, LxStrings.text("ARCADE_M_LAMPLIGHTER"), Vector2(6.0 - (LxView.pad() if LxView.look else 0.0), 4.0 - LxView.pad_y()), c("gold"))
 	for i in rows.size():
 		_draw_row(ci, i)
-	HS.table(ci, TABLE_X, 314.0, TABLE_Y, 7.0, -1, elapsed, true)
+	var shift := LxView.pad() if LxView.look else 0.0
+	HS.table(ci, TABLE_X + shift, 314.0 + shift, TABLE_Y, 7.0, -1, elapsed, true)
 	var hint := _hint(rows[screens.sel])
 	LxPixelFont.draw_centered(ci, hint[0], VIEW.x * 0.5, 148.0, c(hint[1]))
 	LxPixelFont.draw_centered(ci, LxStrings.text("ARCADE_M_START_HINT"), VIEW.x * 0.5, 162.0, c("mauve"))

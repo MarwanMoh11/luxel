@@ -199,8 +199,7 @@ def paint(grid: list[list[str]], meta: dict):
     C.lawn_mask = C.land & ~C.wallvis & ~C.water & ~C.bridge & ~C.main_road & ~C.side_road & ~C.bowl_floor \
         & ~C.px("court_paving") & ~C.px("glass_floor") & ~C.px("launch_pad") & ~C.px("foundry_stair") & ~feet
     bi.lawn_details(C)
-    bi.paint_narrows(C)
-    bi.paint_shadows(C)
+    bi.paint_shadows(C)  # paint_narrows was removed from bell_isle.py (NATURALEDGE, Dec 17)
     bi.paint_bridges(C)
     bi.paint_edges(C)
     sky.paint_skirt(C)

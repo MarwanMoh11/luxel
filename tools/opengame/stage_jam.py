@@ -5,7 +5,7 @@ Run from the project root: python3 tools/opengame/stage_jam.py
 """
 import os, re, shutil, subprocess
 
-STAGE = "publish/opengame/stage"
+STAGE = os.environ.get("STAGE", "publish/opengame/stage") # export_jam.sh passes its own (a scratch trial)
 HERE = "tools/opengame"
 
 PROJECT = """config_version=5
@@ -72,7 +72,10 @@ def jam_preset() -> str:
 
 def main() -> None:
 	os.makedirs(STAGE, exist_ok=True)
-	subprocess.run(["rsync", "-a", "--delete", "--exclude", "editor/", "--exclude", ".DS_Store", "luxel/", STAGE + "/luxel/"], check=True)
+	# WIDE=1 (export_jam.sh): the wide look's 2x art twins ship too (luxel/art_wide/); else they stay out of the pack.
+	wide = os.environ.get("WIDE") == "1"
+	skip = ["--exclude", "editor/", "--exclude", ".DS_Store"] + ([] if wide else ["--exclude", "art_wide/"])
+	subprocess.run(["rsync", "-a", "--delete"] + skip + ["luxel/", STAGE + "/luxel/"], check=True)
 	subprocess.run(["rsync", "-a", "--delete", HERE + "/jam_web/", STAGE + "/jam_web/"], check=True)
 	# Imports: reuse what the main project already imported for luxel/ (same res:// paths), so only new files import.
 	if not os.path.isdir(STAGE + "/.godot/imported") and os.path.isdir(".godot/imported"):

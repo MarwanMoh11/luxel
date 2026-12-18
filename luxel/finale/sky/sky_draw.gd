@@ -83,7 +83,11 @@ static func glow(ci: CanvasItem, c: Vector2, r: float, color: Color) -> void:
 
 
 ## Filled convex silhouettes in whole world-pixel scanlines. Never rasterize a diagonal at display resolution.
+## WIDE LOOK: on the 2x art grid (half world px scanlines), as the 2x art round them (LxSkyDraw.fine()).
 static func polygon(ci: CanvasItem, points: PackedVector2Array, color: Color) -> void:
+	if fine() > 1.0:
+		_polygon_fine(ci, points, color, fine())
+		return
 	var lo := INF
 	var hi := -INF
 	for p: Vector2 in points:
@@ -105,10 +109,52 @@ static func polygon(ci: CanvasItem, points: PackedVector2Array, color: Color) ->
 
 
 static func oval(ci: CanvasItem, center: Vector2, rx: float, ry: float, color: Color) -> void:
+	if fine() > 1.0: # the same oval (rows -ry..ry, half widths rounded) on the 2x art grid
+		var dd: float = fine()
+		var u: float = 1.0 / dd
+		var c0: Vector2 = center.round() + Vector2(0.5, 0.5)
+		var by: float = float(floori(ry)) + 0.5
+		var bx: float = rx + 0.5
+		for row: int in range(roundi((c0.y - by) * dd), roundi((c0.y + by) * dd)):
+			var v: float = ((float(row) + 0.5) * u - c0.y) / maxf(1.0, ry)
+			var hw: float = bx * sqrt(maxf(0.0, 1.0 - v * v))
+			var xa: float = roundf((c0.x - hw) * dd) * u
+			var xb: float = roundf((c0.x + hw) * dd) * u
+			if xb > xa:
+				ci.draw_rect(Rect2(xa, float(row) * u, xb - xa, u), color)
+		return
 	var at := center.round()
 	for y: int in range(-floori(ry), floori(ry) + 1):
 		var x := roundf(rx * sqrt(maxf(0.0, 1.0 - y * y / maxf(1.0, ry * ry))))
 		ci.draw_rect(Rect2(at + Vector2(-x, y), Vector2(2 * x + 1, 1)), color)
+
+
+## WIDE LOOK (round 2): 2 while the look is on (silhouettes on the 2x art grid), else 1 (every shape as before).
+static func fine() -> float:
+	return 2.0 if LxWideLook.on() else 1.0
+
+
+static func _polygon_fine(ci: CanvasItem, points: PackedVector2Array, color: Color, dd: float) -> void:
+	var lo := INF
+	var hi := -INF
+	for p: Vector2 in points:
+		lo = minf(lo, p.y)
+		hi = maxf(hi, p.y)
+	var u: float = 1.0 / dd
+	for row: int in range(floori(lo * dd), ceili(hi * dd)):
+		var y := (float(row) + 0.5) * u
+		var left := INF
+		var right := -INF
+		var prev := points[-1]
+		for p: Vector2 in points:
+			if (prev.y <= y) != (p.y <= y):
+				var x := lerpf(prev.x, p.x, (y - prev.y) / (p.y - prev.y))
+				left = minf(left, x)
+				right = maxf(right, x)
+			prev = p
+		if right >= left:
+			var xa: float = floorf(left * dd) * u
+			ci.draw_rect(Rect2(xa, float(row) * u, maxf(u, ceilf(right * dd) * u - xa), u), color)
 
 
 static func outline(ci: CanvasItem, points: PackedVector2Array, color: Color) -> void:

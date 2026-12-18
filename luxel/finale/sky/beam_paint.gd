@@ -10,18 +10,18 @@ const Px := preload("res://luxel/finale/sky/beam_px.gd")
 
 
 ## Half-widths (left, right) at row y and how far along (0 at the source, 1 at the clash).
-static func profile(y: int, y_src: int, y_end: int, w: float, t: float, dirn: int, sd: float) -> Vector3:
+static func profile(y: float, y_src: int, y_end: int, w: float, t: float, dirn: int, sd: float, dd: float = 1.0) -> Vector3:
 	var L: float = maxf(1.0, absf(float(y_end - y_src)))
-	var s: float = absf(float(y - y_src)) / L
+	var s: float = absf(y - float(y_src)) / L
 	var base: float = w * (0.35 + 0.65 * pow(s, 0.6))
-	var flow: float = float((y - y_src) * dirn)
+	var flow: float = (y - float(y_src)) * float(dirn)
 	var bulge: float = 0.0
 	for k: int in 2: # two bulges travel toward the clash
 		var pos: float = fposmod(t * 7.0 + float(k) * L * 0.5 + sd, L + 20.0) - 10.0
 		bulge += 2.2 * exp(-pow((flow - pos) / 5.0, 2.0))
 	var wl: float = base + bulge + 1.3 * sin(flow * 0.45 - t * 1.9 + sd) + 0.8 * sin(flow * 0.17 - t * 0.7)
 	var wr: float = base + bulge + 1.3 * sin(flow * 0.41 - t * 2.1 + sd + 2.0) + 0.8 * sin(flow * 0.21 - t * 0.9 + 1.0)
-	return Vector3(maxf(1.0, roundf(wl)), maxf(1.0, roundf(wr)), s)
+	return Vector3(maxf(1.0, roundf(wl * dd) / dd), maxf(1.0, roundf(wr * dd) / dd), s)
 
 
 ## 0 at the very end, 1 once L rows in: a round cap instead of a flat cut.
@@ -63,6 +63,10 @@ static func gold_beam(ci: CanvasItem, src: Vector2i, top: Vector2i, w: float, t:
 	if top.y >= src.y:
 		return
 	var cols: Array = [Px.c("jade"), Px.c("lime"), Px.c("gold"), Px.c("mint"), Px.c("cream")]
+	if Px.fine() > 1.0:
+		_gold_fine(ci, src, top, w, t, cols, Px.fine())
+		_tongues(ci, src, top, top.y, src.y - 4, src.y, top.y, w, t, ti, [Px.c("lime"), Px.c("jade")], -1, 6, 1, 0.0, false)
+		return
 	for y: int in range(top.y - 3, src.y + 1):
 		var pr: Vector3 = profile(maxi(top.y, y), src.y, top.y, w, t, -1, 0.0)
 		var k: float = dome(float(y - (top.y - 3)), 7.0) # round head at the far end
@@ -75,10 +79,10 @@ static func gold_beam(ci: CanvasItem, src: Vector2i, top: Vector2i, w: float, t:
 	_tongues(ci, src, top, top.y, src.y - 4, src.y, top.y, w, t, ti, [Px.c("lime"), Px.c("jade")], -1, 6, 1, 0.0, false)
 
 
-static func _dark_prof(y: int, mouth_y: int, bot: int, w: float, t: float) -> Vector3:
-	var pr: Vector3 = profile(y, mouth_y, bot, w + 2.0, t, 1, 3.0)
-	var flare: float = maxf(0.0, 12.0 - float(y - mouth_y)) # leaves the full width of his mouth, then gathers
-	return Vector3(maxf(pr.x, roundf(pr.x + flare * 0.8)), maxf(pr.y, roundf(pr.y + flare * 0.8)), pr.z)
+static func _dark_prof(y: float, mouth_y: int, bot: int, w: float, t: float, dd: float = 1.0) -> Vector3:
+	var pr: Vector3 = profile(y, mouth_y, bot, w + 2.0, t, 1, 3.0, dd)
+	var flare: float = maxf(0.0, 12.0 - (y - float(mouth_y))) # leaves the full width of his mouth, then gathers
+	return Vector3(maxf(pr.x, roundf((pr.x + flare * 0.8) * dd) / dd), maxf(pr.y, roundf((pr.y + flare * 0.8) * dd) / dd), pr.z)
 
 
 ## His beam: wells up out of his throat as a dome across his whole mouth, down to the clash (bot).
@@ -87,6 +91,10 @@ static func dark_beam(ci: CanvasItem, mouth: Vector2i, bot: Vector2i, w: float, 
 		return
 	var ice: Color = Px.c("ice")
 	var D: Array = [Px.c("night"), Px.c("sky"), Px.c("blue"), Px.c("deep"), Px.c("void")]
+	if Px.fine() > 1.0:
+		_dark_fine(ci, mouth, bot, w, t, ti, D, ice, Px.fine())
+		_tongues(ci, mouth, bot, mouth.y + 4, bot.y, mouth.y, bot.y, w, t, ti, [Px.c("sky"), Px.c("ice")], 1, 6, 2, 3.0, true)
+		return
 	for y: int in range(mouth.y - 6, bot.y + 1):
 		var pr: Vector3 = _dark_prof(maxi(mouth.y, y), mouth.y, bot.y, w, t)
 		var k: float = dome(float(y - (mouth.y - 6)), 9.0)
@@ -102,6 +110,57 @@ static func dark_beam(ci: CanvasItem, mouth: Vector2i, bot: Vector2i, w: float, 
 		if (y + ti + 1) % 3 == 0:
 			Px.dot(ci, x + int(wr), y, ice)
 	_tongues(ci, mouth, bot, mouth.y + 4, bot.y, mouth.y, bot.y, w, t, ti, [Px.c("sky"), Px.c("ice")], 1, 6, 2, 3.0, true)
+
+
+# ---- WIDE LOOK: the beams' rows on the 2x art grid (half a world px); same shapes, finer steps -------------------
+
+static func _cxf(y: float, a: Vector2i, b: Vector2i, dd: float) -> float:
+	var x: float = float(a.x)
+	if a.y != b.y:
+		x = lerpf(float(a.x), float(b.x), clampf((y - float(a.y)) / float(b.y - a.y), 0.0, 1.0))
+	return roundf((x + 0.5) * dd) / dd # the beam's centre line (classic: the middle of pixel column x)
+
+
+static func _row_fine(ci: CanvasItem, xc: float, y: float, wl: float, wr: float, cols: Array, fr: Array, dd: float) -> void:
+	var u: float = 1.0 / dd
+	for i: int in cols.size():
+		var l: float = maxf(0.0, roundf(wl * float(fr[i]) * dd) * u)
+		var r: float = maxf(0.0, roundf(wr * float(fr[i]) * dd) * u)
+		ci.draw_rect(Rect2(xc - u * 0.5 - l, y, l + r + u, u), cols[i])
+
+
+static func _gold_fine(ci: CanvasItem, src: Vector2i, top: Vector2i, w: float, t: float, cols: Array, dd: float) -> void:
+	var u: float = 1.0 / dd
+	for row: int in range(roundi(float(top.y - 3) * dd), roundi(float(src.y + 1) * dd)):
+		var y: float = float(row) * u
+		var pr: Vector3 = profile(maxf(float(top.y), y), src.y, top.y, w, t, -1, 0.0, dd)
+		var k: float = dome(y - float(top.y - 3), 7.0)
+		var wl: float = roundf(pr.x * k * dd) * u
+		var wr: float = roundf(pr.y * k * dd) * u
+		if wl + wr <= 0.0:
+			continue
+		var ring: bool = fposmod(float(src.y) - y - t * 3.0, 9.0) < 2.0
+		_row_fine(ci, _cxf(y, src, top, dd), y, wl, wr, cols, [1.0, 0.82, 0.6, 0.38 + (0.12 if ring else 0.0), 0.18 + (0.1 if ring else 0.0)], dd)
+
+
+static func _dark_fine(ci: CanvasItem, mouth: Vector2i, bot: Vector2i, w: float, t: float, ti: int, D: Array, ice: Color, dd: float) -> void:
+	var u: float = 1.0 / dd
+	for row: int in range(roundi(float(mouth.y - 6) * dd), roundi(float(bot.y + 1) * dd)):
+		var y: float = float(row) * u
+		var pr: Vector3 = _dark_prof(maxf(float(mouth.y), y), mouth.y, bot.y, w, t, dd)
+		var k: float = dome(y - float(mouth.y - 6), 9.0)
+		var wl: float = roundf(pr.x * k * dd) * u
+		var wr: float = roundf(pr.y * k * dd) * u
+		if wl + wr <= 0.0:
+			continue
+		var ring: bool = fposmod(y - float(mouth.y) - t * 3.0, 9.0) < 2.0
+		var xc: float = _cxf(y, mouth, bot, dd)
+		_row_fine(ci, xc, y, wl + u, wr + u, D, [1.0, 0.86, 0.7 if ring else 0.62, 0.5, 0.32], dd)
+		var fy: int = floori(y)
+		if (fy + ti) % 3 == 0: # the flickering ice edge: one art px inside the outer band
+			ci.draw_rect(Rect2(xc - u * 0.5 - wl, y, u, u), ice)
+		if (fy + ti + 1) % 3 == 0:
+			ci.draw_rect(Rect2(xc + u * 0.5 + wr - u, y, u, u), ice)
 
 
 ## A jagged bolt of 4 steps (ice on his side, lime on Wick's).

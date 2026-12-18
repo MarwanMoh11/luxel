@@ -63,7 +63,7 @@ static func make(o: LxTellOverlay) -> LxTellPix:
 ## (the texture must be repainted and redrawn there).
 func where(o: CanvasItem) -> Array:
 	var v: Viewport = o.get_viewport()
-	var view: Rect2 = v.get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, v.get_visible_rect().size)
+	var view: Rect2 = v.get_canvas_transform().affine_inverse() * LxPresent.veil_rect(v, v.get_visible_rect().size) # PERF: the seen view only
 	var o0: Vector2i = Vector2i(floori(view.position.x), floori(view.position.y)) - Vector2i(MARGIN, MARGIN)
 	var sz: Vector2i = Vector2i(ceili(view.end.x), ceili(view.end.y)) + Vector2i(MARGIN, MARGIN) - o0
 	sz = Vector2i(clampi(sz.x, 4, MAX_PX), clampi(sz.y, 4, MAX_PX))

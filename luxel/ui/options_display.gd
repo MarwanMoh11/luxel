@@ -7,7 +7,12 @@ extends RefCounted
 ##
 ## Settings (defaults in LxSaveService.default_settings(); read back through the getters below, which clamp):
 ##   vsync "on" | "adaptive" | "off"; frame_cap 0 (off) | 60 | 120 | 144 | 165 | 240 | -1 (match display);
-##   smooth_motion bool; picture "full" | "balanced" | "pixel"; scaling "fill" | "pixel_perfect".
+##   smooth_motion bool; picture "auto" | "full" | "balanced" | "pixel"; scaling "fill" | "pixel_perfect".
+##   AUTO (the default since PERF 2026-12-18, LxQuality): the canvas follows this device's measured frame times. A
+##   settings file from before AUTO saved "full" only because it was the default then ("picture_v" < 2): it reads AUTO.
+##   look "classic" | "wide" (LxWideLook, docs/fullgame/hdlook/wide/VIEW.md): not on phones; in jam mode only in a
+##   WIDE=1 jam build (LxWideLook.jam_row()). ui_scale 0 (AUTO, the largest that fits) .. 3 steps smaller (LxUiScale,
+##   docs/fullgame/hdlook/wide/round2/UI.md): shown only while the look is on (it does nothing in the classic look).
 ##
 ## LxInterp (luxel/core/frame_interp.gd) and LxPresent (luxel/core/present.gd) are built by other packages, so they
 ## are never named in code (this file parses without them): _target() finds them as an autoload node or a global
@@ -19,21 +24,23 @@ extends RefCounted
 ## A command-line flag wins over the saved setting: `interp=` leaves LxInterp alone, `hires=` / `mult=` the picture,
 ## `fill=` the scaling, `--max-fps` / `--disable-vsync` the pacing.
 
-const ROWS_ALL: Array[String] = ["vsync", "frame_cap", "smooth_motion", "picture", "scaling"]
+const ROWS_ALL: Array[String] = ["vsync", "frame_cap", "smooth_motion", "picture", "scaling", "look", "ui_scale"]
 const VSYNC_MODES: Array[String] = ["on", "adaptive", "off"]
 const CAPS: Array[int] = [0, 60, 120, 144, 165, 240, -1]
-const PICTURES: Array[String] = ["full", "balanced", "pixel"]
+const PICTURES: Array[String] = ["auto", "full", "balanced", "pixel"]
 const SCALINGS: Array[String] = ["fill", "pixel_perfect"]
 const DEFAULTS: Dictionary = {
-	"vsync": "on", "frame_cap": -1, "smooth_motion": true, "picture": "full", "scaling": "fill",
+	"vsync": "on", "frame_cap": -1, "smooth_motion": true, "picture": "auto", "scaling": "fill",
 }
-const MOBILE_PICTURE: String = "balanced" # phones default to LxPresent.MOBILE_MULT (2), AUDIT 3B
+const MOBILE_PICTURE: String = "auto" # phones: AUTO starts them at LxPresent.MOBILE_MULT (2), AUDIT 3B
 const LABEL_KEYS: Dictionary = {
 	"vsync": "OPT_VSYNC", "frame_cap": "OPT_FRAME_CAP", "smooth_motion": "OPT_SMOOTH_MOTION",
-	"picture": "OPT_PICTURE", "scaling": "OPT_SCALING",
+	"picture": "OPT_PICTURE", "scaling": "OPT_SCALING", "look": "OPT_LOOK", "ui_scale": "OPT_UI_SCALE",
 }
+const LOOK_KEYS: Dictionary = {"classic": "OPT_LOOK_CLASSIC", "wide": "OPT_LOOK_WIDE"}
 const VSYNC_KEYS: Dictionary = {"on": "OPT_ON", "adaptive": "OPT_VSYNC_ADAPTIVE", "off": "OPT_OFF"}
-const PICTURE_KEYS: Dictionary = {"full": "OPT_PIC_FULL", "balanced": "OPT_PIC_BALANCED", "pixel": "OPT_PIC_PIXEL"}
+const PICTURE_KEYS: Dictionary = {"auto": "OPT_PIC_AUTO", "full": "OPT_PIC_FULL", "balanced": "OPT_PIC_BALANCED", "pixel": "OPT_PIC_PIXEL"}
+const PICTURE_V: int = 2 # "picture_v": 2 = the player picked PICTURE themself (a "full" from before AUTO reads AUTO)
 const SCALING_KEYS: Dictionary = {"fill": "OPT_SCALE_FILL", "pixel_perfect": "OPT_SCALE_PIXEL"}
 const BALANCED_MULT: int = 2 # canvas multiplier for "balanced" (AUDIT 3B: m = 2 on phones and web)
 
@@ -60,6 +67,10 @@ static func rows_for(web: bool, mobile: bool) -> Array[String]:
 			continue
 		if mobile and rid == "scaling":
 			continue
+		if rid == "look" and (mobile or (LxDemo.jam() and not LxWideLook.jam_row())): # a classic jam build's Options stay as they are
+			continue
+		if rid == "ui_scale" and (mobile or not LxWideLook.on()): # the UI scale only does something in the wide look
+			continue
 		out.append(rid)
 	return out
 
@@ -77,8 +88,18 @@ static func value(cfg: Dictionary, row_id: String) -> String:
 			if cap < 0: return LxStrings.text("OPT_CAP_DISPLAY")
 			return LxStrings.fmt("OPT_FPS_FMT", [cap])
 		"smooth_motion": return LxStrings.text("OPT_ON" if smooth_motion(cfg) else "OPT_OFF")
-		"picture": return LxStrings.text(str(PICTURE_KEYS[picture(cfg)]))
+		"picture":
+			if picture(cfg) == "pixel" and LxWideLook.on(): return LxStrings.text("OPT_PIC_PIXEL_WIDE")
+			return LxStrings.text(str(PICTURE_KEYS[picture(cfg)]))
 		"scaling": return LxStrings.text(str(SCALING_KEYS[scaling(cfg)]))
+		"look":
+			if LxWideLook.arg() >= 0: # the command line set it: the row shows what is on
+				return LxStrings.text(str(LOOK_KEYS["wide" if LxWideLook.on() else "classic"]))
+			return LxStrings.text(str(LOOK_KEYS[LxWideLook.look_of(cfg)]))
+		"ui_scale":
+			var n: int = LxUiScale.screen_px()
+			if n <= 0: return LxStrings.text("OPT_UI_AUTO")
+			return LxStrings.fmt("OPT_UI_AUTO_FMT" if (LxUiScale.step_of(cfg) == 0 and LxUiScale._forced <= 0) else "OPT_UI_FMT", [n])
 	return ""
 
 
@@ -92,8 +113,14 @@ static func adjust(cfg: Dictionary, row_id: String, dir: int) -> bool:
 			var i: int = (CAPS.find(frame_cap(cfg)) + step + CAPS.size()) % CAPS.size()
 			cfg[row_id] = CAPS[i]
 		"smooth_motion": cfg[row_id] = not smooth_motion(cfg)
-		"picture": cfg[row_id] = _cycle_s(PICTURES, picture(cfg), step)
+		"picture":
+			cfg[row_id] = _cycle_s(PICTURES, picture(cfg), step)
+			cfg["picture_v"] = PICTURE_V
 		"scaling": cfg[row_id] = _cycle_s(SCALINGS, scaling(cfg), step)
+		"look": cfg[row_id] = _cycle_s(LxWideLook.LOOKS, LxWideLook.look_of(cfg), step)
+		"ui_scale": # right = bigger: steps count down from AUTO (the largest), wrapping
+			var nsteps: int = maxi(1, LxUiScale.choices.size()) if LxUiScale.on() else LxUiScale.STEPS
+			cfg[row_id] = (mini(LxUiScale.step_of(cfg), nsteps - 1) - step + nsteps) % nsteps
 	apply(cfg)
 	return true
 
@@ -123,10 +150,13 @@ static func smooth_motion(cfg: Dictionary) -> bool:
 
 static func picture(cfg: Dictionary) -> String:
 	var v: String = str(cfg.get("picture", default_picture()))
+	var pv: Variant = cfg.get("picture_v", 0)
+	if v == "full" and int(pv if (pv is int or pv is float) else 0) < PICTURE_V:
+		return "auto" # saved before AUTO existed: FULL was only the default
 	return v if PICTURES.has(v) else default_picture()
 
 
-## FULL RES on desktop and web; BALANCED on phones (fill-rate: AUDIT 3B starts phones at a 2x canvas).
+## AUTO everywhere (LxQuality picks x4 desktop, x2 web and phones, x1 on a software renderer, then measures).
 static func default_picture() -> String:
 	return MOBILE_PICTURE if OS.has_feature("mobile") else str(DEFAULTS["picture"])
 
@@ -164,7 +194,7 @@ static func apply(cfg: Dictionary, force: bool = false, targets: Dictionary = {}
 		var pic: String = picture(cfg)
 		var relay: bool = false
 		if not _arg_set(args, "hires=") and not _arg_set(args, "mult="):
-			var mult: int = 0 if pic == "full" else (BALANCED_MULT if pic == "balanced" else 1)
+			var mult: int = 0 if pic in ["full", "auto"] else (BALANCED_MULT if pic == "balanced" else 1)
 			out["picture"] = _switch(present, "set_picture", [pic], {"mult": mult})
 			relay = out["picture"] != "set_picture"
 		if not _arg_set(args, "fill="):
@@ -177,6 +207,12 @@ static func apply(cfg: Dictionary, force: bool = false, targets: Dictionary = {}
 		if relay and _has_method(present, "relayout"):
 			present.call("relayout")
 			out["relayout"] = true
+	if targets.is_empty() and cfg.has(LxWideLook.SETTING):
+		LxWideLook.apply_setting(cfg) # the LOOK row (the command line wins; a no-op when it already matches)
+		out["look"] = LxWideLook.on()
+	if targets.is_empty():
+		LxUiScale.apply_setting(cfg) # the UI SCALE row (a relayout only when it changed)
+		out["ui_scale"] = LxUiScale.step
 	last_applied = out
 	return out
 

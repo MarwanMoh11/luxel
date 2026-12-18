@@ -71,7 +71,7 @@ func _rows_for_tab(tab: int) -> Array[String]:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
+	event = LxView.local_event(self, event) # wide mode: the UI layer sits LxView.pad() px right (the UI scale: UI.md)
 	if not visible:
 		return
 	if event is InputEventMouseMotion:

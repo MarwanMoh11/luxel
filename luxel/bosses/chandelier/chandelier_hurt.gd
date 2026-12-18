@@ -31,6 +31,7 @@ var impacts: Array[Dictionary] = [] # {p, t, flip}
 var shards: Array[Dictionary] = [] # {p, v, floor, t, life, bounced, col}
 var _impact_cd: float = 0.0
 var _tex: Texture2D = null
+var _tex_stamp: int = 0 # LxLookSwap.stamp when _tex was loaded
 var _node: Node2D = null
 
 
@@ -148,8 +149,10 @@ func _ensure_node(b: LxChandelierBoss) -> void:
 
 
 func _draw(ci: Node2D) -> void:
+	if _tex != null and LxLookSwap.stale(_tex_stamp): _tex = null # the LOOK changed mid-fight (round 2 UI.md item 9)
 	if _tex == null and ResourceLoader.exists(IMPACT_PNG):
-		_tex = load(IMPACT_PNG) as Texture2D
+		_tex_stamp = LxLookSwap.stamp
+		_tex = LxHdArt.wrap(IMPACT_PNG, load(IMPACT_PNG) as Texture2D) # the wide look's twin (hd_art.gd)
 	var fred: bool = LxHudFx.flash_reduced()
 	for s: Dictionary in shards:
 		var p: Vector2 = (s["p"] as Vector2).round()

@@ -165,8 +165,8 @@ func _draw_hud_badge() -> void:
 	if nar is Object and is_instance_valid(nar) and (nar as Object).has_method("is_letterbox_on") and bool((nar as Object).call("is_letterbox_on")):
 		return
 	var st: LxGameState = rule._get_state()
-	var y0: float = 22.0 if (st != null and st.max_hearts > 6) else 15.0
-	var x0: float = 5.0
+	var y0: float = (22.0 if (st != null and st.max_hearts > 6) else 15.0) + LxView.hud_top() # under the hearts, at the
+	var x0: float = 5.0 + (LxView.hud_left() if LxView.look else 0.0) # real top-left corner in the wide look (else as before)
 	var is_mid: bool = rule.is_midnight()
 	var has_echo: bool = rule.has_echo_clapper()
 	var has_hood: bool = rule.has_shutter_hood()

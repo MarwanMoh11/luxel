@@ -7,7 +7,9 @@
 Built from his own frames: the `brace` back pose (arms up on the chain, the chain above his hands erased) over the
 `fly` back pose (its beating wings), shifted a pixel so the wings sit at his shoulders. 44 x 40 frames, anchor
 (22, 36). The same frames fill front / back / side (only the back is used: he faces the Keeper). Every existing row
-is copied untouched, so every old frame stays byte-identical. Re-running replaces only this row.
+is copied untouched, so every old frame stays byte-identical. Re-running replaces only this row (and drops the rows
+below it: then run wick_side.py and wick_wings.py again). The back pads are cleared (wick_wings.pads_open): they are
+the wings, open behind him.
 
 Run from the repo root:  uv run --no-project --with pillow python tools/epic/creatures/wick_clash.py
 """
@@ -16,7 +18,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import sys
+
 from PIL import Image
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ROOT = Path(__file__).resolve().parents[3]
 PNG = ROOT / "luxel/art/wick/wick.png"
@@ -40,7 +47,8 @@ def main() -> None:
     fly = frames(sheet, anims, "fly")
     out_frames = []
     for i in range(6):
-        b = brace[i % len(brace)].copy()
+        import wick_wings  # the pads on his back are the wings: open in flight (Marwan 2026-12-18)
+        b = wick_wings.pads_open(brace[i % len(brace)])
         px = b.load()
         for y in range(HAND_Y):                       # the chain above his hands
             for x in range(FW):

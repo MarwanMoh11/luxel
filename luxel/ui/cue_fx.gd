@@ -121,11 +121,12 @@ static func mouse(ci: CanvasItem, center: Vector2, right_btn: bool, pressed: boo
 ## A 1 px chevron at the screen edge pointing toward an off-screen `target_sp` (screen px), with an optional 1 px dot of
 ## `inner` colour behind the tip (what it points at). `margin` px in from the edge.
 static func edge_pointer(ci: CanvasItem, target_sp: Vector2, color: Color, a: float, inner: Color = Color(0.0, 0.0, 0.0, 0.0), margin: float = 6.0) -> void:
-	var c := Vector2(LxView.width() * 0.5 - LxView.pad(), 90.0)
+	var c := Vector2(LxView.ui_width() * 0.5 - LxView.ui_pad(), 90.0) # the view's centre in the centred UI layer (wide look too)
+	if LxUiScale.on(): c.y = LxView.ui_height() * 0.5 - LxView.ui_pad_y() # the UI scale's view (UI.md)
 	var d: Vector2 = target_sp - c
 	if d.length_squared() < 1.0: return
-	var lo := Vector2(margin - LxView.pad(), margin + 2.0)
-	var hi := Vector2(LxView.width() - LxView.pad() - margin, 180.0 - margin - 2.0)
+	var lo := Vector2(margin - LxView.ui_pad(), margin + 2.0 - LxView.ui_pad_y())
+	var hi := Vector2(LxView.ui_width() - LxView.ui_pad() - margin, LxView.BASE_H - margin - 2.0 + LxView.ui_pad_y())
 	var t: float = INF
 	if absf(d.x) > 0.001: t = minf(t, ((hi.x if d.x > 0.0 else lo.x) - c.x) / d.x)
 	if absf(d.y) > 0.001: t = minf(t, ((hi.y if d.y > 0.0 else lo.y) - c.y) / d.y)

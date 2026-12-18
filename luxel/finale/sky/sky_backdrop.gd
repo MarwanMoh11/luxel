@@ -34,8 +34,8 @@ var _clouds_near: Array[Vector4] = []
 
 
 func _ready() -> void:
-	_night = load(NIGHT_TEX) as Texture2D
-	_day = load(DAWN_TEX) as Texture2D
+	_night = LxHdArt.wrap(NIGHT_TEX, load(NIGHT_TEX) as Texture2D) # the wide look's 2x twins (off: as loaded)
+	_day = LxHdArt.wrap(DAWN_TEX, load(DAWN_TEX) as Texture2D)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
 	for i: int in 14:
@@ -87,6 +87,11 @@ static func c(key: String, a: float = 1.0) -> Color:
 	var col: Color = LxPalette.color(key)
 	col.a = a
 	return col
+
+
+## The cloud atlas, or its 2x twin with the wide look (LxHdArt caches it).
+static func _cloud_tex() -> Texture2D:
+	return LxHdArt.wrap(CLOUDS.resource_path, CLOUDS)
 
 
 func island_origin() -> Vector2:
@@ -175,10 +180,10 @@ func _cloud(at: Vector2, index: int, alpha: float) -> void:
 	var src := Rect2(Vector2((index % 3) * 112, floori(index / 3.0) * 36), Vector2(112, 36))
 	var dst := Rect2(at.round() - Vector2(56, 18), src.size)
 	if dawn < 1.0:
-		draw_texture_rect_region(CLOUDS, dst, src, Color(1, 1, 1, alpha * (1.0 - dawn)))
+		draw_texture_rect_region(_cloud_tex(), dst, src, Color(1, 1, 1, alpha * (1.0 - dawn)))
 	if dawn > 0.0:
 		src.position.y += 72
-		draw_texture_rect_region(CLOUDS, dst, src, Color(1, 1, 1, alpha * dawn))
+		draw_texture_rect_region(_cloud_tex(), dst, src, Color(1, 1, 1, alpha * dawn))
 
 
 func _clouds(list: Array[Vector4], p: float, alpha: float, cam: Vector2) -> void:

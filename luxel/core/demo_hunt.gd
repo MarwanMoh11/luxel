@@ -515,6 +515,9 @@ class _EdgeMark extends Node2D:
 		var xf: Transform2D = vp.get_canvas_transform()
 		var sp: Vector2 = xf * tgt
 		var sr: Rect2 = vp.get_visible_rect()
+		if LxView.look: # the wide look: this layer is drawn at the UI scale (round 2, UI.md); classic left as it was
+			sp = LxView.world_to_ui(self, tgt)
+			sr = LxView.screen_rect(self)
 		var mid: Vector2 = sr.get_center()
 		var d: Vector2 = sp - mid
 		if d.length() < 1.0:

@@ -369,7 +369,7 @@ func _edge_cues(ci: CanvasItem) -> void:
 	var vp: Viewport = get_viewport()
 	if vp == null:
 		return
-	var view: Rect2 = vp.get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, vp.get_visible_rect().size)
+	var view: Rect2 = vp.get_canvas_transform().affine_inverse() * LxPresent.veil_rect(vp, vp.get_visible_rect().size) # the seen view (not the fill's margin)
 	var wick: Vector2 = view.get_center()
 	if Lx.player != null and is_instance_valid(Lx.player):
 		wick = (Lx.player as Node2D).global_position

@@ -141,7 +141,7 @@ func tick_sim(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if offset.x != LxView.pad(): offset.x = LxView.pad() # wide mode: the 320 layout sits centred
+	if not LxView.look and offset.x != LxView.pad(): offset.x = LxView.pad() # wide mode: the 320 layout sits centred (the wide look: LxView.centre_layer)
 	if _sim_frame != Engine.get_process_frames():
 		_step(delta)
 
@@ -241,10 +241,10 @@ func _draw_on(ci: CanvasItem) -> void:
 	var y: float = 0.0
 	if on_pause:
 		x = roundf(160.0 - w * 0.5)
-		y = 168.0
+		y = 168.0 + LxView.hud_bottom()
 	else:
 		x = roundf(315.0 + LxView.hud_right() - w)
-		y = _hud_anchor_y(x)
+		y = _hud_anchor_y(x) + LxView.hud_bottom() # the bottom-right corner (the wide look's real edge)
 	var rect := Rect2(x, y, w, h)
 	# A dark pill with a 1 px biome rule along its top (no boxed border: D3_UI.md), the same weight as a prompt.
 	var a_bg: float = clampf(fade, 0.0, 1.0)

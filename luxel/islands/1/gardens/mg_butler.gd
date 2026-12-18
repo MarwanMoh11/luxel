@@ -31,7 +31,7 @@ const LOOK_TURN: float = 2.4
 const NOTICE_TURN: float = 2.0
 const SEARCH_HOLD: float = 1.4
 const ARRIVE_HOLD: float = 0.9
-const SUS_DECAY: float = 0.35
+const SUS_DECAY: float = 0.6 # 2026-12-18 easier (was 0.35): he forgets a glimpse faster
 const SUS_GLIMPSE: float = 0.06
 const ALERT_S: float = 1.1
 const RAYS: int = 24
@@ -223,12 +223,12 @@ func _sense(dt: float) -> void:
 	if d <= NEAR_R:
 		rate = 6.0
 	elif lights_point(w):
-		rate = 1.3 + 2.4 * (1.0 - d / CONE_R)
+		rate = 0.85 + 1.7 * (1.0 - d / CONE_R) # 2026-12-18 easier (was 1.3 + 2.4): more time to step back out
 	elif (moving and d <= HEAR_R) or (dashing and d <= DASH_HEAR_R):
 		rate = 3.0
 	if rate > 0.0:
 		if is_curious() or state == St.RETURN:
-			rate *= 1.4
+			rate *= 1.15
 		noticing = true
 		sus = minf(1.0, sus + rate * dt)
 		last_seen = w

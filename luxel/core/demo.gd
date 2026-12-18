@@ -381,6 +381,8 @@ func _input(event: InputEvent) -> void:
 		vp.set_input_as_handled()
 	elif event is InputEventMouseMotion or event is InputEventMouseButton or event is InputEventScreenTouch:
 		var p: Vector2 = _canvas.get_global_transform_with_canvas().affine_inverse() * (event as InputEvent).get("position")
+		if LxView.look: # the UI scale: a re-pushed pointer event goes back to the window's pixel first
+			p = LxView.local_event(_canvas, event).get("position")
 		for i: int in _btn_rects.size():
 			if _btn_rects[i].grow(3.0).has_point(p):
 				if _choice != i:
@@ -408,23 +410,28 @@ static func card_summary() -> PackedStringArray:
 
 
 func draw_card(ci: CanvasItem, opening: bool = false) -> void:
+	const Art := preload("res://luxel/ui/wide_screen_art.gd")
 	var sr: Rect2 = LxView.screen_rect(ci)
 	var cx: float = floorf(sr.position.x + sr.size.x * 0.5)
+	var room := Art.extra(ci).min(Vector2(48, 36)) if LxView.look else Vector2.ZERO
+	var panel := Rect2(cx - 120.0, 22.0, 240.0, 136.0)
+	if LxView.look:
+		panel = panel.grow_individual(floorf(room.x * 0.6), floorf(room.y * 0.7), floorf(room.x * 0.6), floorf(room.y * 0.7))
+		panel.position.y += roundf(sr.get_center().y - 90.0)
 	if opening:
 		# SKYFALL opens the same card over the last shot. Live buttons and pause start only once it unfolds.
-		LxPixelFont.draw_panel(ci, Rect2(cx - 120, 22, 240, 30), "dusk", "mauve", "night")
-		LxPixelFont.draw_centered(ci, LxStrings.text("DEMO_END_TITLE"), cx, 32.0, LxPalette.color("gold"), 2)
+		Art.panel(ci, Rect2(panel.position, Vector2(panel.size.x, 30)), "dusk", "mauve", "night")
+		LxPixelFont.draw_centered(ci, LxStrings.text("DEMO_END_TITLE"), cx, panel.position.y + 10.0, LxPalette.color("gold"), 2)
 		return
 	ci.draw_rect(sr.grow(2.0), Color(LxPalette.color("void"), 1.0 if _opaque else 0.82))
-	var panel := Rect2(cx - 120.0, 22.0, 240.0, 136.0)
-	LxPixelFont.draw_panel(ci, panel, "dusk", "mauve", "night")
-	LxPixelFont.draw_centered(ci, LxStrings.text("DEMO_END_TITLE"), cx, 32.0, LxPalette.color("gold"), 2)
-	var y: float = 52.0
+	Art.panel(ci, panel, "dusk", "mauve", "night")
+	LxPixelFont.draw_centered(ci, LxStrings.text("DEMO_END_TITLE"), cx, panel.position.y + 10.0, LxPalette.color("gold"), 2)
+	var y: float = panel.position.y + 30.0 + floorf(room.y * 0.25)
 	var won := LxFinale.enabled() and LxFinale.flag(LxFinale.FLAG_DONE)
 	var dawn_lines: Array[String] = ["EVERY STOLEN LIGHT HAS COME HOME.", "DAWN BREAKS OVER BELL ISLE."]
 	for id: String in (dawn_lines if won else CARD_LINES):
 		LxPixelFont.draw_centered(ci, id if won else LxStrings.text(id), cx, y, LxPalette.color("cream"))
-		y += 10.0
+		y += 10.0 + floorf(room.y * 0.1)
 	y += 4.0
 	for ln: String in card_summary():
 		LxPixelFont.draw_centered(ci, ln, cx, y, LxPalette.color("stone"))
@@ -433,13 +440,16 @@ func draw_card(ci: CanvasItem, opening: bool = false) -> void:
 	var buttons: Array[String] = _card_buttons()
 	var step_y: float = 13.0 if buttons.size() >= 4 else 15.0
 	var top: float = 106.0 if buttons.size() <= 2 else (96.0 if buttons.size() == 3 else 86.0)
+	if LxView.look:
+		step_y = 17.0 + minf(4, floorf(room.y / 5.0))
+		top = floorf(sr.get_center().y) + (buttons.size() - 4) * -10.0 - 3.0
 	for i: int in buttons.size():
 		var label: String = "ROAM BELL ISLE" if buttons[i] == CARD_ROAM else LxStrings.text(buttons[i])
 		var w: float = float(LxPixelFont.width(label)) + 12.0
 		var r := Rect2(cx - floorf(w * 0.5), top + step_y * i, w, 12.0)
 		_btn_rects.append(r)
 		var on: bool = i == _choice
-		LxPixelFont.draw_panel(ci, r, "night" if on else "dusk", "gold" if on else "mauve", "void")
+		Art.panel(ci, r, "night" if on else "dusk", "gold" if on else "mauve", "void")
 		LxPixelFont.draw_centered(ci, label, cx, r.position.y + 4.0, LxPalette.color("gold" if on else "cream"))
 	if not jam():
 		LxPixelFont.draw_centered(ci, "V" + LxDemoFeedback.version().to_upper(), cx, panel.end.y - 8.0, LxPalette.color("mauve"))
@@ -474,7 +484,7 @@ func draw_tag(ci: CanvasItem) -> void:
 	var moves: int = _tray_moves()
 	if moves > 0:
 		tx += 3.0 + float(moves) * TRAY_STEP
-	var tr := Rect2(floorf(tx), TAG_MARGIN.y, tw, 9.0)
+	var tr := Rect2(floorf(tx), TAG_MARGIN.y + LxView.hud_bottom(), tw, 9.0) # the wide look: the real bottom edge
 	LxPixelFont.draw_panel(ci, tr, "night", "mauve", "void")
 	LxPixelFont.draw_centered(ci, tag, tr.get_center().x, tr.position.y + 2.0, LxPalette.color("apricot"))
 

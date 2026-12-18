@@ -200,17 +200,18 @@ func draw(ci: Node2D) -> void:
 ## The light column out of the chest: wide and cream in the burst, then a steady gold shaft with motes climbing.
 func _draw_column(ci: Node2D) -> void:
 	var top := CHEST_AT.y - 14.0
+	var y0 := -LxView.pad_y()
 	var u := clampf(_t / BURST, 0.0, 1.0)
 	var w := roundf(lerpf(4.0, 22.0, u)) if _t < BURST else 14.0
 	var shaft: Color = c("gold")
 	shaft.a = 0.35 if _t >= BURST else 0.55
-	ci.draw_rect(Rect2(roundf(160.0 - w * 0.5), 0.0, w, top), shaft)
+	ci.draw_rect(Rect2(roundf(160.0 - w * 0.5), y0, w, top - y0), shaft)
 	var core: Color = c("cream" if _t < BURST else "apricot")
 	core.a = 0.6
-	ci.draw_rect(Rect2(158.0, 0.0, 4.0, top), core)
+	ci.draw_rect(Rect2(158.0, y0, 4.0, top - y0), core)
 	var e: float = screens.elapsed
 	for k in 8:
-		var y := top - fposmod(float(k) * 19.0 + e * 46.0, top)
+		var y := top - fposmod(float(k) * 19.0 + e * 46.0, top - y0)
 		var x := 160.0 + (5.0 if k % 2 == 0 else -6.0) + float(k % 3) - 1.0
 		ci.draw_rect(Rect2(roundf(x), roundf(y), 1.0, 1.0), c("cream"))
 
@@ -326,13 +327,14 @@ func _draw_sweep(ci: Node2D) -> void:
 	if _sweep < 0.0:
 		return
 	var u := _sweep / SWEEP_SECS
-	var x := roundf(lerpf(LxView.left_x(ci) - 40.0, LxView.right_x(ci) + 40.0, u))
+	var bounds := LxArcade.screen_rect(ci)
+	var x := roundf(lerpf(bounds.position.x - 40.0, bounds.end.x + 40.0, u))
 	if LxHudFx.flash_reduced():
-		ci.draw_rect(Rect2(x, 0, 2, 180), c("gold"))
+		ci.draw_rect(Rect2(x, bounds.position.y, 2, bounds.size.y), c("gold"))
 		return
 	var band: Color = c("gold")
 	band.a = 0.45 * (1.0 - u)
-	ci.draw_rect(Rect2(x - 24.0, 0, 48, 180), band)
+	ci.draw_rect(Rect2(x - 24.0, bounds.position.y, 48, bounds.size.y), band)
 	var core: Color = c("cream")
 	core.a = 0.6 * (1.0 - u)
-	ci.draw_rect(Rect2(x - 3.0, 0, 6, 180), core)
+	ci.draw_rect(Rect2(x - 3.0, bounds.position.y, 6, bounds.size.y), core)

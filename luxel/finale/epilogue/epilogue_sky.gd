@@ -23,8 +23,11 @@ static func draw_cloth(ci: CanvasItem, top: Vector2, sc: float, t: float, reduce
 	var x0: float = roundf(top.x)
 	var y0: float = roundf(top.y)
 	var wind: float = 0.0 if reduced else 1.0
-	for j: int in h:
-		var v: float = float(j) / float(h - 1)           # 0 = hood tip, 1 = hem
+	var dd: float = LxSkyDraw.fine() # WIDE LOOK: 2 = the cloth on the 2x art grid (half world px); 1 = as before
+	var u: float = 1.0 / dd
+	var rows: int = int(float(h) * dd)
+	for j: int in rows:
+		var v: float = float(j) / float(rows - 1)        # 0 = hood tip, 1 = hem
 		var hw: float
 		if v < 0.08:
 			hw = lerpf(0.5, 2.5, v / 0.08)                  # snuffer point
@@ -39,14 +42,16 @@ static func draw_cloth(ci: CanvasItem, top: Vector2, sc: float, t: float, reduce
 		else:
 			hw = lerpf(10.5, 13.5, (v - 0.70) / 0.30)       # the skirt flares to the hem
 		hw *= sc
-		var bend: float = (sway * 7.0 * sc + wind * sin(t * 2.3 + float(j) * 0.21) * 1.6 * sc) * v * v
-		var cx: float = x0 + roundf(bend)
-		var l: float = roundf(cx - hw)
-		var r: float = roundf(cx + hw)
+		var bend: float = (sway * 7.0 * sc + wind * sin(t * 2.3 + float(j) * u * 0.21) * 1.6 * sc) * v * v
+		var cx: float = x0 + roundf(bend * dd) * u
+		var l: float = roundf((cx - hw) * dd) * u
+		var r: float = roundf((cx + hw) * dd) * u
 		var ragged: bool = v > 0.93
-		for x: int in range(int(l), int(r) + 1):
-			var fx: float = (float(x) - cx) / maxf(1.0, hw)  # -1 .. 1 across the cloth
-			if ragged and int(absf(float(x) * 1.7 + roundf(t * 3.0 * wind))) % 4 == 0 and j == h - 1:
+		var yj: float = y0 + float(j) * u
+		for xi: int in range(int(l * dd), int(r * dd) + 1):
+			var x: float = float(xi) * u
+			var fx: float = (x - cx) / maxf(1.0, hw)  # -1 .. 1 across the cloth
+			if ragged and int(absf(floorf(x) * 1.7 + roundf(t * 3.0 * wind))) % 4 == 0 and j == rows - 1:
 				continue                                    # a tattered hem
 			var col: String = "night"
 			var fold: float = sin(fx * 6.5 + v * 1.5 + wind * t * 0.9)
@@ -64,16 +69,16 @@ static func draw_cloth(ci: CanvasItem, top: Vector2, sc: float, t: float, reduce
 				col = "coral" if fold > 0.0 else "wine"     # the Keeper's coral-rose hem
 			elif v > 0.86:
 				col = "rose" if fx < -0.2 else "plum"
-			ci.draw_rect(Rect2(float(x), y0 + float(j), 1.0, 1.0), _c(col, alpha))
+			ci.draw_rect(Rect2(x, yj, u, u), _c(col, alpha))
 		# the outline keeps it one shape against stars and paving
-		ci.draw_rect(Rect2(l - 1.0, y0 + float(j), 1.0, 1.0), _c("void", alpha * 0.9))
-		ci.draw_rect(Rect2(r + 1.0, y0 + float(j), 1.0, 1.0), _c("void", alpha * 0.9))
+		ci.draw_rect(Rect2(l - u, yj, u, u), _c("void", alpha * 0.9))
+		ci.draw_rect(Rect2(r + u, yj, u, u), _c("void", alpha * 0.9))
 	# the empty hood: a dark opening under the brim, and the brass clasp at the throat
 	var ho_y: float = y0 + roundf(float(h) * 0.15)
 	var ho_h: float = maxf(2.0, roundf(float(h) * 0.15))
 	var ho_w: float = maxf(2.0, roundf(7.0 * sc))
 	ci.draw_rect(Rect2(x0 - ho_w * 0.5, ho_y, ho_w, ho_h), _c("void", alpha))
-	ci.draw_rect(Rect2(x0 - ho_w * 0.5, ho_y - 1.0, ho_w, 1.0), _c("mauve", alpha))
+	ci.draw_rect(Rect2(x0 - ho_w * 0.5, ho_y - u, ho_w, u), _c("mauve", alpha)) # the brim's lit edge: one art px
 	var clasp_y: float = y0 + roundf(float(h) * 0.34)
 	ci.draw_rect(Rect2(x0 - 2.0, clasp_y, 4.0, 1.0), _c("gold", alpha))
 	ci.draw_rect(Rect2(x0 - 1.0, clasp_y + 1.0, 2.0, 1.0), _c("apricot", alpha))

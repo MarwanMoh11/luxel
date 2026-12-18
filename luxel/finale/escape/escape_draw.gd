@@ -54,6 +54,9 @@ static func px_line(ci: CanvasItem, x0: float, y0: float, x1: float, y1: float, 
 static func oval(ci: CanvasItem, cx: float, cy: float, rx: float, ry: float, c: Color) -> void:
 	if c.a <= 0.005 or rx < 0.5 or ry < 0.5:
 		return
+	if LxSkyDraw.fine() > 1.0: # WIDE LOOK: the oval on the 2x art grid
+		LxSkyDraw.oval(ci, Vector2(cx, cy), rx, ry, c)
+		return
 	var iy_max: int = int(roundf(ry))
 	var rxf: float = maxf(1.0, rx)
 	var ryf: float = maxf(1.0, ry)

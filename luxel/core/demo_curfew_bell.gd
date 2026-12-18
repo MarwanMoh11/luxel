@@ -465,6 +465,8 @@ func _draw_skip() -> void:
 		return
 	var vs: Vector2 = LxView.size() # a 320x180 layer (LxCinematic scales it with the canvas)
 	var at: Vector2 = vs - SKIP_UI_AT
+	if LxView.look: # the wide look draws this layer at the UI scale: the real screen's corner (round 2, UI.md Asks)
+		at = LxView.screen_rect(_ui).end - SKIP_UI_AT
 	var fill: float = skip_ratio()
 	for k: int in range(3):
 		var col: Color = LxPalette.PAL["gold" if fill * 3.0 > float(k) else "mauve"] as Color

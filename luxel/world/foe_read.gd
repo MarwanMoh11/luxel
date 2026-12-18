@@ -141,7 +141,7 @@ func finish(region: LxRegionLoader) -> void:
 		return
 	var w: Node2D = Lx.player as Node2D if (Lx.player != null and is_instance_valid(Lx.player) and Lx.player is Node2D) else null
 	if w != null and w.is_visible_in_tree() and w.has_meta(&"lx_rec_draws") \
-			and Engine.get_process_frames() - int(w.get_meta(&"lx_rec_frame", -9)) <= 1:
+			and Engine.get_process_frames() - int(w.get_meta(&"lx_rec_frame", -99)) <= 8: # one per tick, not per frame (120 Hz)
 		var rec: Array = w.get_meta(&"lx_rec_draws") as Array
 		if not rec.is_empty():
 			_maybe_occluder(rec[rec.size() - 1] as Array, w.get_global_transform(), w.global_position.y, false, boxes, w)

@@ -246,7 +246,19 @@
           90,
           90
         ],
-        "mark": "gate"
+        "mark": "gate",
+        "dismiss": {
+          "butler": "mg_butler_porter",
+          "post": [
+            600,
+            232
+          ],
+          "look": [
+            0,
+            270
+          ],
+          "wait": 4.0
+        }
       },
       "purpose": "D4M PUZZLE2: mark 'gate': its sign on a plaque above it and under its bell on the relay's board."
     },
@@ -404,12 +416,12 @@
               384,
               124
             ],
-            "wait": 4.4,
+            "wait": 6.0,
             "look": [
               90,
-              80,
+              35,
               90,
-              100
+              145
             ]
           }
         ]
@@ -878,88 +890,16 @@
         "tol": 4.0
       },
       {
-        "op": "goto",
-        "to": [
-          120,
-          300
-        ],
-        "tol": 4.0
-      },
-      {
-        "op": "goto",
-        "to": [
-          56,
-          296
-        ],
-        "tol": 4.0
-      },
-      {
-        "op": "goto",
-        "to": [
-          56,
-          270
-        ],
-        "tol": 4.0
-      },
-      {
-        "op": "goto",
-        "to": [
-          96,
-          252
-        ],
-        "tol": 4.0
-      },
-      {
         "op": "wait_phase",
         "target": "mg_butler_porter",
         "near": [
-          384,
-          206
-        ],
-        "tol": 3,
-        "timeout": 10.0,
-        "prop": "post_bell",
-        "value": "mg_bell_gate"
-      },
-      {
-        "op": "shoot",
-        "target": "mg_bell_walk"
-      },
-      {
-        "op": "goto",
-        "to": [
-          56,
-          270
-        ],
-        "tol": 4.0
-      },
-      {
-        "op": "goto",
-        "to": [
-          56,
-          300
-        ],
-        "tol": 4.0
-      },
-      {
-        "op": "goto",
-        "to": [
-          150,
-          300
-        ],
-        "tol": 4.0
-      },
-      {
-        "op": "wait_phase",
-        "target": "mg_butler_porter",
-        "near": [
-          230,
+          600,
           232
         ],
-        "tol": 40,
-        "timeout": 10.0,
-        "prop": "post_bell",
-        "value": "mg_bell_walk"
+        "tol": 6,
+        "timeout": 30.0,
+        "prop": "waiting",
+        "value": true
       },
       {
         "op": "goto",

@@ -155,7 +155,7 @@ static func ground_runtime(region: LxRegionLoader, owner: Node2D, base: Array[Ve
 	if not enabled or region == null or owner == null or base.is_empty() or owner.has_node("GroundRuntime"): return
 	var spr: Variant = region.get("_ground_sprite")
 	if not (spr is Sprite2D) or not is_instance_valid(spr) or (spr as Sprite2D).texture == null: return
-	var img: Image = (spr as Sprite2D).texture.get_image()
+	var img: Image = LxHdArt.image_1x((spr as Sprite2D).texture)
 	if img == null: return
 	var by_hex: Dictionary = {}
 	for n: String in LxPalette.PAL: by_hex[(LxPalette.PAL[n] as Color).to_html(false)] = n

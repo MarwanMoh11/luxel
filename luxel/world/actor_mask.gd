@@ -11,7 +11,8 @@ extends SubViewport
 ## from its own frame, so a hanging bell in front of Wick keeps its own light.
 
 const SHADER: Shader = preload("res://luxel/world/actor_mask.gdshader")
-const PIP_BOX: Rect2 = Rect2(-6.0, -7.0, 12.0, 12.0) ## Pip's body about its node (firefly_draw: a 10 x 10 glow)
+const PIP_BOX: Rect2 = Rect2(-2.0, -6.0, 5.0, 6.0) ## Pip's opaque body about its node (firefly_draw _draw_body). The old
+## 12 x 12 box ran past his drawn pixels and showed as a lit square round him everywhere (Marwan, 2026-12-18).
 const PIP_FEET: float = 10.0 ## Pip hovers about this far over the ground it is over
 
 var origin: Vector2 = Vector2.ZERO ## world point of the mask's top-left texel this frame

@@ -245,9 +245,9 @@ func reset_for_room(at_pos: Vector2) -> void:
 	if Lx.input != null: Lx.input.clear_all_toggles(); Lx.input.clear_press_latch()
 	for mv_var: Variant in moves.values():
 		if mv_var is LxMove: (mv_var as LxMove).reset()
-	if not has_lantern():
-		facing = Vector2.LEFT
-		if Lx.input != null: Lx.input.last_aim_dir = Vector2.LEFT
+	if not has_lantern(): # the first frame of the game: Wick faces the camera (his front read), not side-on (Marwan, 2026-12-18)
+		facing = Vector2.DOWN
+		if Lx.input != null: Lx.input.last_aim_dir = Vector2.DOWN
 	if lantern != null: lantern.reset_to_hand(at_pos)
 	if firefly != null and is_instance_valid(firefly) and firefly.has_method("reset_for_room"):
 		firefly.call("reset_for_room", at_pos)

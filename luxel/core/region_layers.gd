@@ -422,6 +422,15 @@ func _create_overlay_sprite(layer: Dictionary, lid: String) -> Sprite2D:
 	return sp
 
 
+## The LOOK toggled mid-room (LxLookSwap): every overlay already made reloads its art through LxHdArt (twin or 1x).
+func reload_overlay_art() -> void:
+	for layer: Dictionary in _layers:
+		var lid: String = str(layer.get("id", ""))
+		var sp_v: Variant = _overlay_sprites.get(lid, null)
+		if sp_v is Sprite2D and is_instance_valid(sp_v):
+			LxLookSwap.apply_texture(sp_v as Sprite2D, _load_layer_texture(layer, lid))
+
+
 func _sync_overlays(active_layers: Array[Dictionary]) -> void:
 	_ensure_overlay_nodes()
 	var active_map: Dictionary = {}
@@ -454,13 +463,13 @@ func _load_layer_texture(layer: Dictionary, lid: String) -> Texture2D:
 		if ResourceLoader.exists(path):
 			var res: Resource = ResourceLoader.load(path)
 			if res is Texture2D:
-				return res as Texture2D
+				return LxHdArt.wrap(path, res as Texture2D)
 		elif FileAccess.file_exists(path):
 			var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 			if not bytes.is_empty():
 				var img := Image.new()
 				if img.load_png_from_buffer(bytes) == OK:
-					return ImageTexture.create_from_image(img)
+					return LxHdArt.wrap(path, ImageTexture.create_from_image(img))
 	return null
 
 

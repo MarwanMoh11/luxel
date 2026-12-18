@@ -109,7 +109,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	event = make_input_local(event) # wide mode: the UI layer sits LxView.pad() px right
+	event = LxView.local_event(self, event) # wide mode: the UI layer sits LxView.pad() px right (the UI scale: UI.md)
 	if not visible: return
 	if _demo != null: _demo.handle_input(event); queue_redraw(); return
 	var dn: int = _drag.feed(event, 12.0) # touch: a vertical drag scrolls the list

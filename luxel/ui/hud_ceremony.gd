@@ -157,7 +157,7 @@ func _tick_next_light_mote(delta: float, boss_active: bool) -> void:
 	if _idle_s >= IDLE_BEFORE_MOTE_S and _mote_cd <= 0.0 and _mote_t < 0.0:
 		var dir: Vector2 = LxUiNav.compute_pin_world_dir()
 		if dir.length_squared() > 0.01:
-			var sp: Vector2 = ppos - Lx.camera.global_position + Vector2(160.0, 90.0) if Lx.camera != null else Vector2(160.0, 90.0)
+			var sp: Vector2 = (LxView.world_to_ui(Lx.ui.hud if Lx.ui != null else null, ppos) if Lx.camera != null else Vector2(160.0, 90.0))
 			trigger_mote_now(dir, sp)
 
 
@@ -208,8 +208,8 @@ func _draw_boss_intro(ci: CanvasItem) -> void:
 	var pal: Dictionary = LxPalette.PAL
 	var bar_h: float = roundf(12.0 * clampf(fade * 1.4, 0.0, 1.0))
 	if bar_h > 0.0:
-		ci.draw_rect(LxView.hstrip(ci, 0.0, bar_h), pal["void"] as Color)
-		ci.draw_rect(LxView.hstrip(ci, 180.0 - bar_h, bar_h), pal["void"] as Color)
+		ci.draw_rect(LxView.edge_band(ci, true, bar_h), pal["void"] as Color) # at the real edges (the wide look)
+		ci.draw_rect(LxView.edge_band(ci, false, bar_h), pal["void"] as Color)
 	# D4M (blind round 2, item 4): the card opens and closes as a band about its middle and its words go with it, so
 	# no empty frame lingers (the name used to fade out 0.3 s before the box).
 	var full := Rect2(44.0, float(boss_intro.get("card_y", 57.0)), 232.0, 46.0)

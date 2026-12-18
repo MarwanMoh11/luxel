@@ -49,13 +49,13 @@ func _ready() -> void:
 	_wick_sheet = LxSpriteSheet.load_sheet(WICK_SHEET_JSON)
 	_keeper_sheet = LxSpriteSheet.load_sheet(KEEPER_SHEET_JSON)
 	if room_ground_tex == null and ResourceLoader.exists(HOLLOW_GROUND_PATH):
-		room_ground_tex = load(HOLLOW_GROUND_PATH) as Texture2D
+		room_ground_tex = LxHdArt.wrap(HOLLOW_GROUND_PATH, load(HOLLOW_GROUND_PATH) as Texture2D) # the wide look's 2x twin (off: as loaded)
 	if ResourceLoader.exists(BELFRY_GROUND_PATH):
-		_belfry_ground = load(BELFRY_GROUND_PATH) as Texture2D
+		_belfry_ground = LxHdArt.wrap(BELFRY_GROUND_PATH, load(BELFRY_GROUND_PATH) as Texture2D) # the wide look's 2x twin (off: as loaded)
 	if ResourceLoader.exists(NIGHT_ISLE_PATH):
-		_night_isle = load(NIGHT_ISLE_PATH) as Texture2D
+		_night_isle = LxHdArt.wrap(NIGHT_ISLE_PATH, load(NIGHT_ISLE_PATH) as Texture2D) # the wide look's 2x twin (off: as loaded)
 	if ResourceLoader.exists(CLOUDS_PATH):
-		_clouds = load(CLOUDS_PATH) as Texture2D
+		_clouds = LxHdArt.wrap(CLOUDS_PATH, load(CLOUDS_PATH) as Texture2D) # the wide look's 2x twin (off: as loaded)
 
 
 ## Computes choreography positions & camera zoom for time `t` (0.0..12.75 s).

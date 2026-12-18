@@ -3,6 +3,12 @@ extends RefCounted
 ## Cached JSON + PNG sprite-sheet loader and CanvasItem renderer for Luxel 1.0 art sheets.
 
 const MAX_CACHED_SHEETS: int = 56
+## PERF (2026-12-18): the wide look's 2x twins make a sheet 4x the memory (the Keeper's alone is 223 MB), so the cache
+## also keeps its sheets' textures under this many bytes: past it, the least recently used sheets nothing else holds are
+## let go (one still in use is never dropped: it would load twice). The classic look's sheets never reach it.
+const SHEET_BUDGET: int = 512 * 1024 * 1024
+## The audit images (used_src: 1x frames read on the CPU for rims, lights, cues) are kept under this, oldest first.
+const IMG_BUDGET: int = 256 * 1024 * 1024
 const PINNED_SHEETS: Dictionary = {
 	"res://luxel/art/props/puzzle_interactables.json": true,
 	"res://luxel/art/props/island1_props.json": true,
@@ -17,6 +23,8 @@ static var record_draws: bool = false
 static var drawn_rects: Dictionary = {}
 static var _used_cache: Dictionary = {}
 static var _img_cache: Dictionary = {}
+static var _img_bytes: int = 0
+static var _retrim_queued: bool = false
 
 var tex: Texture2D = null
 var animations: Dictionary = {}
@@ -67,7 +75,41 @@ static func load_sheet(json_path: String) -> LxSpriteSheet:
 	sheet.default_anchor = _to_vec2(data.get("anchor", null), Vector2.ZERO)
 	_cache[json_path] = sheet
 	_touch_lru(json_path)
+	_trim_bytes(json_path)
 	return sheet
+
+
+static func _trim_bytes(keep: String, retry: bool = true) -> void:
+	var total: int = cached_bytes()
+	if total <= sheet_budget():
+		return
+	var i: int = 0
+	while total > sheet_budget() and i < _lru.size():
+		var key: String = _lru[i]
+		if key == keep or not (_cache.get(key, null) is LxSpriteSheet) or LxHdArt.held_elsewhere(_cache, key): # in use
+			i += 1
+			continue
+		total -= LxHdArt.bytes_of((_cache[key] as LxSpriteSheet).tex)
+		_lru.remove_at(i)
+		_cache.erase(key)
+	if retry and total > sheet_budget() and not _retrim_queued: # the room that used them is freed at the end of this frame: look again
+		var tree: SceneTree = Engine.get_main_loop() as SceneTree
+		if tree != null:
+			_retrim_queued = true
+			tree.process_frame.connect(func() -> void:
+				_retrim_queued = false
+				_trim_bytes("", false)
+				LxHdArt.trim(), CONNECT_ONE_SHOT)
+
+
+## The textures of every cached sheet, in bytes (a helper, so no loop local holds a sheet while _trim_bytes counts refs).
+static func cached_bytes() -> int:
+	var total: int = 0
+	for key: Variant in _cache.keys():
+		var sh: Variant = _cache[key]
+		if sh is LxSpriteSheet:
+			total += LxHdArt.bytes_of((sh as LxSpriteSheet).tex)
+	return total
 
 
 static func clear_cache() -> void:
@@ -128,7 +170,7 @@ func draw_actor(canvas: CanvasItem, origin: Vector2, anim_name: String, facing: 
 	canvas.draw_set_transform(origin.round(), 0.0, Vector2(-scale.x if flip_x else scale.x, scale.y))
 	canvas.draw_texture_rect_region(tex, Rect2(-d_anchor, d_src.size), d_src, modulate)
 	if canvas is LxEnemyBrain: # what a foe drew is where it can be hit (LxHurtShape, D3_HITBOX)
-		LxHurtShape.record(canvas, tex.resource_path, src_rect, anchor, origin.round(), Vector2(-scale.x if flip_x else scale.x, scale.y), modulate.a)
+		LxHurtShape.record(canvas, LxHdArt.src_path(tex), src_rect, anchor, origin.round(), Vector2(-scale.x if flip_x else scale.x, scale.y), modulate.a)
 	if canvas.has_meta(&"lx_rec_draws"):
 		_rec_draw(canvas, [tex, Rect2(-d_anchor, d_src.size), d_src, origin.round(), Vector2(-scale.x if flip_x else scale.x, scale.y)])
 	if record_draws:
@@ -174,17 +216,43 @@ func draw_prop(canvas: CanvasItem, origin: Vector2, prop_key: String, time_s: fl
 	return true
 
 
+## The texture budget for cached sheets: half on web and phones (a browser tab or a phone shares its GPU memory with
+## everything else; PERF 2026-12-18, "work on any device").
+static func sheet_budget() -> int:
+	return SHEET_BUDGET / 2 if (OS.has_feature("web") or OS.has_feature("mobile")) else SHEET_BUDGET
+
+
+## Keeps the audit images under IMG_BUDGET (a quarter of it on web and phones: wasm memory): the oldest go first.
+## Their used rects stay cached, so a dropped image is only read again for a frame never measured yet.
+static func _img_room(keep: String) -> void:
+	var im: Variant = _img_cache.get(keep)
+	if im is Image:
+		_img_bytes += (im as Image).get_width() * (im as Image).get_height() * 4
+	var cap: int = IMG_BUDGET / 4 if (OS.has_feature("web") or OS.has_feature("mobile")) else IMG_BUDGET
+	for key: Variant in _img_cache.keys():
+		if _img_bytes <= cap:
+			return
+		if str(key) == keep:
+			continue
+		var old: Variant = _img_cache[key]
+		if old is Image:
+			_img_bytes -= (old as Image).get_width() * (old as Image).get_height() * 4
+		_img_cache.erase(key)
+
+
 ## Audit only (reads the source PNG): the opaque part of a frame, relative to the frame. Frames carry padding.
 static func used_src(t: Texture2D, src: Rect2) -> Rect2:
 	var full := Rect2(Vector2.ZERO, src.size)
-	if t == null or t.resource_path.is_empty():
+	var sp: String = LxHdArt.src_path(t)
+	if sp.is_empty():
 		return full
-	var key: String = "%s|%s" % [t.resource_path, str(src)]
+	var key: String = "%s|%s" % [sp, str(src)]
 	if _used_cache.has(key):
 		return _used_cache[key] as Rect2
-	if not _img_cache.has(t.resource_path):
-		_img_cache[t.resource_path] = _source_image(t)
-	var im: Image = _img_cache[t.resource_path] as Image
+	if not _img_cache.has(sp):
+		_img_cache[sp] = _source_image(t)
+		_img_room(sp)
+	var im: Image = _img_cache[sp] as Image
 	var out: Rect2 = full
 	if im != null:
 		var sub: Rect2i = Rect2i(src).intersection(Rect2i(Vector2i.ZERO, im.get_size()))
@@ -199,7 +267,11 @@ static func used_src(t: Texture2D, src: Rect2) -> Rect2:
 ## Exported builds ship only the imported .ctex, so reading the PNG there fails and every frame would count as
 ## fully used (enemy lights and outlines would wrap the frame's padding).
 static func _source_image(t: Texture2D) -> Image:
-	var path: String = t.resource_path
+	var path: String = LxHdArt.src_path(t)
+	if t.has_meta(LxHdArt.META_SRC):
+		var one: Texture2D = _load_texture_1x(path) # an HD twin's own image is 4x: audits read the 1x art
+		if one != null:
+			t = one
 	if FileAccess.file_exists(path):
 		var raw := Image.new()
 		if raw.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) == OK and not raw.is_empty():
@@ -242,6 +314,10 @@ static func _read_json(json_path: String) -> Dictionary:
 
 
 static func _load_texture(png_path: String) -> Texture2D:
+	return LxHdArt.wrap(png_path, _load_texture_1x(png_path)) # `-- hd=1`: the baked HD twin (hd_art.gd)
+
+
+static func _load_texture_1x(png_path: String) -> Texture2D:
 	if ResourceLoader.exists(png_path):
 		var res: Resource = ResourceLoader.load(png_path)
 		if res is Texture2D:

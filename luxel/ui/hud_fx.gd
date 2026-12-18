@@ -83,14 +83,14 @@ static func sync_reticle_visibility(hud: Node) -> void:
 	var vp: Viewport = hud.get_viewport()
 	if vp == null:
 		return
-	var pos: Vector2 = LxPresent.ui_point(vp.get_mouse_position(), Lx.ui as CanvasLayer).round() # the UI layer's units (wide pad, big canvas)
+	var pos: Vector2 = LxView.ui_mouse(Lx.ui as CanvasLayer).round() # the UI layer's units (wide pad, big canvas, UI scale)
 	if Lx.input != null and Lx.input.last_device == "gamepad":
 		var center := Vector2(160.0, 90.0)
 		if Lx.player != null and Lx.camera != null and Lx.player is Node2D:
-			center = (Lx.player as Node2D).global_position - Lx.camera.global_position + Vector2(160.0, 90.0)
+			center = LxView.world_to_ui(hud, (Lx.player as Node2D).global_position)
 		pos = (center + Lx.input.last_aim_dir.normalized() * 42.0).round()
 		pos = Vector2(clampf(pos.x, 8.0, 312.0), clampf(pos.y, 8.0, 172.0))
-	if Rect2(LxView.hud_left(), 150.0, 172.0, 30.0).has_point(pos) or Rect2(242.0 + LxView.hud_right(), 156.0, 78.0, 24.0).has_point(pos):
+	if Rect2(LxView.hud_left(), 150.0 + LxView.hud_bottom(), 172.0, 30.0).has_point(pos) or Rect2(242.0 + LxView.hud_right(), 156.0 + LxView.hud_bottom(), 78.0, 24.0).has_point(pos):
 		(cn as CanvasItem).visible = false
 
 
@@ -115,14 +115,15 @@ static func draw_cues(hud: CanvasItem, cues: Array[Dictionary], prompt_rect: Rec
 		var is_boss_callout: bool = bool(cue.get("boss_callout", false))
 		var screen_pos: Vector2 = cue["pos"] as Vector2
 		if is_world and Lx.camera != null:
-			screen_pos = screen_pos - Lx.camera.global_position + Vector2(160.0, 90.0)
+			screen_pos = LxView.world_to_ui(hud, screen_pos)
 		if is_boss_callout:
 			screen_pos.y = callout_y
 		else:
 			screen_pos.y -= floorf(t * 14.0)
 		var txt: String = str(cue["text"])
 		var tw: float = float(LxPixelFont.width(txt, 1))
-		screen_pos.x = clampf(roundf(screen_pos.x), 8.0 + tw * 0.5, 312.0 - tw * 0.5)
+		var cpad: float = LxView.ui_pad() if LxUiScale.on() else 0.0 # the UI scale: the whole UI view (round 2 UI.md)
+		screen_pos.x = clampf(roundf(screen_pos.x), 8.0 + tw * 0.5 - cpad, 312.0 - tw * 0.5 + cpad)
 		screen_pos.y = callout_y if is_boss_callout else clampf(roundf(screen_pos.y), 16.0, 152.0)
 		var pad_y: float = 1.0 if is_world else 2.0
 		var box_h: float = 7.0 if is_world else 9.0
@@ -175,10 +176,11 @@ static func draw_cues(hud: CanvasItem, cues: Array[Dictionary], prompt_rect: Rec
 static func draw_indicators(hud: CanvasItem, blink_t: float, boss_active: bool, boss_phase: int) -> void:
 	var fred: bool = flash_reduced()
 	_draw_lantern_edge_compass(hud, blink_t, fred)
-	hud.draw_set_transform(Vector2(LxView.hud_left(), 0.0)) # wide mode: left corner group at the real edge
+	hud.draw_set_transform(Vector2(LxView.hud_left(), LxView.hud_bottom())) # wide mode / look: corner groups at the real edges
 	_draw_counter_ready_halo(hud, blink_t, fred)
+	hud.draw_set_transform(Vector2(LxView.hud_left(), LxView.hud_top()))
 	_draw_biome_rule_badge(hud, blink_t, fred)
-	hud.draw_set_transform(Vector2(LxView.hud_right(), 0.0))
+	hud.draw_set_transform(Vector2(LxView.hud_right(), LxView.hud_bottom()))
 	_draw_ember_ready_halo(hud, blink_t, fred)
 	hud.draw_set_transform(Vector2.ZERO)
 	if boss_active and boss_phase >= 2:
@@ -466,9 +468,10 @@ static func _draw_lantern_edge_compass(hud: CanvasItem, blink_t: float, fred: bo
 	var lp_v: Variant = lan.get("pos")
 	if not (lp_v is Vector2):
 		return
-	var sp: Vector2 = (lp_v as Vector2) - Lx.camera.global_position + Vector2(160.0, 90.0)
-	var wpad: float = LxView.pad() # wide mode: the centred layer sees -pad..320+pad
-	if sp.x >= 8.0 - wpad and sp.x <= 312.0 + wpad and sp.y >= 8.0 and sp.y <= 172.0:
+	var sp: Vector2 = LxView.world_to_ui(hud, lp_v as Vector2)
+	var wpad: float = LxView.ui_pad() # wide mode: the centred layer sees -pad..320+pad
+	var hpad: float = LxView.ui_pad_y() # the wide look: -pad_y..180+pad_y
+	if sp.x >= 8.0 - wpad and sp.x <= 312.0 + wpad and sp.y >= 8.0 - hpad and sp.y <= 172.0 + hpad:
 		return
 
 	# One 1 px chevron at the edge with a lantern-gold dot behind it (coral when stolen); steady (D3_UI.md).
@@ -503,15 +506,17 @@ static func _draw_boss_phase_filigree(hud: CanvasItem, blink_t: float, phase: in
 	var sr: Rect2 = LxView.screen_rect(hud) # the real screen corners (wide mode reaches past 0..320)
 	var xl: float = sr.position.x
 	var xr: float = sr.end.x
+	var yt: float = sr.position.y if LxView.look else 0.0 # the wide look: the real top and bottom too (round 2 UI.md)
+	var yb: float = sr.end.y if LxView.look else 180.0
 	for c: Vector2 in [Vector2(0.0, 0.0), Vector2(320.0, 0.0), Vector2(0.0, 180.0), Vector2(320.0, 180.0)]:
 		var left: bool = c.x < 160.0
 		var top: bool = c.y < 90.0
-		hud.draw_rect(Rect2(xl if left else xr - arm_h, 0.0 if top else 179.0, arm_h, 1.0), out_c)
-		hud.draw_rect(Rect2(xl + 1.0 if left else xr + 2.0 - arm_h, 1.0 if top else 178.0, arm_h - 3.0, 1.0), in_c)
-		hud.draw_rect(Rect2(xl if left else xr - 1.0, 0.0 if top else 180.0 - arm_v, 1.0, arm_v), out_c)
-		hud.draw_rect(Rect2(xl + 1.0 if left else xr - 2.0, 1.0 if top else 182.0 - arm_v, 1.0, arm_v - 3.0), in_c)
+		hud.draw_rect(Rect2(xl if left else xr - arm_h, yt if top else yb - 1.0, arm_h, 1.0), out_c)
+		hud.draw_rect(Rect2(xl + 1.0 if left else xr + 2.0 - arm_h, yt + 1.0 if top else yb - 2.0, arm_h - 3.0, 1.0), in_c)
+		hud.draw_rect(Rect2(xl if left else xr - 1.0, yt if top else yb - arm_v, 1.0, arm_v), out_c)
+		hud.draw_rect(Rect2(xl + 1.0 if left else xr - 2.0, yt + 1.0 if top else yb + 2.0 - arm_v, 1.0, arm_v - 3.0), in_c)
 		if lit:
-			hud.draw_rect(Rect2(xl + 1.0 if left else xr - 2.0, 1.0 if top else 178.0, 1.0, 1.0), LxPalette.PAL["cream"] as Color)
+			hud.draw_rect(Rect2(xl + 1.0 if left else xr - 2.0, yt + 1.0 if top else yb - 2.0, 1.0, 1.0), LxPalette.PAL["cream"] as Color)
 
 
 static func draw_boss_biome_header(hud: CanvasItem, island_id: int, name_w: float, bar_x: float, bar_y: float, bar_w: float, phase: int) -> void:

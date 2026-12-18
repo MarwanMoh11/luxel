@@ -46,6 +46,8 @@ func _ready() -> void:
 	_build_children()
 	_connect_signals()
 	show_title()
+	LxUiScale.read_args() # `-- ui_scale=N` (captures, checks): the UI scale's screen px per UI px (UI.md)
+	LxWideLook.boot(get_window()) # the wide look (VIEW.md): `-- widelook=1` or Options LOOK: WIDE; off = nothing happens
 	LxPresent.install(self) # big screens (B): the game at screen resolution; `-- hires=0` keeps 320x180
 
 
@@ -269,6 +271,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Wide look only (VIEW.md; classic keeps today's keys): F11 or Alt+Enter flips fullscreen and saves it.
+func _input(event: InputEvent) -> void:
+	if not LxWideLook.on() or not (event is InputEventKey) or not event.is_pressed() or event.is_echo():
+		return
+	var ke := event as InputEventKey
+	if not (ke.keycode == KEY_F11 or ((ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER) and ke.alt_pressed)):
+		return
+	if Lx.save == null or DisplayServer.get_name() == "headless" or OS.has_feature("web") or OS.has_feature("mobile"):
+		return
+	get_viewport().set_input_as_handled()
+	Lx.save.settings["fullscreen"] = not bool(Lx.save.settings.get("fullscreen", true))
+	apply_display_settings(Lx.save.settings)
+	Lx.save.save_settings()
+
+
 func is_modal_open() -> bool:
 	return current_screen != Screen.HUD and current_screen != Screen.NONE
 
@@ -483,6 +500,8 @@ func _apply_window(cfg: Dictionary) -> void:
 		var sc: int = clampi(int(cfg.get("window_scale", 3)), 1, 5)
 		var usable: Rect2i = DisplayServer.screen_get_usable_rect()
 		var target_sz := Vector2i(320 * sc, 180 * sc)
+		if LxView.look: # the wide look: 384x216 x (scale + 1), so the default 3 opens at 1536x864 (an exact 4x canvas)
+			target_sz = LxWideLook.BASE * (sc + 1)
 		if usable.size.x > 320 and usable.size.y > 180:
 			target_sz.x = mini(target_sz.x, usable.size.x)
 			target_sz.y = mini(target_sz.y, usable.size.y)
@@ -499,7 +518,7 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
-	if LxView.wide: LxView.refresh(get_window()) # wide mode: LxView centres this layer (offset.x = pad)
+	if LxView.centred(): LxView.refresh(get_window()) # wide mode / wide look: LxView centres this layer (pad, pad_y)
 	_sync_overlay_state()
 	if _cursor_node != null:
 		var in_hud: bool = _cursor_node.visible
@@ -523,13 +542,17 @@ func _draw_reticle() -> void:
 	var cname: String = str(cfg.get("cursor_color", "gold"))
 	var col: Color = LxPalette.color(cname, "gold")
 	var ui_k: float = maxf(1.0, scale.x) # big screens (LxPresent): canvas px per layout px; the reticle on that grid
-	var pos: Vector2 = (LxPresent.ui_point(get_viewport().get_mouse_position(), self) * ui_k).round() / ui_k
+	var pos: Vector2 = (LxView.ui_mouse(self) * ui_k).round() / ui_k # the UI scale: the window's own pixel (UI.md)
 	if Lx.input != null and Lx.input.last_device == "gamepad":
 		var center: Vector2 = Vector2(160.0, 90.0) # the layer is centred, so 160 is the screen centre
 		if is_instance_valid(Lx.player) and Lx.player is Node2D and is_instance_valid(Lx.camera):
-			center = (Lx.player as Node2D).global_position - Lx.camera.global_position + Vector2(160.0, 90.0)
+			center = LxView.world_to_ui(_cursor_node, (Lx.player as Node2D).global_position)
 		pos = (center + Lx.input.last_aim_dir.normalized() * 42.0).round()
-		pos = Vector2(clampf(pos.x, 8.0 - offset.x / ui_k, LxView.width() - 8.0 - offset.x / ui_k), clampf(pos.y, 8.0, 172.0))
+		if LxUiScale.on():
+			var sr: Rect2 = LxView.screen_rect(_cursor_node).grow(-8.0)
+			pos = pos.clamp(sr.position, sr.end)
+		else:
+			pos = Vector2(clampf(pos.x, 8.0 - offset.x / ui_k, LxView.width() - 8.0 - offset.x / ui_k), clampf(pos.y, 8.0 - LxView.pad_y(), LxView.BASE_H - 8.0 + LxView.pad_y()))
 	if Lx.state != null and not Lx.state.has_lantern():
 		_cursor_node.draw_rect(Rect2(pos.x - 1.0, pos.y - 1.0, 3.0, 3.0), LxPalette.PAL["mauve"] as Color)
 		_cursor_node.draw_rect(Rect2(pos.x, pos.y, 1.0, 1.0), LxPalette.PAL["stone"] as Color)

@@ -16,7 +16,9 @@ const RUSH_RECOVER: float = 1.05
 const RUSH_CHAIN_GAP: float = 0.3   # FINALE3: phase 2 on the ground, a second rush after this much of the recover
 const RUSH_CHAIN_TELL: float = 0.55
 const TOLL_TELL: float = 0.85
-const TOLL_GAP: float = 0.36 # rad either side of a gap's centre
+const TOLL_GAP: float = 0.6 # rad either side of a gap's centre (2026-12-18: 0.36 was undodgeable, Marwan: wider, slower)
+const TOLL_EVERY: float = 0.8 # s between rings (was 0.5: the next gap, PI/3 round, needed ~125 px/s of running)
+const TOLL_TURN: float = PI / 4.0 # how far each ring's gaps turn from the last (was PI / 3)
 const INHALE_TELL: float = 0.6
 const INHALE_HOLD: float = 2.2 # FINALE3: 3.0 read as a lull
 const PULL: float = 34.0
@@ -113,7 +115,7 @@ static func _rush(k: LxSkyKeeper, dt: float) -> void:
 # ---- toll rings ---------------------------------------------------------------------------------------------
 
 static func gaps_for(k: LxSkyKeeper, i: int, c: Vector2) -> Array[Vector2]:
-	var g0: float = float(k.mv.get("gap0", 0.0)) + float(i) * PI / 3.0
+	var g0: float = float(k.mv.get("gap0", 0.0)) + float(i) * TOLL_TURN
 	var out: Array[Vector2] = [Vector2(g0, TOLL_GAP), Vector2(g0 + PI, TOLL_GAP)]
 	return out
 
@@ -129,8 +131,8 @@ static func _toll(k: LxSkyKeeper, _dt: float) -> void:
 		"commit":
 			k.body_t = fmod(k.mt, 0.45)
 			var sent: int = int(k.mv["sent"])
-			if sent < int(k.mv["rings"]) and k.mt >= float(sent) * 0.5:
-				var v: float = 92.0 if not k.sky() else 104.0
+			if sent < int(k.mv["rings"]) and k.mt >= float(sent) * TOLL_EVERY:
+				var v: float = 68.0 if not k.sky() else 78.0 # slower (was 92 / 104): time to walk round to a gap
 				k.hazards.ring(k.pos, v, gaps_for(k, sent, k.pos), 1.0)
 				if k.atk == "toll_x": # the sky: a second bell answers from across the arena; the rings cross
 					var o: Vector2 = k.arena.get_center() * 2.0 - k.pos
@@ -140,7 +142,7 @@ static func _toll(k: LxSkyKeeper, _dt: float) -> void:
 				k.mv["sent"] = sent + 1
 				k.emit("keeper_toll")
 				if Lx.events != null: Lx.events.shake_requested.emit(0.03)
-			if int(k.mv["sent"]) >= int(k.mv["rings"]) and k.mt >= float(k.mv["rings"]) * 0.5 + 0.1:
+			if int(k.mv["sent"]) >= int(k.mv["rings"]) and k.mt >= float(k.mv["rings"]) * TOLL_EVERY + 0.1:
 				k.step_id = "recover"; k.mt = 0.0; k.state = LxEnemyBrain.State.RECOVER
 				k.body_anim = "guard_p2"
 		"recover":

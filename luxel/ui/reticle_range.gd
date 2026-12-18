@@ -14,7 +14,7 @@ static func draw(ci: CanvasItem, cursor: Vector2, on_pad: bool) -> void:
 	var lan_v: Variant = w.get("lantern")
 	if not (is_instance_valid(lan_v) and lan_v is LxLantern and (lan_v as LxLantern).is_in_hand()):
 		return
-	var center: Vector2 = (w as Node2D).global_position - Lx.camera.global_position + Vector2(160.0, 90.0)
+	var center: Vector2 = LxView.world_to_ui(ci, (w as Node2D).global_position) # the UI scale too (UI.md)
 	var to_c: Vector2 = cursor - center
 	var dir: Vector2 = Lx.input.last_aim_dir.normalized() if on_pad else to_c.normalized()
 	if dir.length_squared() < 0.5:
