@@ -413,13 +413,13 @@ func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 	elif cur_quad != _prev_face_quad and not flash_red:
 		_turn_squash_t = 0.08; _squash_vec = Vector2(1.14, 0.88)
 	_was_moving = cur_moving; _prev_face_quad = cur_quad
-	var dscale: Vector2 = Vector2.ONE
+	var dscale: Vector2 = Vector2.ONE; var shot: Array = LxWickShotPose.pick(wick, anim_name, clock_t, flash_red) # the pose timed from each shot
 	if _land_squash_t > 0.0:
 		var lu: float = clampf(_land_squash_t / 0.085, 0.0, 1.0) * (0.5 if flash_red else 1.0)
 		dscale = Vector2.ONE.lerp(Vector2(1.16, 0.86), lu)
 	elif _turn_squash_t > 0.0 and not flash_red:
 		dscale = Vector2.ONE.lerp(_squash_vec, clampf(_turn_squash_t / 0.08, 0.0, 1.0))
-	var drew_sprite: bool = sprite_sheet != null and LxWickCloak.draw(sprite_sheet, wick, draw_base, anim_name, has_lan, clock_t, mod, dscale) # the Shutter Hood
+	var drew_sprite: bool = sprite_sheet != null and LxWickCloak.draw(sprite_sheet, wick, draw_base, str(shot[0]), has_lan, clock_t, mod, dscale * (shot[2] as Vector2), float(shot[1])) # the Shutter Hood
 	if not drew_sprite:
 		_draw_fallback_moth(wick, draw_base, hit_white, alpha, lan_in_hand, hand_pos)
 	if wick.catch_anim_t > 0.14 and has_lan:

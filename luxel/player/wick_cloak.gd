@@ -25,8 +25,8 @@ static func amount(w: Object) -> float:
 
 ## Draws Wick's body for wick_fx.gd: the ordinary sprite when bare, the hood frames otherwise. Returns false if nothing
 ## could be drawn (wick_fx then draws its fallback moth).
-static func draw(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name: String, has_lan: bool, clock_t: float, mod: Color, dscale: Vector2) -> bool:
-	var ok: bool = _body(sheet, wick, origin, anim_name, has_lan, clock_t, mod, dscale)
+static func draw(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name: String, has_lan: bool, clock_t: float, mod: Color, dscale: Vector2, anim_t: float = -1.0) -> bool:
+	var ok: bool = _body(sheet, wick, origin, anim_name, has_lan, clock_t, mod, dscale, anim_t)
 	if has_lan and not LxHoodCloak.has_keeper_cloak() and LxHoodCloak.has_hood() and LxHoodCloak.lantern_out(wick):
 		_draw_meter(wick, origin, clock_t)
 	elif LxHoodCloak.keeper_cloak_key_due() and not LxCinematic.on(): # FINALE2: SPACE once, until the first toggle
@@ -53,7 +53,7 @@ static func _draw_meter(wick: LxWick, origin: Vector2, clock_t: float) -> void:
 		LxCueFx.keycap(wick, top + Vector2(0.0, -2.0 + roundf(sin(clock_t * 4.0))), "L3" if pad else "SPACE", true, 1.0)
 
 
-static func _body(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name: String, has_lan: bool, clock_t: float, mod: Color, dscale: Vector2) -> bool:
+static func _body(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name: String, has_lan: bool, clock_t: float, mod: Color, dscale: Vector2, anim_t: float = -1.0) -> bool:
 	if LxFists.drawing(wick): return LxFistsDraw.body(sheet, wick, origin, clock_t, mod, dscale) # FINALE: bare hands
 	if has_lan and LxFists.floating(wick, anim_name): anim_name = LxFists.sky_anim(wick) # FINALE2: fly / glide in the sky
 	var st: Dictionary = wick.get_meta(META, {"u": 0.0, "t": clock_t, "on": false}) as Dictionary
@@ -71,7 +71,7 @@ static func _body(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name
 				anim_name = "empty_walk" if (wick.velocity.length() > 10.0 or wick.is_dashing()) else "empty_idle"
 			else:
 				anim_name = "throw"; clock_t = 1.0
-		return LxWickHurtBeat.draw_sprite(sheet, wick, origin, anim_name, wick.facing, clock_t, mod, dscale)
+		return LxWickHurtBeat.draw_sprite(sheet, wick, origin, anim_name, wick.facing, anim_t if (has_lan and anim_t >= 0.0) else clock_t, mod, dscale)
 	var use_kc: bool = kc_on or (LxHoodCloak.has_keeper_cloak() and u > 0.0)
 	var anim: String = ("kcloak_on" if has_kc_rows else "hood_on") if use_kc else "hood_on"
 	var t: float = (minf(floorf(u * 6.0), 5.0) + 0.5) * 0.06   # pick the frame by how far the hood has come
