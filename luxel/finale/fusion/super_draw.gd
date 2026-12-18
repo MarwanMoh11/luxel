@@ -3,9 +3,7 @@ extends Node2D
 ## World-space pixel-grid renderer (CanvasLayer 7, above darkness) for LxSuperLantern.
 ## Renders the reborn Pip-lime lantern in Wick's hand, explosive spread bolts, homing comets,
 ## flying/orbiting/swallowed Sun Bomb, Shift-dash Fire Trail, Nova rays, light pickups,
-## and the recoil when the two beams trade ground. The clash itself is drawn above the cloak by beam_clash.gd.
-
-const Beam := preload("res://luxel/finale/sky/beam_clash.gd")
+## and the recoil when the two beams trade ground. The clash itself is drawn on its own layer by beam_clash.gd.
 
 var ctrl: LxSuperLantern = null
 var beam_power: float = 0.0
@@ -51,9 +49,7 @@ func _draw() -> void:
 	# onto the white as soon as the kit releases the beam at the explosion.
 	if LxSkyWin.running():
 		var win := LxSkyWin.current()
-		if win.t < LxSkyWin.T_REVEAL:
-			if ctrl.is_beam_clash_active():
-				Beam.draw_flood(self, win, LxHudFx.flash_reduced())
+		if win.t < LxSkyWin.T_REVEAL: # BEAM2: the flood is beam_clash.gd's
 			return
 	# Above the Keeper, in one pass including the raised lamp. The kit's old
 	# hand sparks and charge pips would otherwise land at Wick's feet.

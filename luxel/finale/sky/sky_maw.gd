@@ -38,7 +38,7 @@ static func _ease(x: float) -> float:
 
 ## Where the clash's mouth sits for a fight floor (high over the arena, Wick below it).
 static func clash_face(floor_rect: Rect2) -> Vector2:
-	return (floor_rect.get_center() + Vector2(0.0, -34.0)).round()
+	return (floor_rect.get_center() + Vector2(0.0, -50.0)).round() # BEAM2: high, as the approved mock frames it
 
 
 ## The mouth itself: where Wick's beam goes in and his dark comes out (the face point IS the mouth now).
@@ -136,8 +136,16 @@ static func draw_maw_stage(f: LxSkyFinale, ci: CanvasItem) -> void:
 	var mouth: Vector2 = head0.lerp(clash_face(f.floor_rect), _ease(_u(t, 0.0, 3.2)))
 	if not LxHudFx.flash_reduced() and t > 1.5 and t < 2.4:
 		mouth.x += float(int(t * 30.0) % 3 - 1) # the roar shakes him
-	draw_mouth_frame(ci, k, mouth, sc, str(tl["anim"]), int(tl["fi"]))
-	draw_throat(ci, mouth, sc, _ease(float(tl["open"])), k.vis_t)
+	var anim: String = str(tl["anim"])
+	if anim == "float":
+		draw_mouth_frame(ci, k, mouth, sc, anim, int(tl["fi"]))
+		return
+	# BEAM2: in the finale his warm cracks and his mouth read cold; the hood opens onto a cold blue glow
+	var tf: float = t * 12.0
+	LxBeamClash.Keeper.draw(ci, k, mouth.round(), anim, int(tl["fi"]), tf, int(tf), 0.2 + 0.3 * float(tl["open"]), 0.0, 1.0, sc)
+	var open: float = _ease(float(tl["open"]))
+	if open > 0.45:
+		LxBeamClash.Paint.mouth_glow(ci, Vector2i(mouth.round()), tf, int(tf), clampf((open - 0.45) / 0.55, 0.15, 1.0) * sc / BIG)
 
 
 ## The win's first half second: the beam floods his mouth, the jaws can't close, he bursts open wider and fades into

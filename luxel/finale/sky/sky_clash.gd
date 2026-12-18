@@ -14,6 +14,7 @@ const SURGE_EVERY: float = 2.6
 const SURGE_TELL: float = 0.6
 const SURGE: float = 0.16
 const START_P: float = 0.42
+const WICK_Y: float = 76.0
 
 var p: float = START_P
 var t: float = 0.0
@@ -32,9 +33,10 @@ func start(f: LxSkyFinale) -> void:
 	k.visible = false
 	k.hazards.clear()
 	maw = Maw.throat(Maw.clash_face(f.floor_rect)) # MAWFIX: his open mouth (sky_maw.gd): the beams meet in it
-	wick_at = f.floor_rect.get_center() + Vector2(0, 58)
+	wick_at = f.floor_rect.get_center() + Vector2(0, WICK_Y) # BEAM2: the mock's framing (his mouth high, Wick low)
 	Lx.camera.set_cinematic_focus(f.floor_rect.get_center(), 0.55)
 	f.kit.set_beam_clash_mode(true, contact())
+	LxBeamClash.ensure(f) # BEAM2: the clash's drawing (beam_clash.gd)
 	var w: LxWick = f.wick()
 	if w != null:
 		w.move_dash.cancel()
@@ -57,7 +59,9 @@ func tick(f: LxSkyFinale, dt: float) -> void:
 	var w: LxWick = f.wick()
 	if w != null:
 		wick_at = Flow.band(wick_at) # SKYFIX2: his spot stays between the bars (the beam's foot follows it)
-		w.global_position = w.global_position.move_toward(wick_at, 320.0 * dt)
+		var bc: LxBeamClash = LxBeamClash.current()
+		var down: Vector2 = Vector2(0.0, roundf(bc.wick_dy)) if bc != null else Vector2.ZERO # driven down on his shoves
+		w.global_position = w.global_position.move_toward(wick_at + down, 320.0 * dt)
 		Flow.keep_in_band(w)
 		w.facing = Vector2.UP
 	var push := f.kit.get_beam_push()
@@ -100,43 +104,6 @@ func tick(f: LxSkyFinale, dt: float) -> void:
 		LxSkyWin.begin(f) # FINALE3 ENDING: the explosion, the white, his cloak and his escape (sky_win.gd)
 
 
-func draw_world(f: LxSkyFinale, ci: CanvasItem) -> void:
-	var fred: bool = LxHudFx.flash_reduced()
-	var w: LxWick = f.wick()
-	var from: Vector2 = (w.global_position + Vector2(3.0, -10.0)).round() if w != null else wick_at
-	_draw_maw(ci, f.keeper, fred)
-	preload("res://luxel/finale/sky/beam_clash.gd").draw(ci, f, fred)
-	# how to win, shown while the light is losing ground (and the first moments)
-	if t < 3.0 or (not _held() and p < 0.5):
-		var g: String = Lx.input.get_glyph("lx_fire") if Lx.input != null else "LMB"
-		var txt: String = "HOLD " + g
-		var pos: Vector2 = (from + Vector2(-float(LxPixelFont.width(txt)) * 0.5, 12.0)).round()
-		var blink: bool = fred or int(t * 3.0) % 2 == 0
-		LxPixelFont.draw_panel(ci, Rect2(pos - Vector2(4, 3), Vector2(float(LxPixelFont.width(txt)) + 8.0, 11.0)), "night", "gold" if blink else "mauve", "void")
-		LxPixelFont.draw_left(ci, txt, pos, LxPalette.color("gold"), 1, Color(0.0, 0.0, 0.0, 0.0))
-
-
-func _beam(ci: CanvasItem, a: Vector2, b: Vector2, width: float, outer: Color, mid: Color, core: Color) -> void:
-	var y := minf(a.y, b.y)
-	var length := absf(b.y - a.y)
-	var half := roundf(width * 0.5)
-	ci.draw_rect(Rect2(a.x - half, y, half * 2, length), outer)
-	ci.draw_rect(Rect2(a.x - half + 2, y, half * 2 - 4, length), mid)
-	for i: int in ceili(length / 3.0):
-		var x := roundf(sin(t * 14.0 - i * 0.5) * 2.0)
-		ci.draw_rect(Rect2(a.x + x - 1, y + i * 3, 2, 3), core)
-
-
-## MAWFIX: his own open mouth (sky_maw.gd), pinned where the beams meet: it breathes, the stolen light burns in it,
-## and on a surge the jaws strain shut against Wick's beam and flare coral.
-func _draw_maw(ci: CanvasItem, k: LxSkyKeeper, fred: bool) -> void:
-	var surge := clampf(surge_tell / SURGE_TELL, 0.0, 1.0)
-	var tint := Color.WHITE.lerp(LxPalette.color("coral"), surge * (0.35 if fred else 0.6))
-	var mouth: Vector2 = maw + Vector2(0.0, roundf(sin(t * 3.2) - 2.0 * surge))
-	var anim: String = "maw_hold"
-	var fi: int = int(t / 0.14) % 4
-	if surge > 0.0:
-		anim = "maw_strain"
-		fi = mini(3, int(surge * 4.0))
-	Maw.draw_mouth_frame(ci, k, mouth, Maw.BIG, anim, fi, tint)
-	Maw.draw_throat(ci, mouth, Maw.BIG, 1.0 - 0.4 * surge, t, clampf(p - 0.6, 0.0, 0.4) * 2.5)
+## BEAM2: the clash draws itself on its own layer (beam_clash.gd: the Keeper, the beams, the light, the impacts).
+func draw_world(_f: LxSkyFinale, _ci: CanvasItem) -> void:
+	pass

@@ -513,7 +513,7 @@ func _process(_delta: float) -> void:
 
 func _draw_reticle() -> void:
 	var in_hud: bool = (current_screen == Screen.HUD) and not _any_overlay_visible() and not (Lx.input != null and Lx.input.is_touch()) \
-		and not LxDemoHunt.scene_playing() and not LxCinematic.on() # the demo's last scene, cutscenes: no cursor
+		and not LxDemoHunt.scene_playing() and not LxCinematic.on() and LxBeamClash.current() == null # the demo's last scene, cutscenes, the beam clash (hold fire, no aim): no cursor
 	if _cursor_node == null or not in_hud:
 		if _cursor_node != null:
 			_cursor_node.visible = false

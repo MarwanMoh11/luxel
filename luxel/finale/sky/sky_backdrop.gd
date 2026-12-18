@@ -27,6 +27,7 @@ var _night: Texture2D = null
 var _day: Texture2D = null
 var _clock: float = 0.0
 var clearing := 0.0
+var clash_push := 0.0 # BEAM2: the clash's blast pushes the clouds and the floating chunks out left and right
 var _scroll: float = 0.0
 var _clouds_far: Array[Vector4] = []  # x, y, w, seed (island space)
 var _clouds_near: Array[Vector4] = []
@@ -187,6 +188,7 @@ func _clouds(list: Array[Vector4], p: float, alpha: float, cam: Vector2) -> void
 		base.x = fposmod(base.x - (cam.x - 340.0), 680.0) + cam.x - 340.0
 		var outward := signf(base.y - cam.y)
 		base.y += outward * clearing * 55.0
+		base = _shove(base, cam, p)
 		_cloud(base, int(cl.w) % 3, alpha * (1.0 - 0.42 * clearing))
 
 
@@ -203,7 +205,23 @@ func _rubble(cam: Vector2, lo: float, hi: float) -> void:
 		at.y += clearing * clearing * 340.0
 		var src: Rect2 = ch["src"] as Rect2
 		var shade: Color = Color(1, 1, 1).lerp(c("deep"), clampf(1.0 - d, 0.0, 0.7)).lerp(c("apricot"), dawn * 0.25)
+		at = _shove(at, cam, 0.6 + d * 0.4)
 		_chunk(at, src, shade)
+		if clash_push > 0.3: # chips crumble off it
+			for j: int in 3:
+				var cy: float = fposmod(_clock * 24.0 + float(j) * 5.0, 14.0)
+				draw_rect(Rect2((at + Vector2(-src.size.x * 0.5 + 3.0 + float(j) * src.size.x / 3.0, src.size.y * 0.5 + 6.0 + cy)).round(), Vector2.ONE), c("mauve"))
+
+
+## BEAM2: out from the clash's centre line, nearer things further, shaking while the blast is hard.
+func _shove(at: Vector2, cam: Vector2, depth: float) -> Vector2:
+	if clash_push <= 0.0:
+		return at
+	var side: float = -1.0 if at.x < cam.x else 1.0
+	at.x += side * roundf(clash_push * 20.0 * depth)
+	if clash_push > 0.5:
+		at.x += float(int(_clock * 24.0 + at.y) % 2 * 2 - 1)
+	return at
 
 
 func draw_chunk(at: Vector2, src: Rect2, shade: Color) -> void:
@@ -231,8 +249,8 @@ func _bank() -> void:
 	for i: int in 13:
 		var x := lerpf(r.position.x, r.end.x, i / 12.0)
 		for y: float in [r.position.y, r.end.y]:
-			_cloud(Vector2(x, y + 3 * sin(i * 1.7 + _clock)), 3 + i % 3, a)
+			_cloud(_shove(Vector2(x, y + 3 * sin(i * 1.7 + _clock)), _cam(), 1.0), 3 + i % 3, a)
 	for i: int in 12:
 		var y := lerpf(r.position.y, r.end.y, i / 11.0)
 		for x: float in [r.position.x - 11.0, r.end.x + 11.0]:
-			_cloud(Vector2(x + 3 * sin(i * 2.2 + _clock), y), 3 + i % 2, a)
+			_cloud(_shove(Vector2(x + 3 * sin(i * 2.2 + _clock), y), _cam(), 1.0), 3 + i % 2, a)

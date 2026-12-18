@@ -7,9 +7,10 @@ extends Node
 ##
 ## Started by sky_clash.gd the moment the light reaches the top (one call line). LxSkyFinale's stage stays "win" (the
 ## round 2 checks read it) while this node plays the beat itself (letterboxed, LxCinematic):
-##   0.00  FLOOD    the beam floods his open mouth; the jaws can't close; light cracks out through his face
-##   1.40  BOOM     the explosion: a ragged white-hot core, rings; he comes apart pixel by pixel from the mouth
-##                  outward, each speck flaring cream and flying off; the white climbs over everything
+##   0.00  FLOOD    the green beam floods his open mouth; a burst of flame shards round a ragged hot core grows
+##                  (BEAM2, beam_clash.gd; an impact frame on the final push)
+##   1.40  BOOM     the explosion (an impact frame); the white swells out of his mouth with a dithered rim until the
+##                  whole screen is white. He does NOT disintegrate (Marwan, Dec 18: overrides the Dec 17 speck beat)
 ##   3.00  WHITE    everything is white (bars too); a high ring; the arena is reset under it
 ##   4.60  REVEAL   the white thins to the sky: his empty cloak hangs where he was and starts to float down; beside
 ##                  it a dark wisp gathers in the dust and opens two blue eyes
@@ -121,7 +122,7 @@ func _ready() -> void:
 	audio = Audio.new()
 	add_child(audio)
 	audio.call("play", "win_flood", -4.0)
-	specks = Draw.build_specks(self)
+	# BEAM2 (Marwan, Dec 18): he does NOT come apart; the white swallows him (beam_clash.gd draws FLOOD and BOOM)
 	cloak_top = mouth + Vector2(0.0, -40.0)
 	eyes = mouth + Vector2(44.0, 6.0) # in the dust beside the cloak, never on it
 
@@ -177,7 +178,6 @@ func _beats() -> void:
 		f.music.silence(0.4)
 		audio.call("play", "win_boom", 0.0)
 		audio.call("play", "win_crumble", -3.0)
-		Draw.boom(self)
 		_shake(0.45)
 		if Lx.input != null:
 			Lx.input.rumble(0.8, 1.0, 0.6)

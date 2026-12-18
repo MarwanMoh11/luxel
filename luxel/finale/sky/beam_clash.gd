@@ -1,179 +1,390 @@
-extends RefCounted
-## The clash is a single layer over the Keeper. The body cels are cut at the moving
-## collision, never stretched. Every source, crop and destination is in game pixels.
-## Cel source: docs/fullgame/opengame/work/finale3/beam/paint.py
+class_name LxBeamClash
+extends Node
+## BEAM2 (Dec 18; Marwan approved the mock "apply in the real game perfect": docs/fullgame/opengame/work/finale3/
+## beam2/mock/): the beam clash, drawn on its own layer over the arena (CanvasLayer 8, world coordinates):
+##   keeper  the Curfew Keeper from his maw rows, cold inside, cloak whipping, Wick's green veins creeping (beam_keeper)
+##   light   the beams light everything under them in stepped, dithered pixel light (beam_light.gdshader)
+##   fx      his open hood's cold glow, his dark beam welling out of his whole mouth, the muzzle flare, Wick's green
+##           beam, the clash ball, shock rings, the lantern held up by its handle, wind, dust (beam_paint, beam_scene)
+##   impact  two frames of the scene in two colours on each shove, answer and final push (beam_impact.gdshader)
+##   white   (CanvasLayer 11, over the letterbox) the win's white swelling out of his mouth (beam_white.gdshader)
+## Every effect is anchored to its source each frame: the beams start at his mouth (wherever his lunges, drive-backs
+## and shudders put it) and at the lantern over Wick's raised hands.
+## The clash's input and numbers live in sky_clash.gd; this only reads them: the ball sits at the advantage, his
+## surges are his shoves (he lunges, Wick is driven down), Wick's presses are the answers (he is driven back).
+## The win (sky_win.gd): the green beam floods his mouth, a burst of flame shards round a ragged core, the white
+## swells out of his mouth until everything is white. He does NOT come apart (Marwan, Dec 18).
 
-const JETS := preload("res://luxel/finale/sky/art/beam_jets.png")
-const IMPACT := preload("res://luxel/finale/sky/art/beam_impact.png")
-const WINGS := preload("res://luxel/finale/sky/art/beam_wings.png")
-const LIGHT := preload("res://luxel/finale/sky/art/beam_light.png")
-const LAMP := Vector2(0, -34)
-const CAP := Vector2(0, -4)
-const CEL_COUNT := 24
-const ICE := Color("80deff")
-const HONEY := Color("ffbd57")
-const PIP := Color("dcff7c")
+const Px := preload("res://luxel/finale/sky/beam_px.gd")
+const Paint := preload("res://luxel/finale/sky/beam_paint.gd")
+const Scene := preload("res://luxel/finale/sky/beam_scene.gd")
+const Keeper := preload("res://luxel/finale/sky/beam_keeper.gd")
+const LIGHT_SH := preload("res://luxel/finale/sky/beam_light.gdshader")
+const IMPACT_SH := preload("res://luxel/finale/sky/beam_impact.gdshader")
+const WHITE_SH := preload("res://luxel/finale/sky/beam_white.gdshader")
+const LAMP := Vector2(0, -28)  # the lantern glass's centre, over Wick's raised hands (wick.png `clash_hold`)
+const CAP := Vector2(0, -6)    # the lantern's top
+const GROW_S: float = 0.5      # the beams leave the mouth and the lantern and meet (then the first impact)
+const IMPACT_F: float = 0.075  # one impact frame (two per impact)
+const LIME := Color(163.0 / 255.0, 207.0 / 255.0, 125.0 / 255.0)
+const SKY := Color(120.0 / 255.0, 169.0 / 255.0, 218.0 / 255.0)
+const CREAM := Color(1.0, 244.0 / 255.0, 220.0 / 255.0)
+
+static var _inst: LxBeamClash = null
+
+var f: LxSkyFinale = null
+var layer: CanvasLayer
+var white_layer: CanvasLayer
+var n_keeper: Node2D
+var n_light: Node2D
+var n_fx: Node2D
+var n_impact: Node2D
+var n_white: Node2D
+var impact_age: float = 9.0
+var lunge: float = 0.0
+var answer: float = 0.0
+var push: float = 0.0
+var ring_age: float = 9.0
+var crack: float = 0.0
+var wick_dy: float = 0.0
+var _last_lime: float = 0.0
+var _last_surge_t: float = 0.0
+var _last_answer: float = -9.0
+var _fired: Dictionary = {}
+# this frame's picture (computed in _process, drawn by the nodes)
+var mouth: Vector2 = Vector2.ZERO
+var lamp: Vector2 = Vector2.ZERO
+var knot: Vector2 = Vector2.ZERO
+var tf: float = 0.0
+var ti: int = 0
+var _pose: Array = ["maw_hold", 0, 0.5] # the Keeper's frame this draw (the veins follow it)
+var draw_us: float = 0.0 # the keeper + fx draw's CPU cost last frame (probes read it)
 
 
-## Progress is measured from Wick's feet by the simulation. Project it onto the
-## actual firing distance, including when losing, so the dark can only hit the cap.
-static func contact(mouth: Vector2, cap: Vector2, progress: float) -> Vector2:
-	return cap.lerp(mouth, clampf(progress, 0.0, 1.0)).round()
+## The point the beams meet for a progress p (0 at the lantern's top, 1 at his mouth). Whole pixels.
+static func contact(at_mouth: Vector2, cap: Vector2, progress: float) -> Vector2:
+	return cap.lerp(at_mouth, clampf(progress, 0.0, 1.0)).round()
 
 
-static func draw(ci: CanvasItem, f: LxSkyFinale, reduced: bool) -> void:
+static func ensure(fin: LxSkyFinale) -> LxBeamClash:
+	if _inst != null and is_instance_valid(_inst):
+		return _inst
+	_inst = LxBeamClash.new()
+	_inst.name = "LxBeamClash"
+	_inst.f = fin
+	fin.add_child(_inst)
+	return _inst
+
+
+static func current() -> LxBeamClash:
+	return _inst if _inst != null and is_instance_valid(_inst) else null
+
+
+func _ready() -> void:
+	layer = _layer(8)
+	n_keeper = _node(layer, _draw_keeper, null)
+	n_light = _node(layer, _draw_quad.bind(0), LIGHT_SH)
+	n_fx = _node(layer, _draw_fx, null)
+	var bb := BackBufferCopy.new() # the impact frame reads the screen again, after the beams (not the light pass's copy)
+	bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	layer.add_child(bb)
+	n_impact = _node(layer, _draw_quad.bind(1), IMPACT_SH)
+	n_impact.visible = false
+	white_layer = _layer(11)
+	n_white = _node(white_layer, _draw_quad.bind(2), WHITE_SH)
+	n_white.visible = false
+	var w: LxWick = f.wick()
+	if w != null:
+		w.set_meta(&"lx_clash_hold", true)
+
+
+func _exit_tree() -> void:
+	_let_go_of_wick()
+	if f != null and is_instance_valid(f) and f.back != null and is_instance_valid(f.back):
+		f.back.set("clash_push", 0.0)
+	if _inst == self:
+		_inst = null
+
+
+func _let_go_of_wick() -> void:
+	if f == null or not is_instance_valid(f):
+		return
+	var w: LxWick = f.wick()
+	if w != null and is_instance_valid(w):
+		w.remove_meta(&"lx_clash_hold")
+
+
+func _layer(n: int) -> CanvasLayer:
+	var l := CanvasLayer.new()
+	l.layer = n
+	l.follow_viewport_enabled = true
+	add_child(l)
+	return l
+
+
+func _node(parent: Node, cb: Callable, sh: Shader) -> Node2D:
+	var n := Node2D.new()
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	n.draw.connect(func() -> void: cb.call(n))
+	if sh != null:
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		n.material = m
+	parent.add_child(n)
+	return n
+
+
+func impact() -> void:
+	impact_age = 0.0
+	push = 1.0
+	ring_age = 0.0
+
+
+# ---- state ---------------------------------------------------------------------------------------------------------
+
+func _process(dt: float) -> void:
+	if f == null or not is_instance_valid(f):
+		queue_free()
+		return
+	var win: LxSkyWin = LxSkyWin.current()
+	if win == null and (f.stage != "clash" or f.clash == null):
+		queue_free()
+		return
+	if win != null and win.t >= LxSkyWin.T_WHITE + 0.05:
+		queue_free() # all white: sky_win's screen white holds it from here (cloak, eyes, release)
+		return
+	impact_age += dt
+	ring_age += dt
+	lunge = maxf(0.0, lunge - dt * 2.2)
+	answer = maxf(0.0, answer - dt * 2.5)
+	var c := f.clash
+	var floor_push: float = 0.0
+	if win == null:
+		if c.t >= GROW_S and _once("intro"):
+			impact()
+		if c.surge_t < _last_surge_t - 0.5 and c.t > 1.0: # his surge landed: he lunges and shoves
+			impact()
+			lunge = 1.0
+		if c.lime > _last_lime + 0.5 and c.t - _last_answer > 0.6 and c.t > GROW_S: # Wick's press: the answer
+			impact()
+			answer = 1.0
+			_last_answer = c.t
+		_last_surge_t = c.surge_t
+		_last_lime = c.lime
+		floor_push = 0.25 if c.held_prev else 0.4
+		crack = move_toward(crack, clampf((c.p - 0.45) / 0.5, 0.0, 1.0) * 0.9 + 0.1 * answer, dt * 1.2)
+		tf = c.t * 12.0
+	else:
+		if _once("final"):
+			impact()
+		if win.t >= LxSkyWin.T_BOOM and _once("boom"):
+			impact()
+		floor_push = 1.0
+		crack = move_toward(crack, 1.0, dt * 2.0)
+		tf = (c.t + win.t) * 12.0
+	push = maxf(floor_push, push - dt * 1.4)
+	ti = int(tf)
+	if f.back != null and is_instance_valid(f.back):
+		f.back.set("clash_push", push)
+	var strain: float = _strain()
+	var down: bool = win == null and (strain > 0.3 or lunge > 0.2 or (not c.held_prev and c.p < 0.5))
+	wick_dy = move_toward(wick_dy, 3.0 if down else 0.0, dt * 40.0)
+	_frame(win)
+	var fred: bool = LxHudFx.flash_reduced()
+	n_impact.visible = impact_age < IMPACT_F * (1.0 if fred else 2.0) # Reduced Flashes: one milder frame only
+	n_white.visible = _white_rad(win) > 0.0
+	for n: Node2D in [n_keeper, n_light, n_fx, n_impact, n_white]:
+		n.queue_redraw()
+
+
+func _once(key: String) -> bool:
+	if _fired.has(key):
+		return false
+	_fired[key] = true
+	return true
+
+
+func _strain() -> float:
+	var c := f.clash
+	return clampf(c.surge_tell / c.SURGE_TELL, 0.0, 1.0) if c.surge_tell >= 0.0 else 0.0
+
+
+func _shudder() -> int:
+	if not LxHudFx.shake_enabled():
+		return 0
+	return (ti % 2) * 2 - 1
+
+
+## Where everything sits this frame: his mouth (moved by his lunges, drive-backs and shudder), the lantern, the knot.
+func _frame(win: LxSkyWin) -> void:
 	var c := f.clash
 	var w: LxWick = f.wick()
-	var lamp: Vector2 = ((w.global_position if w != null else c.wick_at) + LAMP).round()
+	lamp = ((w.global_position if w != null else c.wick_at) + LAMP).round()
+	var kdy: float
+	var kdx: int = 0
+	if win == null:
+		var losing: float = 1.0 if (not c.held_prev and c.p < 0.5) else 0.0
+		var strain: float = _strain()
+		kdy = 4.0 * strain + 6.0 * lunge + 3.0 * losing - 14.0 * smoothstep(0.45, 1.0, c.p) - 3.0 * answer
+		if strain > 0.15 or lunge > 0.3:
+			kdx = _shudder()
+		mouth = (c.maw + Vector2(float(kdx), roundf(kdy))).round()
+		knot = contact(mouth, lamp + CAP, c.p)
+	else:
+		var wk: float = _win_k(win)
+		kdy = -10.0 - wk
+		kdx = _shudder() if win.t < LxSkyWin.T_BOOM + 0.6 else 0
+		mouth = (win.mouth + Vector2(float(kdx), roundf(kdy))).round()
+		knot = mouth
+
+
+func _win_k(win: LxSkyWin) -> float:
+	return clampf(win.t / 1.0 * 3.0, 0.0, 3.0)
+
+
+# ---- drawing -------------------------------------------------------------------------------------------------------
+
+func _view() -> Rect2:
+	var cen: Vector2 = Lx.camera.get_screen_center_position() if Lx.camera != null and is_instance_valid(Lx.camera) else mouth
+	var h: Vector2 = LxCinematic.world_half() * 1.25 + Vector2(48, 48)
+	return Rect2(cen - h, h * 2.0)
+
+
+func _draw_keeper(ci: Node2D) -> void:
+	var c := f.clash
+	var win: LxSkyWin = LxSkyWin.current()
+	var anim: String = "maw_hold"
+	var fi: int = int(c.t / 0.14) % 4
+	var flutter: float = 0.5
+	if win != null:
+		anim = "maw_burst"
+		fi = 3 if win.t < LxSkyWin.T_BOOM else 2 + (ti / 2) % 2
+		flutter = 1.8
+	else:
+		var strain: float = _strain()
+		var losing: bool = not c.held_prev and c.p < 0.5
+		flutter = 0.5 + (0.2 if c.held_prev else 0.0) + 0.5 * maxf(strain, lunge) + 0.8 * answer + 0.8 * smoothstep(0.6, 1.0, c.p)
+		if c.p >= 0.84:
+			anim = "maw_burst"
+			fi = 1 + (ti / 2) % 3
+		elif strain > 0.0 or lunge > 0.3 or losing:
+			anim = "maw_strain"
+			fi = mini(1, int(strain / 0.15)) if strain > 0.0 and strain < 0.3 else 2 + (ti / 2) % 2
+	var t0: int = Time.get_ticks_usec()
+	Keeper.draw(ci, f.keeper, mouth, anim, fi, tf, ti, flutter, crack)
+	_pose = [anim, fi, flutter]
+	draw_us = float(Time.get_ticks_usec() - t0)
+
+
+func _draw_quad(ci: Node2D, kind: int) -> void:
+	var m: ShaderMaterial = ci.material as ShaderMaterial
+	var win: LxSkyWin = LxSkyWin.current()
+	if kind == 0:
+		_set_lights(m, win)
+	elif kind == 1:
+		m.set_shader_parameter("inv", impact_age >= IMPACT_F)
+		m.set_shader_parameter("mix_k", 0.45 if LxHudFx.flash_reduced() else 1.0)
+	else:
+		m.set_shader_parameter("center", mouth)
+		m.set_shader_parameter("rad", _white_rad(win))
+	ci.draw_rect(_view(), Color.WHITE)
+
+
+func _white_rad(win: LxSkyWin) -> float:
+	if win == null or win.t < LxSkyWin.T_BOOM + 0.1:
+		return 0.0
+	var u: float = clampf((win.t - LxSkyWin.T_BOOM - 0.1) / 1.1, 0.0, 1.0)
+	return (0.05 + 1.05 * u * u) * 260.0
+
+
+func _set_lights(m: ShaderMaterial, win: LxSkyWin) -> void:
+	var seg: Array = []
+	var col: Array = []
+	var rad: Array = []
 	var cap: Vector2 = lamp + CAP
-	var t: float = c.t
-	var tell: float = clampf(c.surge_tell / c.SURGE_TELL, 0.0, 1.0)
-	# Same bob as the mouth frame in sky_clash._draw_maw.
-	var mouth: Vector2 = c.maw + Vector2(0, roundf(sin(t * 3.2) - 2.0 * tell))
-	var knot: Vector2 = contact(mouth, cap, c.p)
-	var lit: bool = c.held_prev
-	var power: float = (f.kit._draw_node as LxSuperDraw).beam_power
-	var frame: int = int(t * (11.0 if reduced else 22.0)) % CEL_COUNT
-	var slam: float = 1.0 - smoothstep(0.0, 0.34, c.surge_t) if t > 1.0 else 0.0
-	var press: float = c.lime
-	var breach: float = smoothstep(0.84, 1.0, c.p)
-	var shock: float = maxf(slam, maxf(press, breach))
-	var tone := ICE.lerp(HONEY, c.p if lit else 0.0)
-	# Pressure travels left and right, leaving both combatants visible.
-	_light(ci, mouth, ICE, 0.17 + tell * 0.20, cap.y)
-	_light(ci, cap, PIP, 0.09 + power * 0.08, cap.y)
-	_light(ci, knot, tone, 0.23 if reduced else 0.25 + 0.25 * shock, cap.y)
-	if power > 0.0:
-		_wings(ci, knot, frame, t, power * (1.0 - 0.44 * tell), slam, breach, reduced)
-	_splinters(ci, knot, t, lit, reduced)
-	if not reduced and shock > 0.02:
-		_shear(ci, knot, frame, shock, slam > 0.0)
-
-	# The mouth opens on the last thrust. Keep the light travelling into the
-	# throat even when the remaining counter-jet is shorter than its own flare.
-	var cold: int = clampi(roundi(knot.y - mouth.y), 0, 64)
-	var warm: int = clampi(roundi(cap.y - knot.y), 0, 64)
-	if tell > 0.0:
-		_intake(ci, mouth, frame, tell, reduced)
-	if cold > 0:
-		_jet(ci, mouth, frame, cold, 0, minf(1.0, cold * 0.16))
-	_jet(ci, cap, (frame + 7) % CEL_COUNT, warm, 1 if lit else 2, 1.0)
-	_strike(ci, knot, frame, lit, warm)
-	_lamp(ci, lamp, t, lit)
+	if win == null:
+		var c := f.clash
+		var g: float = 0.8 * clampf(c.t / GROW_S, 0.0, 1.0)
+		var gw: float = _gw()
+		var R: float = _radius()
+		seg = [Vector4(knot.x, knot.y, cap.x, cap.y), Vector4(mouth.x, mouth.y, knot.x, knot.y), Vector4(knot.x, knot.y, knot.x, knot.y)]
+		var near: float = 1.0 - 0.45 * smoothstep(0.7, 1.0, c.p) # at his mouth the knot would flood his chest flat
+		col = [Vector4(LIME.r, LIME.g, LIME.b, 0.8 * g * minf(1.15, gw / 8.0) * near), Vector4(SKY.r, SKY.g, SKY.b, 0.3 * g), Vector4(CREAM.r, CREAM.g, CREAM.b, 0.9 * g * near)]
+		rad = [56.0, 34.0, 34.0 + R]
+	else:
+		var wk: float = _win_k(win)
+		seg = [Vector4(mouth.x, mouth.y, cap.x, cap.y), Vector4(mouth.x, mouth.y, mouth.x, mouth.y), Vector4.ZERO]
+		col = [Vector4(LIME.r, LIME.g, LIME.b, 0.8), Vector4(CREAM.r, CREAM.g, CREAM.b, 0.6 + 0.12 * wk), Vector4.ZERO]
+		rad = [60.0, 40.0 + 6.0 * wk, 1.0]
+	m.set_shader_parameter("seg", PackedVector4Array(seg))
+	m.set_shader_parameter("col", PackedVector4Array(col))
+	m.set_shader_parameter("rad", PackedFloat32Array(rad))
+	m.set_shader_parameter("count", 3 if win == null else 2)
 
 
-## Once won, the win world draws the Keeper below the kit. Keep the same
-## updraft running, using the pausable win clock right up to the explosion.
-static func draw_flood(ci: CanvasItem, win: LxSkyWin, reduced: bool) -> void:
-	var w: LxWick = win.f.wick()
-	if w == null or win.t >= win.T_BOOM:
+func _gw() -> float:
+	var c := f.clash
+	var losing: bool = not c.held_prev and c.p < 0.5
+	return 8.0 + 3.0 * answer + 5.0 * smoothstep(0.75, 1.0, c.p) - (2.0 if (_strain() > 0.0 or losing) else 0.0)
+
+
+func _radius() -> float:
+	return 12.0 + float((ti / 2) % 2) + 4.0 * maxf(lunge, answer) + 3.0 * smoothstep(0.84, 1.0, f.clash.p)
+
+
+func _draw_fx(ci: Node2D) -> void:
+	var t0: int = Time.get_ticks_usec()
+	_draw_fx_body(ci)
+	draw_us += float(Time.get_ticks_usec() - t0)
+
+
+func _draw_fx_body(ci: Node2D) -> void:
+	var win: LxSkyWin = LxSkyWin.current()
+	Keeper.draw_veins(ci, f.keeper, mouth, str(_pose[0]), int(_pose[1]), tf, ti, float(_pose[2]), crack)
+	var m := Vector2i(mouth)
+	var src := Vector2i(lamp) + Vector2i(0, 3)
+	if win == null:
+		var c := f.clash
+		var cap: Vector2 = lamp + CAP
+		var gu: float = c.t / GROW_S # the intro: each beam reaches 60% of the way, so they meet; then no limit
+		var grow: float = (cap.y - mouth.y) * (0.6 * gu if gu < 1.0 else 2.0)
+		var gtop: int = int(maxf(knot.y, cap.y - grow))
+		var dbot: int = int(minf(knot.y, mouth.y + grow))
+		var dw: float = 8.0 + 3.0 * maxf(_strain(), lunge) - 3.0 * smoothstep(0.6, 1.0, c.p)
+		var lean: float = 0.4 * maxf(maxf(_strain(), lunge), 1.0 if (not c.held_prev and c.p < 0.5) else 0.0) \
+			- 0.4 * answer - 0.6 * smoothstep(0.7, 1.0, c.p)
+		Paint.mouth_glow(ci, m, tf, ti, 1.0)
+		Paint.dark_beam(ci, m, Vector2i(int(knot.x), dbot), dw, tf, ti)
+		Paint.muzzle_flare(ci, m, tf, ti)
+		Paint.gold_beam(ci, src, Vector2i(int(knot.x), gtop), _gw(), tf, ti)
+		if gtop <= int(knot.y) + 1:
+			Paint.ball(ci, knot, _radius(), tf, ti, lean, LxHudFx.flash_reduced())
+		if ring_age < 0.42:
+			Paint.ring(ci, knot, 6 + int(ring_age * 72.0))
+		Scene.lantern(ci, Vector2i(lamp), ti, answer)
+		if push > 0.2:
+			Scene.wind(ci, knot, tf, ti, push)
+		_prompt(ci, c)
+	else:
+		var wk: float = _win_k(win)
+		Paint.mouth_glow(ci, m, tf, ti, 1.0 + 0.15 * wk)
+		Paint.gold_beam(ci, src, Vector2i(m.x, m.y - 2 - int(3.0 * wk)), minf(16.0, 13.0 + wk), tf, ti)
+		if wk >= 1.0:
+			Scene.burst(ci, mouth, tf, ti, wk)
+		Scene.lantern(ci, Vector2i(lamp), ti, 1.0)
+		Scene.wind(ci, mouth, tf, ti, 1.0)
+	if wick_dy > 0.5:
+		Scene.dust(ci, lamp - LAMP, tf, ti, 1.0)
+
+
+## How to win, shown while the light is losing ground (and the first moments).
+func _prompt(ci: CanvasItem, c: Object) -> void:
+	var held: bool = Lx.input != null and Lx.input.is_action_active("lx_fire")
+	if not (float(c.get("t")) < 3.0 or (not held and float(c.get("p")) < 0.5)):
 		return
-	var lamp: Vector2 = (w.global_position + LAMP).round()
-	var cap: Vector2 = lamp + CAP
-	var time: float = win.f.clash.t + win.t
-	var i: int = int(time * (11.0 if reduced else 22.0)) % CEL_COUNT
-	var fade: float = 1.0 - smoothstep(0.0, 0.28, win.t)
-	var length: int = clampi(roundi(cap.y - win.mouth.y), 0, 64)
-	_light(ci, win.mouth, HONEY, 0.34 if reduced else 0.50, cap.y)
-	_light(ci, cap, PIP, 0.17, cap.y)
-	if fade > 0.0:
-		_wings(ci, win.mouth, i, time, fade, 0.0, 1.0, reduced)
-		if not reduced:
-			_shear(ci, win.mouth, i, fade, false)
-	_jet(ci, cap, (i + 7) % CEL_COUNT, length, 1, 1.0)
-	_strike(ci, win.mouth, i, true, length)
-	_lamp(ci, lamp, time, true)
-
-
-static func _lamp(ci: CanvasItem, lamp: Vector2, t: float, lit: bool) -> void:
-	# Show the lantern itself, including the brass sides and both of Pip's wings.
-	LxFusionArt.draw_frame(ci, "super_lantern_hand.png", int(t * 8.0) % 4, 20, 16, lamp, false)
-	ci.draw_rect(Rect2(lamp + CAP + Vector2(-2, 0), Vector2(4, 2)), Color.WHITE if lit else PIP)
-
-
-static func _light(ci: CanvasItem, center: Vector2, tint: Color, intensity: float, cap_y: float) -> void:
-	# Fade over the lamp itself. No wash on Wick's face or plum wings.
-	var corner := center - Vector2(72, 72)
-	var h: float = cap_y - corner.y
-	var area := Rect2(0, 0, 144, h)
-	ci.draw_texture_rect_region(LIGHT, Rect2(corner, area.size), area, Color(tint, intensity))
-	for i: int in 5:
-		var src := Rect2(0, h + i * 2, 144, 2)
-		ci.draw_texture_rect_region(LIGHT, Rect2(corner + src.position, src.size), src,
-			Color(tint, intensity * (5 - i) / 6.0))
-
-
-static func _intake(ci: CanvasItem, mouth: Vector2, frame: int, tell: float, reduced: bool) -> void:
-	# Deflect the spray back into his mouth during the warning already given
-	# by the jaws. When he lets go, the impact travels the other way.
-	var cell := Vector2(frame % 8 * 128 + 64, floori(frame / 8.0) * 168 + 48)
-	var dst := Rect2(mouth - Vector2(32, 19), Vector2(64, 40))
-	var strength := smoothstep(0.0, 0.72, tell)
-	ci.draw_texture_rect_region(IMPACT, dst, Rect2(cell, dst.size), Color(Color.WHITE, strength))
-	for j: int in (6 if reduced else 14):
-		var u := fposmod(tell * 1.85 + j * 0.618, 1.0)
-		var side: int = -1 if j % 2 else 1
-		var d := Vector2(side, sin(j * 1.9) * 0.56)
-		var p := mouth + (d * (21.0 + 37.0 * (1.0 - u))).round()
-		var col := Color(ICE, strength * sin(u * PI))
-		ci.draw_rect(Rect2(p, Vector2(3, 1)), col)
-		ci.draw_rect(Rect2(p + (d * 3).round(), Vector2(2, 1)), col)
-
-
-static func _jet(ci: CanvasItem, origin: Vector2, frame: int, length: int, row: int, opacity: float) -> void:
-	var cel := Vector2((frame % 8) * 48, floori(frame / 8.0) * 216 + row * 72)
-	var y: int = -8 if row == 0 else -length
-	var size := Vector2(48, length + 8)
-	var src := Rect2(cel + Vector2(0, 0 if row == 0 else 64 - length), size)
-	ci.draw_texture_rect_region(JETS, Rect2(origin + Vector2(-24, y), size), src, Color(Color.WHITE, opacity))
-
-
-static func _strike(ci: CanvasItem, at: Vector2, frame: int, lit: bool, warm: int) -> void:
-	var cell := Vector2(frame % 8 * 128, floori(frame / 8.0) * 168)
-	var size := Vector2(80, 48) if lit else Vector2(64, 40)
-	if not lit:
-		cell.y += 48
-	var dst: Vector2 = at - size * 0.5
-	# At the end of a losing run the pressure flattens against the cap.
-	size.y = minf(size.y, size.y * 0.5 + warm + 4)
-	ci.draw_texture_rect_region(IMPACT, Rect2(dst, size), Rect2(cell, size))
-
-
-static func _wings(ci: CanvasItem, at: Vector2, frame: int, t: float, power: float, slam: float,
-		breach: float, reduced: bool) -> void:
-	# A pair of broken waves. The points lag the center as the two forces trade ground.
-	var strength: float = 0.84 + 0.10 * sin(t * 5.3) if not reduced else 0.72
-	strength *= power * (1.0 - 0.52 * slam) * (1.0 - 0.67 * breach)
-	for side: int in [-1, 1]:
-		var i: int = (frame + (5 if side < 0 else 0)) % CEL_COUNT
-		var cell := Vector2(i % 8 * 112, floori(i / 8.0) * 96)
-		var dst := Rect2(at + Vector2(-112 if side < 0 else 0, -60), Vector2(side * 112, 96))
-		ci.draw_texture_rect_region(WINGS, dst, Rect2(cell, Vector2(112, 96)), Color(Color.WHITE, strength))
-
-
-static func _shear(ci: CanvasItem, at: Vector2, frame: int, power: float, cold: bool) -> void:
-	for side: int in [-1, 1]:
-		var i: int = (frame + (3 if side > 0 else 0)) % CEL_COUNT
-		var cell := Vector2(i % 8 * 128, floori(i / 8.0) * 168 + (88 if cold else 128))
-		var dx: float = side * roundf(6.0 + 58.0 * (1.0 - power))
-		var dst := Rect2(at + Vector2(dx - (128 if side < 0 else 0), -20), Vector2(side * 128, 40))
-		ci.draw_texture_rect_region(IMPACT, dst, Rect2(cell, Vector2(128, 40)), Color(Color.WHITE, power))
-
-
-static func _splinters(ci: CanvasItem, at: Vector2, t: float, lit: bool, reduced: bool) -> void:
-	# Pairs peel away into the negative space above and below each wing.
-	for i: int in (12 if reduced or not lit else 34):
-		var u: float = fposmod(t * (0.92 + 0.21 * (i % 4)) + i * 0.618, 1.0)
-		var side: int = -1 if i % 2 == 0 else 1
-		var far: float = (116.0 if lit else 47.0) + 19.0 * sin(i * 7.0)
-		var cold: bool = i % 4 < 2
-		var rise: float = (51.0 if cold else 32.0) + 13.0 * cos(i * 9.1)
-		var x: float = side * (10.0 + far * u)
-		var y: float = (rise * u + (7.0 if cold else -5.0) * sin(u * PI)) * (-1.0 if cold else 1.0)
-		var p: Vector2 = at + Vector2(x, y).round()
-		var col: Color = ICE if cold else (HONEY if i % 3 else PIP)
-		col.a = minf(1.0, (1.0 - u) * 3.5)
-		ci.draw_rect(Rect2(p, Vector2(2, 1)), col)
-		if i % 3 != 1 and u < 0.74:
-			ci.draw_rect(Rect2(p + Vector2(side * 2, -1 if cold else 1), Vector2(2, 1)), col)
-
+	var g: String = Lx.input.get_glyph("lx_fire") if Lx.input != null else "LMB"
+	var txt: String = "HOLD " + g
+	var pos: Vector2 = (lamp - LAMP + Vector2(16.0, -14.0)).round() # beside Wick, clear of the beams
+	var blink: bool = LxHudFx.flash_reduced() or int(float(c.get("t")) * 3.0) % 2 == 0
+	LxPixelFont.draw_panel(ci, Rect2(pos - Vector2(4, 3), Vector2(float(LxPixelFont.width(txt)) + 8.0, 11.0)), "night", "gold" if blink else "mauve", "void")
+	LxPixelFont.draw_left(ci, txt, pos, LxPalette.color("gold"), 1, Color(0.0, 0.0, 0.0, 0.0))

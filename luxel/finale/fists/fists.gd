@@ -299,6 +299,8 @@ static func _root(w: LxWick, _s: LxFistsState, lunge_px_s: float) -> void:
 
 ## SKY2 sets lx_fly in the sky: wings beating while he moves, spread flat while still (the round 1 float otherwise).
 static func sky_anim(w: LxWick) -> String:
+	if bool(w.get_meta(&"lx_clash_hold", false)): # BEAM2: the lantern held up by its handle in the clash
+		return "clash_hold"
 	if bool(w.get_meta(&"lx_fly", false)):
 		return "fly" if w.velocity.length() > 10.0 else "glide"
 	return "float"

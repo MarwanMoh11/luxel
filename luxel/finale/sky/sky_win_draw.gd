@@ -1,8 +1,7 @@
 extends RefCounted
 ## FINALE3 ENDING: the win's drawing (state in LxSkyWin). On the game's pixel grid: rects only, no smooth vectors.
-## World layer (z 200 over the arena): the flooded mouth, the light cracking out of his face, his body as specks (one
-## per pixel of his own sheet frame at the clash's 2x, so the disintegration IS him), the blast rings, the white
-## swallowing the view, then his empty cloak and the fleeing eyes. Screen layer (12, over the letterbox): the white.
+## World layer (z 200 over the arena): his empty cloak and the fleeing eyes (BEAM2: the flood, the burst and the white
+## swelling out of his mouth are beam_clash.gd's; he no longer comes apart). Screen layer (12, over the letterbox): the white.
 
 const Maw := preload("res://luxel/finale/sky/sky_maw.gd")
 
@@ -30,51 +29,6 @@ static func _h(i: int) -> float:
 
 static func _fred() -> bool:
 	return LxHudFx.flash_reduced()
-
-
-# ---- his body as specks --------------------------------------------------------------------------------------------
-
-## One speck per opaque pixel of his maw_burst frame (as sky_maw draws it at 2x): where it sits, its colour, and when
-## it lets go (the mouth first, the edges last, with a little grain).
-static func build_specks(win: LxSkyWin) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var k: LxSkyKeeper = win.f.keeper
-	if k == null or not is_instance_valid(k) or k._sprite_sheet == null:
-		return out
-	var src: Rect2 = Maw._rect(k, BURST_ANIM, BURST_FRAME)
-	var img: Image = LxSpriteSheet._source_image(k._sprite_sheet.tex)
-	if img == null or src.size.x <= 0.0:
-		return out
-	var my: float = Maw.ANCHOR.y + float((Maw.MOUTH_Y[BURST_ANIM] as Array)[BURST_FRAME])
-	var sc: float = Maw.BIG
-	var maxd: float = 1.0
-	var tmp: Array[Dictionary] = []
-	var n: int = 0
-	for sy: int in int(Maw.FADE_END):
-		for sx: int in int(src.size.x):
-			var px: Color = img.get_pixel(int(src.position.x) + sx, int(src.position.y) + sy)
-			if px.a < 0.5:
-				continue
-			var a: float = 1.0 if float(sy) < Maw.CUT_Y else 1.0 - (float(sy) - Maw.CUT_Y + 1.0) / (Maw.FADE_END - Maw.CUT_Y)
-			if a <= 0.05:
-				continue
-			var home: Vector2 = (win.mouth + Vector2(float(sx) - Maw.ANCHOR.x, float(sy) - my) * sc).round()
-			var d: float = home.distance_to(win.mouth)
-			maxd = maxf(maxd, d)
-			tmp.append({"home": home, "p": home, "v": Vector2.ZERO, "col": px, "a": a, "d": d, "h": _h(n), "age": -1.0})
-			n += 1
-	for s: Dictionary in tmp:
-		var dn: float = float(s["d"]) / maxd
-		s["rel"] = LxSkyWin.T_BOOM - 0.04 + 0.85 * (0.72 * dn + 0.28 * float(s["h"]))
-		s["life"] = 0.55 + 0.7 * float(s["h"])
-		out.append(s)
-	return out
-
-
-## The blast: three rings and a hard core out of the mouth.
-static func boom(win: LxSkyWin) -> void:
-	for i: int in 3:
-		win.rings.append({"t": -float(i) * 0.13, "r0": 6.0 + float(i) * 4.0, "grow": 260.0 - float(i) * 50.0, "col": ["cream", "gold", "apricot"][i]})
 
 
 static func step(win: LxSkyWin, dt: float) -> void:
@@ -111,104 +65,11 @@ static func step(win: LxSkyWin, dt: float) -> void:
 
 static func draw_world(win: LxSkyWin, ci: CanvasItem) -> void:
 	var t: float = win.t
-	if t < LxSkyWin.T_BOOM:
-		_draw_flood(win, ci, t)
-	if t >= LxSkyWin.T_BOOM and t < LxSkyWin.T_WHITE:
-		_draw_core(win, ci, t)
-	if t >= LxSkyWin.T_BOOM - 0.06 and t < LxSkyWin.T_WHITE + 0.4:
-		_draw_specks(win, ci, t)
-	if t >= LxSkyWin.T_BOOM:
-		_draw_rings(win, ci, t)
+	# BEAM2: FLOOD and BOOM (the flood, the burst, the swelling white) are beam_clash.gd's; he never comes apart
 	if t >= LxSkyWin.T_WHITE:
 		_draw_cloak(win, ci, t)
 	if t >= LxSkyWin.T_EYES and t < LxSkyWin.T_GONE + 0.3:
 		_draw_eyes(win, ci, t)
-
-
-## The beam floods his open mouth: the jaws gape wider and can't close; light splits out through his face.
-static func _draw_flood(win: LxSkyWin, ci: CanvasItem, t: float) -> void:
-	var k: LxSkyKeeper = win.f.keeper
-	var u: float = _u(t, 0.0, LxSkyWin.T_BOOM)
-	var shake: Vector2 = Vector2(roundf(sin(t * 61.0) * 2.0 * u), roundf(cos(t * 53.0) * 1.0 * u)) if not _fred() else Vector2.ZERO
-	var m: Vector2 = win.mouth + shake
-	var tint: Color = Color.WHITE.lerp(Color(1.6, 1.45, 1.2, 1.0), u * (0.5 if _fred() else 1.0))
-	Maw.draw_mouth_frame(ci, k, m, Maw.BIG + 0.12 * u, BURST_ANIM, mini(3, int(u * 4.0)), tint)
-	Maw.draw_throat(ci, m, Maw.BIG, 1.0 + 0.6 * u, t, u)
-	# cracks of light breaking out of his face: dotted 2 px rays that grow, more and longer as it builds
-	var n: int = 5 + int(u * 11.0)
-	for i: int in n:
-		var ang: float = float(i) * 2.399 + 0.6
-		var len: float = (10.0 + 70.0 * u) * (0.6 + 0.4 * _h(i + 7))
-		var dir: Vector2 = Vector2.from_angle(ang)
-		var steps: int = int(len / 3.0)
-		for s: int in steps:
-			var p: Vector2 = (m + dir * (8.0 + float(s) * 3.0)).round()
-			var fade: float = 1.0 - float(s) / float(maxi(1, steps))
-			ci.draw_rect(Rect2(p - Vector2.ONE, Vector2(2.0, 2.0)), c("cream" if s % 3 == 0 else "gold", 0.9 * fade))
-
-
-static func _draw_specks(win: LxSkyWin, ci: CanvasItem, t: float) -> void:
-	for s: Dictionary in win.specks:
-		var col: Color = s["col"] as Color
-		var a: float = float(s["a"])
-		var rel: float = float(s["rel"])
-		if t < rel:
-			var glow: float = _u(t, rel - 0.22, rel)  # the edge about to go flares cream
-			col = col.lerp(c("cream"), glow)
-			ci.draw_rect(Rect2(s["home"] as Vector2, Vector2(2.0, 2.0)), Color(col, a))
-			continue
-		var age: float = float(s["age"])
-		var life: float = float(s["life"])
-		if age > life:
-			continue
-		var v: float = age / life
-		var heat: Color = c("cream") if v < 0.25 else c("gold").lerp(Color.WHITE, (v - 0.25) / 0.75)
-		col = col.lerp(heat, clampf(v * 3.0, 0.0, 1.0))
-		var sz: float = 2.0 if v < 0.55 else 1.0
-		ci.draw_rect(Rect2((s["p"] as Vector2).round(), Vector2(sz, sz)), Color(col, a * (1.0 - v * v)))
-
-
-static func _draw_rings(win: LxSkyWin, ci: CanvasItem, _t: float) -> void:
-	for r: Dictionary in win.rings:
-		var rt: float = float(r["t"])
-		if rt < 0.0 or rt > 1.0:
-			continue
-		var rad: float = float(r["r0"]) + float(r["grow"]) * _ease(clampf(rt / 0.8, 0.0, 1.0))
-		var a: float = (1.0 - rt) * (0.7 if _fred() else 1.0)
-		var pts: int = int(rad * 0.9) + 12
-		for i: int in pts:
-			var ang: float = float(i) / float(pts) * TAU
-			var p: Vector2 = (win.mouth + Vector2(cos(ang), sin(ang) * 0.8) * rad).round()
-			ci.draw_rect(Rect2(p - Vector2.ONE, Vector2(2.0, 2.0)), c(str(r["col"]), a))
-
-
-## The blast's core: white-hot, ragged at the edge (each pixel row its own length), spikes of light out of it; it
-## swells for half a second and then sinks into the white climbing over the screen.
-static func _draw_core(win: LxSkyWin, ci: CanvasItem, t: float) -> void:
-	var u: float = _u(t, LxSkyWin.T_BOOM, LxSkyWin.T_BOOM + 0.5)
-	var fade: float = 1.0 - _u(t, LxSkyWin.T_WHITE - 0.4, LxSkyWin.T_WHITE)
-	if fade <= 0.0:
-		return
-	var r: float = lerpf(4.0, 30.0, _ease(u)) + 2.0 * sin(t * 30.0)
-	var o: Vector2 = win.mouth.round()
-	var flick: int = int(t * 20.0)
-	for layer: int in 3:
-		var rr: float = r * [1.0, 0.72, 0.42][layer]
-		var col: Color = [c("gold", fade), c("cream", fade), Color(1.0, 1.0, 1.0, fade)][layer]
-		var y: float = -rr
-		while y <= rr:
-			var hw: float = sqrt(maxf(0.0, rr * rr - y * y)) * 1.2
-			hw = roundf(hw * (0.82 + 0.3 * _h(int(y) * 7 + flick + layer * 31)))
-			ci.draw_rect(Rect2(o.x - hw, o.y + y, hw * 2.0, 2.0), col)
-			y += 2.0
-	for i: int in 12: # spikes
-		var ang: float = float(i) / 12.0 * TAU + 0.13
-		var len: float = r * (1.4 + 1.6 * _h(i + flick * 3))
-		var dir: Vector2 = Vector2.from_angle(ang)
-		var steps: int = int(len / 2.0)
-		for s2: int in steps:
-			var p: Vector2 = (o + dir * (r * 0.6 + float(s2) * 2.0)).round()
-			ci.draw_rect(Rect2(p, Vector2(2.0, 2.0)), c("cream" if s2 < steps / 2 else "gold", fade * (1.0 - float(s2) / float(maxi(1, steps)))))
 
 
 ## His cloak, empty, where he was: floating down slowly, swaying like a leaf; gold and mauve ash drifting off it.
@@ -295,8 +156,13 @@ static func white_alpha(t: float) -> float:
 	var a: float = 0.0
 	if t >= LxSkyWin.T_BOOM and t < LxSkyWin.T_BOOM + 0.1 and not _fred():
 		a = 0.6 # the rip of the blast (Reduced Flashes: no spike, the white only grows)
-	var climb: float = _u(t, LxSkyWin.T_BOOM + 0.55, LxSkyWin.T_WHITE)
-	a = maxf(a, climb * climb * climb)
+	if LxBeamClash.current() == null: # BEAM2 swells its own dithered white out of his mouth; this is the fallback
+		var climb: float = _u(t, LxSkyWin.T_BOOM + 0.55, LxSkyWin.T_WHITE)
+		a = maxf(a, climb * climb * climb)
+	elif t >= LxSkyWin.T_WHITE:
+		a = 1.0
+	else:
+		a = 0.0
 	if t >= LxSkyWin.T_REVEAL:
 		a = 1.0 - _ease(_u(t, LxSkyWin.T_REVEAL, LxSkyWin.T_REVEAL + LxSkyWin.REVEAL_S))
 	return a
