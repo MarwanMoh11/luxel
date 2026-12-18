@@ -560,6 +560,7 @@ func should_show_hud_badge() -> bool:
 	var st: LxGameState = _get_state()
 	if st == null or st.island_id != ISLAND_ID or not st.has_lantern():
 		return false
+	if LxFinale.playing() or (LxFinale.enabled() and bool(st.story_flags.get(LxFinale.FLAG_DONE, false))): return false # FINALE2: no EVE badge in the finale or at dawn
 	var fl: Variant = Lx.root.get("flow") if Lx.root != null else null
 	if fl is int and int(fl) != LxMain.Flow.PLAY:
 		return false

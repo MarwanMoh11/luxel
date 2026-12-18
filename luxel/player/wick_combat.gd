@@ -42,6 +42,8 @@ static func take_damage(w: LxWick, amount: float, from_pos: Vector2, knock_dir: 
 		return
 	if w.is_invulnerable():
 		return
+	if amount > 0.0 and LxFinale.playing() and LxChainParry.intercept(w, source, from_pos):
+		return
 	apply_damage_internal(w, amount, from_pos, knock_dir, source)
 
 

@@ -147,6 +147,8 @@ func _draw_pen() -> void:
 			for r: Variant in (a[2] as Array):
 				_pen.draw_rect(r as Rect2, c)
 			continue
+		if not is_instance_valid(a[0]): # freed since refresh (a room loaded from a physics callback)
+			continue
 		var gx: Transform2D = Transform2D(0.0, -origin) * (a[0] as Node2D).get_global_transform()
 		for e: Variant in (a[2] as Array):
 			var en: Array = e as Array

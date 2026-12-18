@@ -27,8 +27,10 @@ static func amount(w: Object) -> float:
 ## could be drawn (wick_fx then draws its fallback moth).
 static func draw(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name: String, has_lan: bool, clock_t: float, mod: Color, dscale: Vector2) -> bool:
 	var ok: bool = _body(sheet, wick, origin, anim_name, has_lan, clock_t, mod, dscale)
-	if has_lan and LxHoodCloak.has_hood() and LxHoodCloak.lantern_out(wick):
+	if has_lan and not LxHoodCloak.has_keeper_cloak() and LxHoodCloak.has_hood() and LxHoodCloak.lantern_out(wick):
 		_draw_meter(wick, origin, clock_t)
+	elif LxHoodCloak.keeper_cloak_key_due() and not LxCinematic.on(): # FINALE2: SPACE once, until the first toggle
+		LxCueFx.keycap(wick, (origin + Vector2(0.0, -35.0 + roundf(sin(clock_t * 4.0)))).round(), "SPACE", true, 1.0)
 	return ok
 
 
@@ -52,21 +54,47 @@ static func _draw_meter(wick: LxWick, origin: Vector2, clock_t: float) -> void:
 
 
 static func _body(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name: String, has_lan: bool, clock_t: float, mod: Color, dscale: Vector2) -> bool:
+	if LxFists.drawing(wick): return LxFistsDraw.body(sheet, wick, origin, clock_t, mod, dscale) # FINALE: bare hands
+	if has_lan and LxFists.floating(wick, anim_name): anim_name = LxFists.sky_anim(wick) # FINALE2: fly / glide in the sky
 	var st: Dictionary = wick.get_meta(META, {"u": 0.0, "t": clock_t, "on": false}) as Dictionary
 	var dt: float = clampf(clock_t - float(st["t"]), 0.0, 0.1)
-	var want: bool = cloaked() and has_lan and sheet.animations.has("hood_on")
+	var kc_on: bool = LxHoodCloak.keeper_cloak_active()
+	var has_kc_rows: bool = sheet.animations.has("kcloak_on")
+	var want: bool = (kc_on or (cloaked() and has_lan)) and (has_kc_rows or sheet.animations.has("hood_on"))
 	if want != bool(st["on"]):
 		_sound(wick, want)
 	var u: float = move_toward(float(st["u"]), 1.0 if want else 0.0, dt / ON_S)
 	wick.set_meta(META, {"u": u, "t": clock_t, "on": want})
 	if u <= 0.0:
 		return LxWickHurtBeat.draw_sprite(sheet, wick, origin, "throw" if not has_lan else anim_name, wick.facing, 1.0 if not has_lan else clock_t, mod, dscale)
-	var anim: String = "hood_on"
+	var use_kc: bool = kc_on or (LxHoodCloak.has_keeper_cloak() and u > 0.0)
+	var anim: String = ("kcloak_on" if has_kc_rows else "hood_on") if use_kc else "hood_on"
 	var t: float = (minf(floorf(u * 6.0), 5.0) + 0.5) * 0.06   # pick the frame by how far the hood has come
 	if u >= 1.0:
-		anim = "hood_walk" if (wick.velocity.length() > 10.0 or wick.is_dashing() or wick.is_zipping()) else "hood_idle"
+		if use_kc and has_kc_rows:
+			anim = "kcloak_dash" if (wick.is_dashing() or wick.is_zipping()) else ("kcloak_walk" if wick.velocity.length() > 10.0 else "kcloak_idle")
+		else:
+			anim = "hood_walk" if (wick.velocity.length() > 10.0 or wick.is_dashing() or wick.is_zipping()) else "hood_idle"
 		t = clock_t
 	var flash_red: bool = Lx.save != null and bool(Lx.save.settings.get("flash_reduction", false))
+	if use_kc:
+		# Keeper's cloak: full solid presence (void/night cloth, plum fold, coral-rose hem) with subtle cold-blue glint.
+		var km: Color = mod if has_kc_rows else Color(mod.r * lerpf(1.0, 0.62, u), mod.g * lerpf(1.0, 0.52, u), mod.b * lerpf(1.0, 0.78, u), mod.a)
+		if not LxWickHurtBeat.draw_sprite(sheet, wick, origin, anim, wick.facing, t, km, dscale):
+			return false
+		if not has_kc_rows and u >= 0.75:
+			# Fallback Keeper's cloak accents (snuffer-cone crown tip + coral-rose hem) until WICK's kcloak_* rows land.
+			var p: Vector2 = origin.round()
+			wick.draw_rect(Rect2(p + Vector2(-5.0, -3.0), Vector2(10.0, 1.0)), Color(LxPalette.color("coral"), mod.a))
+			wick.draw_rect(Rect2(p + Vector2(-4.0, -4.0), Vector2(8.0, 1.0)), Color(LxPalette.color("rose"), mod.a * 0.85))
+			wick.draw_rect(Rect2(p + Vector2(-2.0, -25.0), Vector2(4.0, 2.0)), Color(LxPalette.color("void"), mod.a))
+			wick.draw_rect(Rect2(p + Vector2(-1.0, -27.0), Vector2(2.0, 2.0)), Color(LxPalette.color("dusk"), mod.a))
+		if u >= 1.0 and not flash_red:
+			var g: float = fmod(clock_t * 0.55, 1.0)
+			if g < 0.30:
+				var gp: Vector2 = (origin + Vector2(-4.0 + g * 24.0, -3.0 - g * 26.0)).round()
+				wick.draw_rect(Rect2(gp, Vector2.ONE), Color(LxPalette.color("sky"), 0.55 * (1.0 - g / 0.30)))
+		return true
 	var a: float = lerpf(1.0, HIDDEN_A, u)
 	if u >= 1.0 and LxHoodCloak.left > 0.0 and LxHoodCloak.left < LxHoodCloak.WARN_S: # running out: he flickers back
 		a = HIDDEN_A if fmod(clock_t * (3.0 if flash_red else 8.0), 1.0) < 0.5 else 0.86

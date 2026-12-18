@@ -121,13 +121,14 @@ func sync_bosses(live_bosses: Array) -> void:
 		var hold: float = BOSS_LOSS_HOLD if float(ph_v[0]) > ch + 0.0001 else float(ph_v[1])
 		var sp: Vector2 = (b.get_viewport().get_canvas_transform() * b.global_position / LxView.layer_k) if b.is_inside_tree() else Vector2(160.0, 90.0) # D6: where it stands on screen
 		var pb: Dictionary = prev_band.get(iid, {}) as Dictionary
-		var top: bool = bool(pb.get("top", b.get("bar_top") == true or b.get("yard_guard") == true))
+		var sky_fin: bool = LxFinale.flag(LxFinale.FLAG_SKY) and LxFinale.enabled() # SKYFIX: in the sky the Keeper is above Wick: bar on top, no flips
+		var top: bool = sky_fin or bool(pb.get("top", b.get("bar_top") == true or b.get("yard_guard") == true))
 		var under: bool = LxBossHud.under_band(sp, top)
 		var gh: float = move_toward(float(prev_ghost.get(iid, 0.0)), 1.0 if under else 0.0, 0.12)
 		next_list.append({"id": bid, "iid": iid, "name_key": nk, "hp": ch, "max_hp": mh, "trail_hp": tr, "hold": hold, "phase": maxi(1, b.phase), "stagger_ratio": stag_r, "staggered": stag_on, "top": top, "yard": b.get("yard_guard") == true,
 			"sx": sp.x, "sy": sp.y, "telling": b.state == LxEnemyBrain.State.TELL, "pips": b.get_meta(&"lx_bar_pips", []), "ghost": gh, "in_t": float(prev_in.get(iid, 0.0)),
 			"under": under, "under_o": LxBossHud.under_band(sp, not top), "under_t": float(pb.get("under_t", 0.0)), "flip_cd": float(pb.get("flip_cd", 0.0)),
-			"bar_y": float(pb.get("bar_y", 26.0 if top else 148.0)), "flips": not (b.get_meta(&"lx_bar_pips", []) is Dictionary)}) # the Chandelier's chained bar keeps its place (her UI hangs off it)
+			"bar_y": float(pb.get("bar_y", 26.0 if top else 148.0)), "flips": not (b.get_meta(&"lx_bar_pips", []) is Dictionary) and not sky_fin}) # the Chandelier's chained bar keeps its place (her UI hangs off it)
 		_check_hollow_twist(nk)
 		if next_list.size() >= 2: break
 	if next_list.is_empty(): hide_boss(); return
@@ -223,7 +224,7 @@ func _on_waystone_lit(_island_id: int, _waystone_id: String) -> void:
 	pass # the waystone's own title says WAYSTONE LIT! once, on the first light (a cue here doubled it, and said it on every rest)
 
 func _on_move_unlocked(move_id: String) -> void:
-	if not _has_lantern(): return
+	if not _has_lantern() or LxFinale.playing(): return # SKYFIX: no move card ever pops up in the finale
 	var bw: float = LxBeaconCeremony.cards_wait_s() # D5: a beacon's gift card waits for its flame to catch and flare
 	if bw > 0.0 and is_inside_tree(): get_tree().create_timer(bw, false).timeout.connect(_on_move_unlocked.bind(move_id)); return
 	if move_id == "throw" and Lx.state != null and Lx.state.island_id == 1 and not Lx.state.has_move("dash"): return
@@ -351,8 +352,8 @@ func _draw() -> void:
 	LxHudFx.sync_reticle_visibility(self)
 	var vis: Dictionary = LxSold.current().get_hud_visibility()
 	var show_hearts: bool = bool(vis.get("show_hearts", true))
-	var show_minimap: bool = bool(vis.get("show_minimap", true))
-	var show_ember: bool = bool(vis.get("show_ember", true))
+	var show_minimap: bool = bool(vis.get("show_minimap", true)) and not LxSkyFinale.running()
+	var show_ember: bool = bool(vis.get("show_ember", true)) and not LxFists.active() and not LxSuperLantern.is_enabled()
 	var notice_col: Color = _notice_color()
 	var notice_r: Rect2 = _compute_notice_rect() if notice_col.a > 0.0 else Rect2()
 	var hl := Vector2(LxView.hud_left(), 0.0) # wide mode: corner groups at the real (safe) screen edges
@@ -363,6 +364,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	var in_dng: bool = Lx.world != null and Lx.world.get("is_dungeon") == true
 	var cer: bool = LxHudFx.hides_hud() # letterboxed scenes and ceremonies: no map, kit or meters (D6: not a small count card)
+	# The Keeper sprite disappears during the clash. Keep the map and move tray off the maw and its hold prompt.
+	if LxSkyFinale.running() and LxSkyFinale.current.stage == "clash": cer = true
 	var show_beacon: bool = not _boss_active and not in_dng and Lx.state.island_id > 0 and _notice_text.is_empty() and not cer
 	if show_beacon: _draw_beacon_gauge(160.0, 2.0); _juice.draw_beacons(self, 160.0, 2.0)
 	if bool(_challenge.get("active", false)):
@@ -446,7 +449,7 @@ func _juice_keys() -> int:
 	return Lx.state.get_key_count(dung_id, "wick_key") if not dung_id.is_empty() else -1
 
 func _draw_moves_tray(origin: Vector2) -> void:
-	if _has_lantern():
+	if LxFists.active() or _has_lantern():
 		LxHudOverlays.draw_moves_tray(self, origin, MOVE_COLORS, _blink_t, _ember_val, _ember_max, _moves_idle_t > 5.0 and not _boss_active)
 
 func _draw_zip_cue(origin: Vector2) -> void:
@@ -519,6 +522,7 @@ func _count_island_beacons(island_id: int) -> int:
 	return mini(count, 3)
 
 static func _has_lantern() -> bool:
+	if LxFists.active(): return false
 	if Lx.state == null: return true
 	if Lx.state.has_method("has_lantern"): return bool(Lx.state.call("has_lantern"))
 	if bool(Lx.state.story_flags.get("lantern_picked_up", false)): return true

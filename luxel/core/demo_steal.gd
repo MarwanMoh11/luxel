@@ -325,6 +325,7 @@ func _run(k: LxCurfewKeeperBrain, w: LxWick, dt: float) -> void:
 
 ## He has it: from the hand, Wick is thrown back empty-handed; from the floor, it lifts. Either way it flies.
 func _snatch(k: LxCurfewKeeperBrain, w: LxWick) -> void:
+	if LxFinale.enabled() and LxHollow.begin_pull(k, self): return # FINALE2: Wick holds on (luxel/finale/hollow/hollow_pull.gd)
 	_bite_t = t
 	stage = "devour"
 	k.facing = PI if _fx > 0.0 else 0.0
@@ -463,7 +464,7 @@ func _lamps_tick(w: LxWick) -> void:
 		snuffed += LxDemoHunt.snuff_lamps(true) # any that lit since
 		_dark_t = t
 		ambient = 0.0
-		stage = "ember"
+		stage = "done" if LxFinale.enabled() and LxHollow.begin_fall(keeper) else "ember"
 
 
 func _ember(k: LxCurfewKeeperBrain, w: LxWick, _dt: float, _mouth: Vector2) -> void:

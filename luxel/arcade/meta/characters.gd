@@ -82,12 +82,20 @@ static func sync_main_game() -> bool:
 	return true
 
 
+static func _finish_flags() -> Array[String]:
+	if LxFinale.enabled():
+		var out: Array[String] = ["demo_end_seen", "ending_seen", LxFinale.FLAG_CLOAK]
+		return out
+	return FINISH_FLAGS
+
+
 ## True if the save playing, or any slot on disk, has seen the ending.
 static func main_game_finished() -> bool:
 	if bool(LxArcade.value("chars", "keeper", false)):
 		return true
+	var flags: Array[String] = _finish_flags()
 	if Lx.state != null:
-		for f: String in FINISH_FLAGS:
+		for f: String in flags:
 			if bool(Lx.state.story_flags.get(f, false)):
 				return true
 	if Lx.save == null or not Lx.save.has_method("load_slot_dict"):
@@ -99,7 +107,7 @@ static func main_game_finished() -> bool:
 		var d: Dictionary = Lx.save.call("load_slot_dict", n)
 		var fl: Variant = d.get("story_flags", {})
 		if fl is Dictionary:
-			for f: String in FINISH_FLAGS:
+			for f: String in flags:
 				if bool((fl as Dictionary).get(f, false)):
 					return true
 	return false

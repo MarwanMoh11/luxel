@@ -1,0 +1,298 @@
+{
+  "id": "hollow_r2",
+  "island_id": 1,
+  "name_key": "FIN_HOLLOW_NAME",
+  "tile_size": 16,
+  "is_dungeon": true,
+  "theme": "hollow",
+  "music": "",
+  "ambience": [
+    "long_night_drone"
+  ],
+  "spawn": [
+    30,
+    152
+  ],
+  "zones": [
+    {
+      "id": "fin_hollow",
+      "name_key": "FIN_HOLLOW_NAME",
+      "rect": [
+        0,
+        0,
+        384,
+        224
+      ],
+      "dark": true
+    }
+  ],
+  "exits": [
+    {
+      "id": "exit_hr2_west",
+      "rect": [
+        0,
+        128,
+        16,
+        48
+      ],
+      "to_region": "hollow_r1",
+      "to_spawn": [
+        318,
+        120
+      ]
+    },
+    {
+      "id": "exit_hr2_north",
+      "rect": [
+        176,
+        0,
+        48,
+        16
+      ],
+      "to_region": "hollow_r3",
+      "to_spawn": [
+        216,
+        176
+      ],
+      "locked_door_id": "seal_hr2_gullet"
+    }
+  ],
+  "interactables": [
+    {
+      "id": "jar_hr2_west",
+      "kind": "hollow_jar",
+      "pos": [
+        104,
+        124
+      ],
+      "props": {
+        "hang": 26
+      }
+    },
+    {
+      "id": "jar_hr2_east",
+      "kind": "hollow_jar",
+      "pos": [
+        286,
+        148
+      ],
+      "props": {
+        "hang": 26
+      }
+    },
+    {
+      "id": "jar_hr2_gullet",
+      "kind": "hollow_jar",
+      "pos": [
+        200,
+        74
+      ],
+      "props": {
+        "hang": 30,
+        "feeds": "seal_hr2_gullet",
+        "big": true
+      }
+    },
+    {
+      "id": "seal_hr2_gullet",
+      "kind": "hollow_seal",
+      "pos": [
+        200,
+        44
+      ],
+      "props": {
+        "look": "gullet",
+        "opens_on": "light",
+        "size": [
+          48,
+          32
+        ],
+        "flag": "fin_hollow_r2"
+      }
+    },
+    {
+      "id": "wave_hr2",
+      "kind": "hollow_wave",
+      "pos": [
+        8,
+        8
+      ],
+      "props": {
+        "trigger": "flag",
+        "drops": [
+          [
+            "brood_husk",
+            200,
+            100
+          ],
+          [
+            "brood_wisp",
+            140,
+            122
+          ],
+          [
+            "brood_wisp",
+            262,
+            126
+          ]
+        ],
+        "seal": true,
+        "gap": 0.5,
+        "flag": "fin_hollow_r2_wave",
+        "flag_on": "fin_hollow_r2"
+      }
+    }
+  ],
+  "enemies": [
+    {
+      "id": "wisp_hr2_a",
+      "kind": "brood_wisp",
+      "pos": [
+        124,
+        164
+      ],
+      "zone": "fin_hollow",
+      "purpose": "Waits in the dark under the west jar: the jar's light shows it."
+    },
+    {
+      "id": "wisp_hr2_b",
+      "kind": "brood_wisp",
+      "pos": [
+        300,
+        108
+      ],
+      "zone": "fin_hollow",
+      "purpose": "Waits by the east jar; with the first, the two take turns."
+    }
+  ],
+  "decor": [],
+  "scenery": [
+    {
+      "sheet": "hollow",
+      "prop": "jar_shelf",
+      "pos": [
+        56,
+        84
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 1.28,
+      "solid": [
+        -15,
+        -5,
+        30,
+        6
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "jar_shelf",
+      "pos": [
+        330,
+        92
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": false,
+      "phase": 1.4,
+      "solid": [
+        -15,
+        -5,
+        30,
+        6
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "root_hang",
+      "pos": [
+        150,
+        60
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 1.0
+    },
+    {
+      "sheet": "hollow",
+      "prop": "root_hang",
+      "pos": [
+        252,
+        58
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": false,
+      "phase": 1.76
+    },
+    {
+      "sheet": "hollow",
+      "prop": "dead_lamp",
+      "pos": [
+        40,
+        186
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 1.2,
+      "solid": [
+        -5,
+        -3,
+        11,
+        5
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "bell_shard",
+      "pos": [
+        344,
+        180
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.72
+    },
+    {
+      "sheet": "hollow",
+      "prop": "jar_broken",
+      "pos": [
+        160,
+        196
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.8
+    },
+    {
+      "sheet": "hollow",
+      "prop": "tar_drip",
+      "pos": [
+        96,
+        66
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.48
+    }
+  ],
+  "events": [],
+  "triggers": [],
+  "layers": [],
+  "is_2x2_room": true,
+  "design": {
+    "idea": "The larder. Jars of his stolen light hang in the dark; the way on is a gullet of tar that opens only when it tastes light. One jar hangs over its lip.",
+    "kind": "puzzle",
+    "beat": "sho",
+    "teaches": "Light opens the Hollow's mouths.",
+    "decisions": 3,
+    "expert_s": 35,
+    "desc": "The finale (FINALE_HOLLOW): under the Bell, where the Curfew Keeper keeps the light he steals."
+  }
+}

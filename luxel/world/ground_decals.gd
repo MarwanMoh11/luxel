@@ -270,7 +270,7 @@ func _on_enemy_killed(enemy: Object, kind: String, pos: Vector2, opened_kill: bo
 		add_kill_mark(Kind.SCORCH, pos, 18.0, true)
 	elif opened_kill:
 		add_kill_mark(Kind.BLOSSOM, pos, 11.0)
-		add_kill_mark(Kind.PRISM_STAR, pos, 9.5)
+		add_kill_mark(Kind.SCORCH if LxFinale.playing() else Kind.PRISM_STAR, pos, 9.5) # SKYFIX: the star read as a crosshair
 	elif _island_id in [2, 4]:
 		add_kill_mark(Kind.RIPPLE, pos, 10.0)
 	elif _island_id == 3:

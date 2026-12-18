@@ -199,6 +199,7 @@ func current_objective() -> String:
 	var st: LxGameState = Lx.state
 	if st == null:
 		return ""
+	if LxFinale.enabled() and _flag(LxFinale.FLAG_DONE): return "DEMO_OBJ_DONE" # FINALE2: dawn roam (EXPLORE BELL ISLE)
 	if st.relit_islands.has(ISLAND_ID) or _flag("great_lamp_1"):
 		return "ISL1_OBJ_EAST"
 	if st.defeated_bosses.has("bellkeeper") or _flag("boss_bellkeeper_defeated"):
@@ -411,6 +412,8 @@ func _wake_dash_layers() -> void:
 
 ## The post the Keeper mans in this region now, or {} (none, all met, or beaten there).
 func active_post(region_id: String) -> Dictionary:
+	if LxFinale.enabled() and LxFinale.flag(LxFinale.FLAG_DONE):
+		return {}
 	var force: bool = OS.get_cmdline_user_args().has(FORCE_ARG)
 	for post: Dictionary in KEEPER_POSTS:
 		if str(post["region"]) != region_id or not bool(post.get("enabled", true)):

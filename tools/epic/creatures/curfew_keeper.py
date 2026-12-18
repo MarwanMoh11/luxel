@@ -165,6 +165,17 @@ EAT: list[tuple] = [
     (-14.0, 3.0, 1.5, 0.0, 0.0, 0.0, 1.0, 0.15, 0.3),
 ]
 
+# MAWFIX rows: (maw, maw_lit, head_dy, wings, mouthglow 0..1)
+MAW_OPEN: list[tuple] = [(0.5, 0.0, 0.0, 0.62, 0.0), (1.1, 0.1, -1.0, 0.7, 0.0), (1.8, 0.3, -2.0, 0.8, 0.0),
+                         (2.5, 0.6, -3.0, 0.9, 0.2), (3.0, 0.9, -3.0, 0.95, 0.4), (3.2, 1.0, -3.0, 1.0, 0.5)]
+MAW_HOLD: list[tuple] = [(3.2, 1.0, -3.0, 1.0, 0.5), (3.3, 1.0, -2.5, 0.97, 0.6), (3.2, 1.0, -2.0, 0.95, 0.5),
+                         (3.1, 1.0, -2.5, 0.97, 0.4)]
+MAW_STRAIN: list[tuple] = [(2.8, 1.0, -2.0, 0.95, 0.6), (2.3, 1.0, -1.0, 0.9, 0.7), (1.9, 1.0, -0.5, 0.88, 0.8),
+                           (1.7, 1.0, 0.0, 0.86, 0.9)]
+MAW_BURST: list[tuple] = [(3.4, 1.0, -4.0, 1.0, 0.8), (3.6, 1.0, -5.0, 1.05, 1.0), (3.6, 1.0, -5.0, 1.1, 1.0),
+                          (3.4, 1.0, -4.0, 1.1, 1.0)]
+MAW_ROWS: dict = {"maw_open": MAW_OPEN, "maw_hold": MAW_HOLD, "maw_strain": MAW_STRAIN, "maw_burst": MAW_BURST}
+
 # name, loop, ms per frame (spec section 7)
 ANIMS: list[tuple[str, bool, list[float]]] = [
     ("routine", True, [170.0] * 6),
@@ -216,6 +227,16 @@ ANIMS: list[tuple[str, bool, list[float]]] = [
     # KEEPFIX2: the steal's swallow (replaces `devour` in the steal; `devour` stays for older captures)
     ("eat", False, [100.0] * len(EAT)),
     ("eat_p2", False, [100.0] * len(EAT)),
+    # SKYFALL: last 36 cells of the wrapped sheet, including the six spare cells on row 31.
+    ("float", True, [150.0] * 8),
+    ("rupture", False, [600.0, 500.0, 400.0, 300.0]),
+    # MAWFIX (Marwan: "the keeper should have the mouth open ... fire the beam into the hood cap"): the sky's maw is his
+    # bell's own mouth gaping into the fanged maw of `eat`, front-on, the stolen light blazing in his throat. Appended
+    # so every older frame keeps its place. Per frame: maw (0 shut .. ~3.4 wide), maw_lit, head_dy, wings, mouthglow.
+    ("maw_open", False, [120.0] * len(MAW_OPEN)),
+    ("maw_hold", True, [140.0] * len(MAW_HOLD)),
+    ("maw_strain", False, [90.0] * len(MAW_STRAIN)),
+    ("maw_burst", False, [110.0] * len(MAW_BURST)),
 ]
 
 V3 = tuple[float, float, float]
@@ -273,6 +294,7 @@ class Pose:
     maw_lit: float = 0.0        # KEEPFIX2 eat: the light inside the maw (0..1)
     gulp: float = -1.0          # KEEPFIX2 eat: the swallowed light's place down his body (0 throat .. 1 belly)
     gulp_k: float = 0.0         # KEEPFIX2 eat: its strength (dims at the end)
+    jaws: bool = False          # MAWFIX: the sky maw's jaws: big bone fangs top and bottom, the blaze deep in the throat
 
 
 def kf(u: float, keys: list[tuple[float, float]]) -> float:
@@ -325,11 +347,32 @@ def pose_for(anim: str, fi: int, nf: int) -> Pose:
     u = fi / max(1, nf - 1) if nf > 1 else 0.0
     ph = (fi / max(1, nf)) * math.tau
     base = anim[:-3] if anim.endswith("_p2") else anim
-    p2 = anim.endswith("_p2")
+    p2 = anim.endswith("_p2") or anim in ("float", "rupture")
     eye_c = "coral" if p2 else "ice"
     p = Pose(p2=p2, crack=1.0 if p2 else 0.0, seam=1.0 if p2 else 0.0, eye=eye_c, drip_phase=fi,
              split=1.0 if p2 else 0.0, tip=GUARD_TIP, butt=GUARD_BUTT, cone=GUARD_CONE, lean=3.0, head_dz=1.5)
 
+    if base == "float":
+        # The first upstroke lifts his shoulders. The heavy feet and the torn train trail it by a quarter turn.
+        s, lag = math.sin(ph), -math.cos(ph)
+        return replace(p, shadow=False, pole_on=False, grips=(-1.0, -1.0), wings=0.62 + 0.19 * s,
+                       dip=-1.5 * s, head_dy=lag, roll=-8.0 + lag * 6.0, breath=s, hem=1.2 + lag * 0.12,
+                       sway=lag * 3.0, feet=((-6, 2 - lag, -3), (6, 4 + lag, 2)),
+                       lhand=(-27 + lag * 2, 30 + s * 7, 9), rhand=(29 - lag * 2, 34 + s * 7, 12))
+    if base in MAW_ROWS:
+        mw, lit, hdy, wg, glow = MAW_ROWS[base][fi]
+        sp = 26.0 + 6.0 * wg
+        return replace(p, p2=True, crack=1.0, seam=1.0, split=0.0, eye="out", shadow=False, pole_on=False,
+                       grips=(-1.0, -1.0), wings=wg, maw=mw, maw_lit=lit, head_dy=hdy, roll=0.0, dip=0.0, lean=0.0,
+                       head_dz=1.5, breath=0.5, hem=1.2, mouth=0.0, lhand=(-sp, 28.0, 9.0), rhand=(sp, 28.0, 9.0),
+                       feet=((-6, 2, -3), (6, 3, 2)), fx=("mouthglow",) if glow > 0.0 else (), fx_t=glow, jaws=True)
+    if base == "rupture":
+        span = 16 + 22 * u
+        return replace(p, shadow=False, pole_on=False, grips=(-1.0, -1.0), wings=u, hem=1.0 + 0.35 * u,
+                       dip=4 - 8 * u, head_dy=4 - 9 * u, lean=6 - 12 * u, roll=10 - 22 * u,
+                       eye="coral_flare", split=0.55 + 0.45 * u, mouth=u, breath=u, sx=1.0 + 0.12 * u,
+                       lhand=(-span, 22 + 25 * u, 9), rhand=(span, 22 + 25 * u, 9),
+                       feet=((-6 - 3 * u, 2, -2), (6 + 3 * u, 3, 3)))
     if base == "routine":
         br = math.sin(ph)
         return replace(p, dip=1.0, lean=4.0, head_dy=4.0, head_dz=1.0, roll=20.0, eye="dim",
@@ -1090,6 +1133,8 @@ def _draw_maw(buf: PixelBuf, T, pose: Pose, half: float, lip: float) -> tuple[fl
     hole = [T((a - 1.6) * math.cos(i / n * math.tau), c + (b - 1.2) * math.sin(i / n * math.tau)) for i in range(n)]
     buf.poly(rim, BELL_MOUTH)
     buf.poly(hole, "void", protect=True)
+    if pose.jaws:  # MAWFIX: the throat is deep (a dark ring left round the blaze), the jaws carry real fangs
+        return _draw_jaws(buf, T, pose, a, b, c)
     if pose.maw_lit > 0.0:
         k = pose.maw_lit
         for rr, col in ((0.75, "coral"), (0.55, "apricot"), (0.35, "gold"), (0.15, "cream")):
@@ -1105,6 +1150,38 @@ def _draw_maw(buf: PixelBuf, T, pose: Pose, half: float, lip: float) -> tuple[fl
     elif m < 1.0 and pose.maw_lit > 0.0:  # snapping shut on it: a seam of light leaking between the lips
         buf.line(*T(-a + 2.0, c), *T(a - 2.0, c), "gold", protect=True)
     return T(0.0, c)
+
+
+def _draw_jaws(buf: PixelBuf, T, pose: Pose, a: float, b: float, c: float) -> tuple[float, float]:
+    """MAWFIX: the sky maw. The stolen light burns deep in the throat (dark round it), and the open cap shows two jaws:
+    stepped bone fangs hanging from the upper rim and rising from the lower, longer at the front of the mouth."""
+    k = pose.maw_lit
+    cy = c + 0.8
+    if k > 0.0:
+        for rr, col in ((0.6, "wine"), (0.48, "coral"), (0.36, "apricot"), (0.24, "gold"), (0.1, "cream")):
+            buf.poly([T((a - 1.6) * rr * math.cos(i / 16 * math.tau), cy + (b - 1.2) * rr * k * math.sin(i / 16 * math.tau))
+                      for i in range(16)], col, protect=True)
+    n = 5
+    for jaw in (-1.0, 1.0):  # -1 upper jaw (fangs point down), +1 lower jaw (fangs point up)
+        for i in range(n):
+            u = (i + 0.5) / n                      # across the mouth
+            x = (u * 2.0 - 1.0) * (a - 2.2)
+            rim = (b - 0.6) * math.sqrt(max(0.0, 1.0 - (x / a) ** 2))
+            ln = (2.0 + 2.2 * (1.0 - abs(u * 2.0 - 1.0))) * min(1.0, pose.maw / 2.5)  # front fangs longest
+            if ln < 1.0:
+                continue
+            y0 = c + jaw * rim
+            steps = int(round(ln))
+            for j in range(steps):
+                y = y0 - jaw * j
+                half = max(0.0, 1.0 - j / max(1.0, steps - 1.0)) * 1.2
+                col = "cream" if j >= steps - 1 else "stone"
+                buf.line(*T(x - half, y), *T(x + half, y), col, protect=True)
+            buf.set(*T(x + 1.0, y0 - jaw * 0.0), "mauve", protect=True)  # the gum's shadow beside each fang
+    rim_pts = [T(a * math.cos(i / 24 * math.tau), c + b * math.sin(i / 24 * math.tau)) for i in range(24)]
+    for i in range(24):  # the cap's lip, a hard plum edge so the open jaws read against his dark coat
+        buf.line(*rim_pts[i], *rim_pts[(i + 1) % 24], BELL_MOUTH if i % 2 else "mauve", protect=True)
+    return T(0.0, cy)
 
 
 def _bell_crack(buf: PixelBuf, fx: PixelBuf, R, amt: float, front: bool) -> None:
@@ -1649,8 +1726,8 @@ def draw_frame(ctx: FrameCtx) -> Image.Image:
     if pose.gulp >= 0.0:
         from curfew_keeper_climb import gulp_glow  # noqa: E402
         img = gulp_glow(img, pose, ctx.direction, _LAST["head"])
-    if ctx.anim == "eat":
-        _MEASURED[("eat_maw", ctx.direction, ctx.fi)] = _LAST.get("maw")
+    if ctx.anim == "eat" or ctx.anim in MAW_ROWS:
+        _MEASURED[(ctx.anim + "_maw" if ctx.anim != "eat" else "eat_maw", ctx.direction, ctx.fi)] = _LAST.get("maw")
     if pose.smear is None:
         return img
     fx_f = PixelBuf(FW, FH)
@@ -1845,6 +1922,10 @@ def main() -> None:
     for d in ("front", "side", "back"):
         cx_, cy_ = proj(d, (PIN_TIP[0], 0.0, PIN_TIP[2]))
         pts["cone_pin"][d] = [int(round(cx_)) - AX, int(round(cy_)) - AY]
+    for an, rows in MAW_ROWS.items():  # MAWFIX: the maw's centre per frame, front (the sky beam aims into it)
+        mm = [_MEASURED.get((an + "_maw", "front", i)) for i in range(len(rows))]
+        pts.setdefault("maw_mouth", {})[an] = [None if q is None else [int(round(q[0])) - AX, int(round(q[1])) - AY]
+                                               for q in mm]
     pts["note"] = "pixels relative to the anim anchor; side faces right (mirror x for left); measured on guard frame 0"
     data["points"] = pts
     print("[curfew_keeper] points:", json.dumps(pts))

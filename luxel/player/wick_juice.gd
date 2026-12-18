@@ -304,7 +304,7 @@ func _play(key: String, pitch: float, db: float) -> void:
 	if p.playing: p.stop()
 	p.stream = st
 	p.pitch_scale = clampf(pitch, 0.5, 2.5)
-	p.volume_db = db
+	p.volume_db = db + LxFinale.shot_db(key)
 	p.play()
 	plays += 1
 

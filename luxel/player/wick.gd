@@ -214,7 +214,7 @@ func sync_unlocks_from_state() -> void:
 			mv.locked = bool(_locked_moves.get(mid, false))
 
 
-func has_lantern() -> bool: return Lx.state == null or Lx.state.has_lantern()
+func has_lantern() -> bool: return (Lx.state == null or Lx.state.has_lantern()) and not LxFists.active() # FINALE: bare hands (luxel/finale/fists)
 func _on_move_unlocked(_move_id: String) -> void: sync_unlocks_from_state()
 func _on_lantern_picked_up(_pickup_id: String, _pickup_pos: Vector2) -> void:
 	sync_unlocks_from_state()
@@ -226,6 +226,7 @@ func _on_lantern_picked_up(_pickup_id: String, _pickup_pos: Vector2) -> void:
 
 func reset_for_room(at_pos: Vector2) -> void:
 	_ensure_kit()
+	LxFists.reset(self)
 	if juice != null: juice.on_reset(dead)
 	if is_mounted(): dismount(at_pos)
 	if is_carrying(): drop_carried()
@@ -277,6 +278,7 @@ func tick_sim(dt: float, world_ctx: Node) -> void:
 	_update_manual_aim()
 	_poll_inputs(world_ctx)
 	LxHoodCloak.tick(dt, self) # the Shutter Hood: Space with the lantern out of hand
+	LxFists.tick(self, dt) # FINALE: bare hands (no-op unless the finale's switch is on)
 	WickGrab.tick_grab_hold(self, dt, world_ctx)
 	for mv_var: Variant in moves.values():
 		if mv_var is LxMove: (mv_var as LxMove).tick(dt)
@@ -449,9 +451,10 @@ func get_light_scale() -> float: return light_scale
 
 func press_fire() -> bool:
 	_ensure_kit()
+	if LxFists.active(): return LxFists.press_light(self) # FINALE: the punch combo
 	if dead or is_grabbing() or not has_lantern(): return false
 	if is_carrying(): return throw_carried(facing)
-	if lantern != null and lantern.is_out() and LxHoodCloak.owns_fire_press(self): return false # Space is the cloak's
+	if LxHoodCloak.owns_fire_press(self): return false # Space is the cloak's
 	if lantern != null and lantern.is_lure_active(): return try_zip()
 	if lantern != null and lantern.state == LxLantern.State.CARRIED:
 		emit_sfx("denied", global_position, false)
@@ -463,6 +466,7 @@ func release_fire() -> void:
 
 func press_throw() -> bool:
 	_ensure_kit()
+	if LxFists.active(): return LxFists.press_heavy(self) # FINALE: the heavy blow
 	if dead or is_grabbing(): return false
 	if is_carrying(): return throw_carried(facing)
 	if not has_lantern() or move_throw == null: return false
@@ -586,7 +590,7 @@ func apply_hit_to_entity(entity: Object, hit: LxHit) -> int:
 	return _world_q.apply_hit_to_entity(entity, hit)
 func get_method_arity(obj: Object, method_name: String) -> int: return _world_q.get_method_arity(obj, method_name)
 
-func spawn_afterimage(col: Color) -> void: _fx.spawn_afterimage(global_position, col, facing, "zip" if is_zipping() else "dash")
+func spawn_afterimage(col: Color) -> void: _fx.spawn_afterimage(global_position, col, facing, "bare_dash" if LxFists.active() else ("zip" if is_zipping() else "dash"))
 func spawn_ring(at_pos: Vector2, r0: float, r1: float, life: float, col: Color, width: float = 1.0) -> void: _fx.spawn_ring(at_pos, r0, r1, life, col, width)
 func spawn_sparks(at_pos: Vector2, base_dir: Vector2, count: int, col: Color, min_spd: float, max_spd: float, life: float) -> void: _fx.spawn_sparks(at_pos, base_dir, count, col, min_spd, max_spd, life)
 func _draw() -> void: _fx.draw(self, _walk_phase, _clock_t)

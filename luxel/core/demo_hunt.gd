@@ -72,6 +72,8 @@ static func done() -> bool:
 static func scene_playing() -> bool:
 	if current == null or not is_instance_valid(current):
 		return false
+	if LxHollow.current() != null and is_instance_valid(LxHollow.current().fall):
+		return true
 	return (current.steal != null and is_instance_valid(current.steal)) or (current.bell_scene != null and is_instance_valid(current.bell_scene))
 
 
@@ -107,6 +109,8 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if LxFinale.enabled():
+		add_child(LxHollow.new())
 	_mark_layer = CanvasLayer.new()
 	_mark_layer.layer = MARK_LAYER
 	add_child(_mark_layer)

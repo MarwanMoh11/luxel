@@ -1,0 +1,248 @@
+{
+  "id": "hollow_r3",
+  "island_id": 1,
+  "name_key": "FIN_HOLLOW_NAME",
+  "tile_size": 16,
+  "is_dungeon": true,
+  "theme": "hollow",
+  "music": "",
+  "ambience": [
+    "long_night_drone"
+  ],
+  "spawn": [
+    216,
+    176
+  ],
+  "zones": [
+    {
+      "id": "fin_hollow",
+      "name_key": "FIN_HOLLOW_NAME",
+      "rect": [
+        0,
+        0,
+        448,
+        208
+      ],
+      "dark": true
+    }
+  ],
+  "exits": [
+    {
+      "id": "exit_hr3_south",
+      "rect": [
+        192,
+        192,
+        48,
+        16
+      ],
+      "to_region": "hollow_r2",
+      "to_spawn": [
+        200,
+        84
+      ]
+    },
+    {
+      "id": "exit_hr3_east",
+      "rect": [
+        432,
+        80,
+        16,
+        48
+      ],
+      "to_region": "hollow_r4",
+      "to_spawn": [
+        30,
+        136
+      ]
+    }
+  ],
+  "interactables": [
+    {
+      "id": "eye_hr3",
+      "kind": "hollow_eye",
+      "pos": [
+        224,
+        42
+      ],
+      "props": {
+        "span": [
+          96,
+          352
+        ],
+        "watch": "husk_hr3"
+      }
+    },
+    {
+      "id": "jar_hr3",
+      "kind": "hollow_jar",
+      "pos": [
+        120,
+        98
+      ],
+      "props": {
+        "hang": 26
+      }
+    },
+    {
+      "id": "wave_hr3",
+      "kind": "hollow_wave",
+      "pos": [
+        8,
+        8
+      ],
+      "props": {
+        "trigger": "enter",
+        "drops": [
+          [
+            "brood_wisp",
+            168,
+            140
+          ],
+          [
+            "brood_wisp",
+            288,
+            86
+          ]
+        ],
+        "seal": true,
+        "gap": 0.5,
+        "flag": "fin_hollow_r3_wave",
+        "zone": [
+          176,
+          64,
+          96,
+          112
+        ]
+      }
+    },
+    {
+      "id": "wave_hr3_eye",
+      "kind": "hollow_wave",
+      "pos": [
+        8,
+        8
+      ],
+      "props": {
+        "trigger": "eye",
+        "drops": [
+          [
+            "brood_wisp"
+          ],
+          [
+            "brood_wisp"
+          ]
+        ],
+        "seal": false,
+        "gap": 0.5,
+        "eye": "eye_hr3",
+        "calls": 2
+      }
+    }
+  ],
+  "enemies": [
+    {
+      "id": "husk_hr3",
+      "kind": "brood_husk",
+      "pos": [
+        352,
+        104
+      ],
+      "zone": "fin_hollow",
+      "purpose": "Holds the bell causeway before the east door with the bell it carries for a shield: jabs glance off; the heavy blow, or a way round, opens it."
+    }
+  ],
+  "decor": [],
+  "scenery": [
+    {
+      "sheet": "hollow",
+      "prop": "bell_shard",
+      "pos": [
+        80,
+        140
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.4
+    },
+    {
+      "sheet": "hollow",
+      "prop": "dead_lamp",
+      "pos": [
+        380,
+        150
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.4,
+      "solid": [
+        -5,
+        -3,
+        11,
+        5
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "root_hang",
+      "pos": [
+        376,
+        56
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.88
+    },
+    {
+      "sheet": "hollow",
+      "prop": "tar_drip",
+      "pos": [
+        144,
+        54
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.72
+    },
+    {
+      "sheet": "hollow",
+      "prop": "jar_broken",
+      "pos": [
+        272,
+        166
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 1.36
+    },
+    {
+      "sheet": "hollow",
+      "prop": "bell_shard",
+      "pos": [
+        404,
+        150
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": false,
+      "phase": 1.52
+    }
+  ],
+  "events": [],
+  "triggers": [],
+  "layers": [],
+  "is_2x2_room": true,
+  "design": {
+    "idea": "His eye. Across the far wall it slides after you; on the causeway one of the brood carries a bell for a shield.",
+    "kind": "fight",
+    "beat": "ten",
+    "teaches": "The heavy blow breaks a guard.",
+    "decisions": 2,
+    "expert_s": 30,
+    "desc": "The finale (FINALE_HOLLOW): under the Bell, where the Curfew Keeper keeps the light he steals."
+  }
+}

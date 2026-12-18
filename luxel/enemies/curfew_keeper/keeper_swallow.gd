@@ -365,7 +365,9 @@ func _draw_bell(bl: Dictionary, sink: Vector2, hs: Vector2, fred: bool) -> void:
 			draw_rect(Rect2(band[bi], Vector2.ONE), hot)
 	var ua: float = (u - BELL_ARRIVE) / (1.0 - BELL_ARRIVE)
 	_draw_in(sink, hs, 1.1, ua, hot, trip[1], trip[0])
-	if ua >= 0.0 and ua < 0.55: # his eye flares a little as it goes down
+	if ua >= 0.0 and ua < 0.55 and LxKeeperEye.on(): # FINALE3 PULL: the masked eye deepens (no cross on the hood)
+		k.set_meta(&"lx_eye_flare", maxf(float(k.get_meta(&"lx_eye_flare", 0.0)), 1.0 - ua / 0.55))
+	elif ua >= 0.0 and ua < 0.55: # his eye flares a little as it goes down
 		var e: Vector2 = DrawScript._eye_local(k)
 		if e.is_finite():
 			var mv: Object = k.moves

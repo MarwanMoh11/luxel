@@ -73,6 +73,7 @@ static func _is_safe_spawn_point(pt: Vector2, region_loader: Node) -> bool:
 	return true
 
 static func is_travel_blocked(region_loader: Node) -> bool:
+	if LxHollow.current() != null and LxHollow.in_hollow(): return true # no waystone escape with the lantern stolen
 	if region_loader == null or not is_instance_valid(region_loader):
 		return false
 	if region_loader.has_method("is_arena_locked") and bool(region_loader.call("is_arena_locked")):
@@ -150,6 +151,8 @@ static func keeper_retreat(state: LxGameState, region_loader: Node) -> Dictionar
 ## beaten there, no `until` met). Read-only twin of the tutorial flow's post_met, for places with no flow node.
 static func keeper_post_manned(state: LxGameState, island: int, region: String) -> bool:
 	if state == null or island != LxIsland1TutorialFlow.ISLAND_ID:
+		return false
+	if LxFinale.enabled() and bool(state.story_flags.get(LxFinale.FLAG_DONE, false)):
 		return false
 	for post: Dictionary in LxIsland1TutorialFlow.KEEPER_POSTS:
 		if str(post["region"]) != region or not bool(post.get("enabled", true)):

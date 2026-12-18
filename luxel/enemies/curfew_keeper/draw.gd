@@ -268,8 +268,8 @@ static func _draw_eye(k: LxCurfewKeeperBrain, air: Vector2, fred: bool, overlay:
 	if not e.is_finite() or k.state == LxEnemyBrain.State.DEAD or k.is_breaking():
 		return
 	var lit: float = k.gaze_lit if k.state == LxEnemyBrain.State.ROUTINE else 1.0
-	if overlay and k.phase < 2 and k.state != LxEnemyBrain.State.ROUTINE:
-		return
+	if overlay and (LxKeeperEye.on() or (k.phase < 2 and k.state != LxEnemyBrain.State.ROUTINE)):
+		return # FINALE3 PULL: over his art the eye is light inside him (keeper_eye.gd via foe_lights), never a 2x2 on top
 	var col: Color = c("coral") if k.phase >= 2 else (c("ice") if lit > 0.5 else c("dusk"))
 	var p: Vector2 = (e + air).round()
 	k.draw_rect(Rect2(p - Vector2.ONE, Vector2(2.0, 2.0)), col)

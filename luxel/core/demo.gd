@@ -177,6 +177,9 @@ func _ready() -> void:
 	hunt = LxDemoHunt.new()
 	hunt.name = "KeeperHunt"
 	add_child(hunt)
+	if LxFinale.enabled(): # FINALE: `-- finale=1 finale_at=fusion|sky|clash|home` (nothing with the switch off)
+		(load("res://luxel/finale/sky/sky_finale.gd") as GDScript).call("install_jump", self)
+		(load("res://luxel/finale/epilogue/epilogue.gd") as GDScript).call("install_bridge", self)
 	if Lx.events != null:
 		Lx.events.region_entered.connect(_on_region_entered)
 
@@ -248,6 +251,10 @@ func _process(dt: float) -> void:
 	if Lx.state == null or Lx.root == null or not LxDemoHunt.done():
 		_wait = 0.0
 		return
+	# FINALE2: a finished finale save continues to Bell Isle dawn roaming instead of blocking with the black end card.
+	if LxFinale.enabled() and LxFinale.flag(LxFinale.FLAG_DONE):
+		_wait = 0.0
+		return
 	# A finished demo save, continued: the card again, over black (the steal shows it itself when it ends).
 	var flow: Variant = Lx.root.get("flow")
 	if not (flow is int and int(flow) == LxMain.Flow.PLAY) or (hunt != null and is_instance_valid(hunt.steal)):
@@ -268,8 +275,8 @@ func show_thanks(opaque: bool) -> void:
 
 func _show_card() -> void:
 	_showing = true
-	_choice = 0 # FEEDBACK is the default (jam: PLAY THE ARCADE when the build has it)
-	if jam() and _card_buttons().has(CARD_ARCADE):
+	_choice = 0 # FEEDBACK is the default (jam: PLAY THE ARCADE; finale2 won: ROAM BELL ISLE)
+	if not (LxFinale.enabled() and LxFinale.flag(LxFinale.FLAG_DONE)) and jam() and _card_buttons().has(CARD_ARCADE):
 		_choice = _card_buttons().find(CARD_ARCADE)
 	Lx.state.story_flags[FLAG_END] = true
 	LxPlaytestLog.note("end_card", {"summary": LxDemoFeedback.rooms_field(300)})
@@ -297,19 +304,26 @@ func _close_card(to_title: bool) -> void:
 	if to_title and Lx.root != null:
 		Lx.root.call("flush_and_save", "title_exit")
 		Lx.root.call("enter_title")
+	elif LxFinale.enabled():
+		LxEpilogue.notify_thanks_closed()
 
 
 const CARD_BUTTONS: Array[String] = ["DEMO_FEEDBACK", "DEMO_END_LEAVE"]
 const CARD_ARCADE: String = "JAM_CARD_ARCADE"
+const CARD_ROAM: String = "FINALE_END_ROAM"
 const CARD_LINES: Array[String] = ["DEMO_END_1", "DEMO_END_2"]
 
 
-## The card's buttons: the jam build adds PLAY THE ARCADE between FEEDBACK and the title when the build can run it.
+## The card's buttons: the jam build adds PLAY THE ARCADE; finale2 won adds ROAM BELL ISLE first.
 static func _card_buttons() -> Array[String]:
-	if not jam() or not LxArcade.available():
-		return CARD_BUTTONS
-	var out: Array[String] = ["DEMO_FEEDBACK", CARD_ARCADE, "DEMO_END_LEAVE"] # typed var: web builds drop untyped literals
-	return out
+	var base: Array[String] = []
+	if LxFinale.enabled() and LxFinale.flag(LxFinale.FLAG_DONE):
+		base.append(CARD_ROAM)
+	base.append("DEMO_FEEDBACK")
+	if jam() and LxArcade.available():
+		base.append(CARD_ARCADE)
+	base.append("DEMO_END_LEAVE")
+	return base
 
 
 func _card_step(d: int) -> void:
@@ -320,11 +334,13 @@ func _card_step(d: int) -> void:
 		Lx.audio.play_sfx("ui_move", Vector2.ZERO, false)
 
 
-## FEEDBACK opens the form (the card stays); the title; the arcade (jam: over the title, so leaving it lands there).
-## The demo is over: no "keep exploring".
+## FEEDBACK opens the form (the card stays); ROAM returns to Bell Isle at dawn (finale2); the title; the arcade.
 func _card_activate(i: int) -> void:
 	var ids: Array[String] = _card_buttons()
 	var id: String = ids[clampi(i, 0, ids.size() - 1)]
+	if id == CARD_ROAM:
+		_close_card(false)
+		return
 	if id == "DEMO_FEEDBACK":
 		LxDemoFeedback.open_form("end")
 		return
@@ -391,16 +407,23 @@ static func card_summary() -> PackedStringArray:
 	return out
 
 
-func draw_card(ci: CanvasItem) -> void:
+func draw_card(ci: CanvasItem, opening: bool = false) -> void:
 	var sr: Rect2 = LxView.screen_rect(ci)
 	var cx: float = floorf(sr.position.x + sr.size.x * 0.5)
+	if opening:
+		# SKYFALL opens the same card over the last shot. Live buttons and pause start only once it unfolds.
+		LxPixelFont.draw_panel(ci, Rect2(cx - 120, 22, 240, 30), "dusk", "mauve", "night")
+		LxPixelFont.draw_centered(ci, LxStrings.text("DEMO_END_TITLE"), cx, 32.0, LxPalette.color("gold"), 2)
+		return
 	ci.draw_rect(sr.grow(2.0), Color(LxPalette.color("void"), 1.0 if _opaque else 0.82))
 	var panel := Rect2(cx - 120.0, 22.0, 240.0, 136.0)
 	LxPixelFont.draw_panel(ci, panel, "dusk", "mauve", "night")
 	LxPixelFont.draw_centered(ci, LxStrings.text("DEMO_END_TITLE"), cx, 32.0, LxPalette.color("gold"), 2)
 	var y: float = 52.0
-	for id: String in CARD_LINES:
-		LxPixelFont.draw_centered(ci, LxStrings.text(id), cx, y, LxPalette.color("cream"))
+	var won := LxFinale.enabled() and LxFinale.flag(LxFinale.FLAG_DONE)
+	var dawn_lines: Array[String] = ["EVERY STOLEN LIGHT HAS COME HOME.", "DAWN BREAKS OVER BELL ISLE."]
+	for id: String in (dawn_lines if won else CARD_LINES):
+		LxPixelFont.draw_centered(ci, id if won else LxStrings.text(id), cx, y, LxPalette.color("cream"))
 		y += 10.0
 	y += 4.0
 	for ln: String in card_summary():
@@ -408,11 +431,12 @@ func draw_card(ci: CanvasItem) -> void:
 		y += 9.0
 	_btn_rects.clear()
 	var buttons: Array[String] = _card_buttons()
-	var top: float = 106.0 if buttons.size() <= 2 else 96.0
+	var step_y: float = 13.0 if buttons.size() >= 4 else 15.0
+	var top: float = 106.0 if buttons.size() <= 2 else (96.0 if buttons.size() == 3 else 86.0)
 	for i: int in buttons.size():
-		var label: String = LxStrings.text(buttons[i])
+		var label: String = "ROAM BELL ISLE" if buttons[i] == CARD_ROAM else LxStrings.text(buttons[i])
 		var w: float = float(LxPixelFont.width(label)) + 12.0
-		var r := Rect2(cx - floorf(w * 0.5), top + 15.0 * i, w, 12.0)
+		var r := Rect2(cx - floorf(w * 0.5), top + step_y * i, w, 12.0)
 		_btn_rects.append(r)
 		var on: bool = i == _choice
 		LxPixelFont.draw_panel(ci, r, "night" if on else "dusk", "gold" if on else "mauve", "void")

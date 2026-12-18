@@ -1,0 +1,160 @@
+{
+	"pack_id": "i1_hollow",
+	"owner": "FINALE HOLLOW",
+	"comment": "The Hollow under the Bell (1:hollow_r1..r5), the new demo ending behind LxFinale (finale.gd): the jars of stolen light, the seals (tar roots, the gullet, the membrane), the bell that still rings, the Keeper's eye, the lantern where it fell. Notes: docs/fullgame/opengame/notes/FINALE_HOLLOW.md.",
+	"interactables": {
+		"hollow_jar": "res://luxel/finale/hollow/hollow_jar.gd",
+		"hollow_seal": "res://luxel/finale/hollow/hollow_seal.gd",
+		"hollow_bell": "res://luxel/finale/hollow/hollow_bell.gd",
+		"hollow_eye": "res://luxel/finale/hollow/hollow_eye.gd",
+		"hollow_lantern": "res://luxel/finale/hollow/hollow_lantern.gd",
+		"hollow_mark": "res://luxel/finale/hollow/hollow_mark.gd",
+		"hollow_wave": "res://luxel/finale/hollow/hollow_wave.gd"
+	},
+	"strings": {
+		"FIN_HOLLOW_NAME": "UNDER THE BELL",
+		"PROMPT_FIN_TAKE": "TAKE"
+	},
+	"sfx": {
+		"hollow_far_bell": {
+			"id": "bell_toll_heavy",
+			"pitch": 0.49961,
+			"db": -19.0
+		},
+		"hollow_far_bell_hi": {
+			"id": "bell_dusk_ring",
+			"pitch": 0.62853,
+			"db": -21.0
+		},
+		"hollow_drip": {
+			"id": "d4j_chand_bead_drip",
+			"pitch": 0.73908,
+			"db": -14.0
+		},
+		"hollow_breath": {
+			"id": "hush_pulse",
+			"pitch": 0.56059,
+			"db": -16.0
+		},
+		"hollow_jar_knock": {
+			"id": "crystal_clank",
+			"pitch": 0.86436,
+			"db": -6.0
+		},
+		"hollow_jar_break": {
+			"id": "meteor_orb_shatter",
+			"pitch": 1.08963,
+			"db": -4.0
+		},
+		"hollow_light_free": {
+			"id": "e4_lamp_note",
+			"pitch": 1.00014,
+			"db": -6.0
+		},
+		"hollow_root_hit": {
+			"id": "thorn_clank",
+			"pitch": 0.75919,
+			"db": -5.0
+		},
+		"hollow_root_snap": {
+			"id": "silk_snap",
+			"pitch": 0.66951,
+			"db": -3.0
+		},
+		"hollow_gulp": {
+			"id": "snuffer_gulp",
+			"pitch": 0.67743,
+			"db": -3.0
+		},
+		"hollow_membrane_crack": {
+			"id": "silk_spark_run",
+			"pitch": 0.61228,
+			"db": -6.0
+		},
+		"hollow_membrane_burst": {
+			"id": "seal_break",
+			"pitch": 0.79246,
+			"db": -4.0
+		},
+		"hollow_bell_punch": {
+			"id": "bell_slam",
+			"pitch": 0.79686,
+			"db": -3.0
+		},
+		"hollow_eye_slide": {
+			"id": "portrait_blink",
+			"pitch": 0.58473,
+			"db": -10.0
+		},
+		"hollow_fall_wind": {
+			"id": "gust_whoosh",
+			"pitch": 0.55828,
+			"db": -5.0
+		},
+		"hollow_fall_crack": {
+			"id": "magma_crack",
+			"pitch": 0.76079,
+			"db": -2.0
+		},
+		"hollow_land": {
+			"id": "golem_stomp",
+			"pitch": 1.24294,
+			"db": -3.0
+		},
+		"hollow_lantern_beat": {
+			"id": "e5_rekindle",
+			"pitch": 0.59468,
+			"db": -16.0
+		},
+		"hollow_lantern_take": {
+			"id": "great_lamp_bloom",
+			"pitch": 0.99886,
+			"db": -3.0
+		},
+		"hollow_chain_strain": {
+			"id": "d4j_chand_link_crack1",
+			"pitch": 0.78,
+			"db": -6.0
+		},
+		"hollow_chain_strain2": {
+			"id": "d4j_chand_link_crack2",
+			"pitch": 0.72,
+			"db": -5.0
+		},
+		"hollow_chain_creak": {
+			"id": "harbor_creak",
+			"pitch": 0.66,
+			"db": -12.0
+		},
+		"hollow_chain_snap": {
+			"id": "d4j_chand_link_through",
+			"pitch": 0.84,
+			"db": -2.0
+		},
+		"hollow_floor_give": {
+			"id": "stone_break",
+			"pitch": 0.6,
+			"db": -3.0
+		},
+		"hollow_heel_drag": {
+			"id": "stone_break_2",
+			"pitch": 1.3,
+			"db": -16.0
+		},
+		"hollow_lantern_clang": {
+			"id": "crystal_clank",
+			"pitch": 0.71,
+			"db": -5.0
+		},
+		"hollow_crawl_drag": {
+			"id": "d4j_chand_link_crack3",
+			"pitch": 0.6,
+			"db": -17.0
+		},
+		"hollow_reunite_lock": {
+			"id": "coupler_snap",
+			"pitch": 1.19,
+			"db": -6.0
+		}
+	}
+}

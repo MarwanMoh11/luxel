@@ -175,6 +175,8 @@ func tick(dt: float) -> void:
 	if LxFairness.frozen(self): # a card is up: every foe holds still (fairness.gd), still drawn: redraw so the body a
 		queue_redraw()          # hit can land on stays the one on screen (LxHurtShape drops a record older than 6 frames)
 		return
+	if LxHoodCloak.keeper_cloak_active():
+		LxKeeperCloakFx.watch_foe(self, dt)
 	var fair_prev: int = state
 	anim_t += dt
 	flash_t = maxf(0.0, flash_t - dt)
@@ -324,7 +326,7 @@ func _has_player() -> bool:
 
 
 func _get_real_wick_pos() -> Vector2:
-	if LxHoodCloak.left > 0.0 and not is_boss and kind != "curfew_keeper": # the Shutter Hood worn: he isn't there
+	if LxHoodCloak.hides_from_enemies() and not is_boss and kind != "curfew_keeper": # Shutter Hood / Keeper's cloak worn
 		return home + Vector2(9999.0, 9999.0)
 	if world_ctx != null and is_instance_valid(world_ctx):
 		if world_ctx.has_method("get_wick_pos"):

@@ -478,8 +478,8 @@ func _on_enemy_hit(enemy: Object, hit: Object, result: int) -> void:
 	# (D3_CLEAN). A landed opener keeps its extra sparks and the camera's kick.
 	if result == 2:
 		_spawn_sparks(pos, 4, Ramp.GOLD, 48.0, 96.0, 0.20, 0.34, 4.2, 16.0, 2, hdir)
-		if Lx.camera != null and is_instance_valid(Lx.camera) and Lx.camera.has_method("add_kick"):
-			Lx.camera.call("add_kick", hdir, 2.8)
+		if LxHitJuice.stream(hit): return # FINALE2 PERF: a super-lantern stream into an opening stops and kicks once
+		if Lx.camera != null and is_instance_valid(Lx.camera) and Lx.camera.has_method("add_kick"): Lx.camera.call("add_kick", hdir, 2.8)
 		_emit_juice(0.24, 0.032)
 
 func _on_enemy_killed(e: Object, _k: String, pos: Vector2, opened: bool) -> void:

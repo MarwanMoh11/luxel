@@ -502,6 +502,7 @@ func play_sfx(sfx_id: String, world_pos: Vector2 = Vector2.ZERO, spatial: bool =
 					pitch_mul *= float(mapped2.get("pitch", 1.0))
 					gain_db += float(mapped2.get("db", 0.0)) + SfxMap.base_trim_db(m2_id)
 	if st == null: return
+	gain_db += LxFinale.shot_db(eff_id)
 	var min_iv: float = 0.035 if ui_bus else AudioMix.min_interval_for(eff_id, base_id, SFX_MIN_INTERVAL_S)
 	if _sfx_last_t.has(eff_id) and (_sfx_clock - float(_sfx_last_t[eff_id])) < min_iv: return
 	if not ui_bus and base_id != eff_id and _sfx_last_t.has(base_id) and (_sfx_clock - float(_sfx_last_t[base_id])) < min_iv: return

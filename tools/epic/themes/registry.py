@@ -18,6 +18,7 @@ from .verdict import SPECS_VERDICT; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_VERDIC
 from .manor_r10 import SPECS_MANOR_R10; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_MANOR_R10  # noqa: E702 (1:manor_r10a/b, one line)
 from .ballroom import SPECS_BALLROOM; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_BALLROOM  # noqa: E702 (1:manor_r11, one line)
 from .pantry import SPECS_MANOR_PANTRY; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_MANOR_PANTRY  # noqa: E702 (1:manor_r3, one line)
+from .hollow import SPECS_HOLLOW; SPECS_FOUNDRY = SPECS_FOUNDRY + SPECS_HOLLOW  # noqa: E702 (1:hollow_r1..r5, the finale, one line)
 
 _PAINTERS: dict[str, ThemePainter] = {}
 _SPECS: dict[str, ThemeSpec] = {}

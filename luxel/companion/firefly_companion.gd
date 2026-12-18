@@ -512,6 +512,7 @@ func is_special_ready() -> bool: return false
 
 
 func get_light_pool() -> Vector4:
+	if LxHollow.current() != null and LxHollow.in_hollow() and LxHollow.lantern_lost(): return LxHollow.pip_light(self)
 	if state == State.MEET and LxPipMeeting.active != null and is_instance_valid(LxPipMeeting.active):
 		return LxPipMeeting.active.pip_light()
 	if state == State.ACT and act_driver == guide: return guide.light(self)

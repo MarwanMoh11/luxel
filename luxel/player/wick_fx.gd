@@ -299,7 +299,7 @@ func _tick_emitters(wick: LxWick, clock_t: float, lan_in_hand: bool, hand_pos: V
 func draw(wick: LxWick, walk_phase: float, clock_t: float) -> void:
 	var off: Vector2 = -wick.global_position
 	var flash_red: bool = Lx.save != null and bool(Lx.save.settings.get("flash_reduction", false))
-	var alpha: float = 0.40 if (wick.mercy_t > 0.0 and not flash_red and not LxWickContact.solid(wick) and not LxWickHurtBeat.dying(wick) and (int(wick.mercy_t * 14.0) % 2 == 0)) else 1.0
+	var alpha: float = 0.40 if (wick.mercy_t > 0.0 and not flash_red and not LxWickContact.solid(wick) and not LxWickHurtBeat.dying(wick) and Time.get_ticks_msec() >= int(wick.get_meta(&"lx_calm_until", 0)) and (int(wick.mercy_t * 14.0) % 2 == 0)) else 1.0
 	var glide_lift: float = -3.0 if wick.is_gliding() else 0.0
 	var hop_y: float = -roundf(absf(sin(walk_phase)) * 2.0)
 	var base: Vector2 = (-wick.facing * clampf(wick.recoil_vis * 1.5, 0.0, 1.5)).round() + Vector2(0.0, hop_y + glide_lift) + LxWickContact.recoil(wick)

@@ -1,0 +1,318 @@
+{
+  "id": "hollow_r5",
+  "island_id": 1,
+  "name_key": "FIN_HOLLOW_NAME",
+  "tile_size": 16,
+  "is_dungeon": true,
+  "theme": "hollow",
+  "music": "",
+  "ambience": [
+    "long_night_drone"
+  ],
+  "spawn": [
+    30,
+    248
+  ],
+  "zones": [
+    {
+      "id": "fin_hollow",
+      "name_key": "FIN_HOLLOW_NAME",
+      "rect": [
+        0,
+        0,
+        480,
+        320
+      ],
+      "dark": true
+    }
+  ],
+  "exits": [
+    {
+      "id": "exit_hr5_west",
+      "rect": [
+        0,
+        224,
+        16,
+        48
+      ],
+      "to_region": "hollow_r4",
+      "to_spawn": [
+        338,
+        120
+      ]
+    }
+  ],
+  "interactables": [
+    {
+      "id": "lantern_hr5",
+      "kind": "hollow_lantern",
+      "pos": [
+        240,
+        240
+      ],
+      "props": {
+        "guard": "brood"
+      }
+    },
+    {
+      "id": "sky_climb",
+      "kind": "hollow_mark",
+      "pos": [
+        240,
+        180
+      ],
+      "props": {}
+    },
+    {
+      "id": "wave_hr5",
+      "kind": "hollow_wave",
+      "pos": [
+        8,
+        8
+      ],
+      "props": {
+        "trigger": "cleared",
+        "drops": [
+          [
+            "brood_husk",
+            240,
+            280
+          ],
+          [
+            "brood_wisp",
+            170,
+            252
+          ],
+          [
+            "brood_wisp",
+            310,
+            252
+          ],
+          [
+            "brood_wisp",
+            240,
+            142
+          ]
+        ],
+        "seal": true,
+        "gap": 0.55,
+        "flag": "fin_hollow_r5",
+        "after": [
+          "maw_hr5",
+          "wisp_hr5_a",
+          "wisp_hr5_b"
+        ]
+      }
+    }
+  ],
+  "enemies": [
+    {
+      "id": "maw_hr5",
+      "kind": "brood_maw",
+      "pos": [
+        240,
+        186
+      ],
+      "zone": "fin_hollow",
+      "purpose": "The last test: it lies over the light he spat up, between the door and the lantern."
+    },
+    {
+      "id": "wisp_hr5_a",
+      "kind": "brood_wisp",
+      "pos": [
+        150,
+        212
+      ],
+      "zone": "fin_hollow",
+      "purpose": "Keeps the west of the hoard: the Maw's turns and its alternate."
+    },
+    {
+      "id": "wisp_hr5_b",
+      "kind": "brood_wisp",
+      "pos": [
+        330,
+        216
+      ],
+      "zone": "fin_hollow",
+      "purpose": "Keeps the east of the hoard; when these three fall, the hoard itself sends the rest down (wave_hr5) and the way out seals."
+    }
+  ],
+  "decor": [],
+  "scenery": [
+    {
+      "sheet": "hollow",
+      "prop": "jar_shelf",
+      "pos": [
+        44,
+        120
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.72,
+      "solid": [
+        -15,
+        -5,
+        30,
+        6
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "jar_shelf",
+      "pos": [
+        436,
+        130
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": false,
+      "phase": 1.68,
+      "solid": [
+        -15,
+        -5,
+        30,
+        6
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "dead_lamp",
+      "pos": [
+        60,
+        200
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.8,
+      "solid": [
+        -5,
+        -3,
+        11,
+        5
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "dead_lamp",
+      "pos": [
+        420,
+        214
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": false,
+      "phase": 1.6,
+      "solid": [
+        -5,
+        -3,
+        11,
+        5
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "root_hang",
+      "pos": [
+        120,
+        44
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 1.6
+    },
+    {
+      "sheet": "hollow",
+      "prop": "root_hang",
+      "pos": [
+        360,
+        44
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": false,
+      "phase": 0.8
+    },
+    {
+      "sheet": "hollow",
+      "prop": "fallen_bell",
+      "pos": [
+        436,
+        260
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": false,
+      "phase": 1.68,
+      "solid": [
+        -12,
+        -6,
+        24,
+        7
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "bell_shard",
+      "pos": [
+        56,
+        290
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 1.28
+    },
+    {
+      "sheet": "hollow",
+      "prop": "tar_drip",
+      "pos": [
+        180,
+        48
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.4
+    },
+    {
+      "sheet": "hollow",
+      "prop": "tar_drip",
+      "pos": [
+        300,
+        50
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.0
+    }
+  ],
+  "events": [],
+  "triggers": [],
+  "layers": [],
+  "is_2x2_room": true,
+  "design": {
+    "idea": "The gullet: his hoard, and the lantern where it fell out of him, faintly lit. The last of the brood lies over it. Take the light back.",
+    "kind": "fight",
+    "beat": "ketsu",
+    "teaches": "The pickup: the light comes back to Wick's hand.",
+    "decisions": 2,
+    "expert_s": 30,
+    "sky": {
+      "climb": [
+        240,
+        180
+      ],
+      "floor": [
+        80,
+        96,
+        320,
+        192
+      ]
+    },
+    "desc": "The finale (FINALE_HOLLOW): under the Bell, where the Curfew Keeper keeps the light he steals."
+  }
+}

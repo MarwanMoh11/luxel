@@ -1,0 +1,207 @@
+{
+  "id": "hollow_r1",
+  "island_id": 1,
+  "name_key": "FIN_HOLLOW_NAME",
+  "tile_size": 16,
+  "is_dungeon": true,
+  "theme": "hollow",
+  "music": "",
+  "ambience": [
+    "long_night_drone"
+  ],
+  "spawn": [
+    104,
+    106
+  ],
+  "zones": [
+    {
+      "id": "fin_hollow",
+      "name_key": "FIN_HOLLOW_NAME",
+      "rect": [
+        0,
+        0,
+        352,
+        208
+      ],
+      "dark": true
+    }
+  ],
+  "exits": [
+    {
+      "id": "exit_hr1_east",
+      "rect": [
+        336,
+        96,
+        16,
+        48
+      ],
+      "to_region": "hollow_r2",
+      "to_spawn": [
+        30,
+        152
+      ],
+      "locked_door_id": "seal_hr1_roots"
+    }
+  ],
+  "interactables": [
+    {
+      "id": "jar_hr1_low",
+      "kind": "hollow_jar",
+      "pos": [
+        168,
+        90
+      ],
+      "props": {
+        "hang": 22
+      }
+    },
+    {
+      "id": "seal_hr1_roots",
+      "kind": "hollow_seal",
+      "pos": [
+        240,
+        120
+      ],
+      "props": {
+        "look": "roots",
+        "opens_on": "hits",
+        "hits": 4,
+        "size": [
+          16,
+          48
+        ],
+        "flag": "fin_hollow_r1"
+      }
+    },
+    {
+      "id": "wave_hr1",
+      "kind": "hollow_wave",
+      "pos": [
+        8,
+        8
+      ],
+      "props": {
+        "trigger": "cleared",
+        "drops": [
+          [
+            "brood_wisp",
+            312,
+            98
+          ]
+        ],
+        "seal": true,
+        "gap": 0.5,
+        "flag": "fin_hollow_r1_wave",
+        "after": [
+          "wisp_hr1"
+        ]
+      }
+    }
+  ],
+  "enemies": [
+    {
+      "id": "wisp_hr1",
+      "kind": "brood_wisp",
+      "pos": [
+        298,
+        118
+      ],
+      "zone": "fin_hollow",
+      "purpose": "The first of the brood: alone, in the small chamber past the roots, so the punch is learnt on one thing that lunges and lands open."
+    }
+  ],
+  "decor": [],
+  "scenery": [
+    {
+      "sheet": "hollow",
+      "prop": "dead_lamp",
+      "pos": [
+        56,
+        76
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 1.28,
+      "solid": [
+        -5,
+        -3,
+        11,
+        5
+      ]
+    },
+    {
+      "sheet": "hollow",
+      "prop": "root_hang",
+      "pos": [
+        138,
+        40
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.44
+    },
+    {
+      "sheet": "hollow",
+      "prop": "bell_shard",
+      "pos": [
+        70,
+        150
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.6
+    },
+    {
+      "sheet": "hollow",
+      "prop": "jar_broken",
+      "pos": [
+        212,
+        150
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.56
+    },
+    {
+      "sheet": "hollow",
+      "prop": "root_hang",
+      "pos": [
+        300,
+        72
+      ],
+      "layer": "sort",
+      "flip_x": true,
+      "shadow": false,
+      "phase": 0.0
+    },
+    {
+      "sheet": "hollow",
+      "prop": "tar_drip",
+      "pos": [
+        180,
+        52
+      ],
+      "layer": "sort",
+      "flip_x": false,
+      "shadow": false,
+      "phase": 0.4
+    }
+  ],
+  "events": [],
+  "triggers": [],
+  "layers": [],
+  "is_2x2_room": true,
+  "design": {
+    "idea": "Where he fell. Dark but for Pip; a low jar of stolen light (punch it: light), then tar roots across the way on (punch them apart), and the first of the brood behind them.",
+    "kind": "fight",
+    "beat": "ki",
+    "teaches": "Fists: a punch frees light, breaks roots, and hurts the brood.",
+    "decisions": 2,
+    "expert_s": 25,
+    "desc": "The finale (FINALE_HOLLOW): under the Bell, where the Curfew Keeper keeps the light he steals."
+  }
+}

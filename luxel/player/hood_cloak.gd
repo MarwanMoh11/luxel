@@ -36,8 +36,52 @@ static func has_hood() -> bool:
 	return Lx.state != null and bool(Lx.state.story_flags.get(FLAG_HOOD, false))
 
 
+## FINALE2 EPILOGUE: the Keeper's cloak upgrades the Shutter Hood once taken on Bell Isle (FLAG_CLOAK).
+static func has_keeper_cloak() -> bool:
+	return LxFinale.enabled() and LxFinale.flag(LxFinale.FLAG_CLOAK)
+
+
+const FLAG_KC_KEY: String = "fin_cloak_key_done"
+
+
+## The Keeper's cloak is taken but Space has never toggled it yet: wick_cloak.gd shows a SPACE keycap over him.
+static func keeper_cloak_key_due() -> bool:
+	return has_keeper_cloak() and Lx.state != null and not bool(Lx.state.story_flags.get(FLAG_KC_KEY, false)) \
+		and not LxEpilogue.running()
+
+
+static func keeper_cloak_active() -> bool:
+	return has_keeper_cloak() and LxFinale.flag(LxFinale.FLAG_CLOAK_ON)
+
+
+static func set_keeper_cloak(on: bool, w: LxWick = null) -> void:
+	if not has_keeper_cloak() or Lx.state == null:
+		return
+	var prev: bool = bool(Lx.state.story_flags.get(LxFinale.FLAG_CLOAK_ON, false))
+	Lx.state.story_flags[LxFinale.FLAG_CLOAK_ON] = on
+	left = 0.0
+	cool = 0.0
+	_worn = 0.0
+	if prev != on and Lx.events != null:
+		var pos: Vector2 = w.global_position if (w != null and is_instance_valid(w)) else Vector2.ZERO
+		Lx.events.sfx_requested.emit("shadow_whisper" if on else "prop_rustle", pos, false)
+
+
+static func toggle_keeper_cloak(w: LxWick = null) -> bool:
+	if not has_keeper_cloak() or (w != null and w.dead):
+		return false
+	Lx.state.story_flags[FLAG_KC_KEY] = true # the SPACE keycap has done its job
+	var next: bool = not keeper_cloak_active()
+	set_keeper_cloak(next, w)
+	return next
+
+
+static func hides_from_enemies() -> bool:
+	return left > 0.0 or keeper_cloak_active() or (LxFinale.enabled() and LxEpilogue.is_ceremony_calm())
+
+
 static func active() -> bool:
-	return left > 0.0
+	return left > 0.0 or keeper_cloak_active()
 
 
 ## 1 = just put on, 0 = gone: for the HUD ring.
@@ -82,14 +126,22 @@ static func reset() -> void:
 	_worn = 0.0
 
 
-## True when this Space press is the cloak's, so press_fire must not also zip with it.
+## True when this Space press is the cloak's, so press_fire must not also zip/shoot with it.
 static func owns_fire_press(w: LxWick) -> bool:
-	return has_hood() and lantern_out(w) and _key_down()
+	return (has_keeper_cloak() or (has_hood() and lantern_out(w))) and _key_down()
 
 
 ## Called once per sim step by LxWick (any island).
 static func tick(dt: float, w: LxWick) -> void:
 	var down: bool = _key_down()
+	if has_keeper_cloak():
+		if down and not _key_was and w != null and not w.dead:
+			toggle_keeper_cloak(w)
+		_key_was = down
+		left = 0.0
+		cool = 0.0
+		_worn = 0.0
+		return
 	if down and not _key_was and w != null and has_hood() and lantern_out(w) and left <= 0.0:
 		try_start(w)
 	_key_was = down

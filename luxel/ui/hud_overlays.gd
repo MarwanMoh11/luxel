@@ -4,7 +4,7 @@ extends RefCounted
 ## - E0-4 challenge timer bar (show/update/hide_challenge_timer)
 ## - E0-2 locked-move padlock badge for stolen kit moves
 ## - D29 distinct Wick Key and Keeper's Flame dungeon key counters
-
+const FinaleTray := preload("res://luxel/finale/finale_tray.gd")
 
 const KIT_ICON_SHEET_PATH: String = "res://luxel/art/ui/hud_kit_icons.png"
 const KIT_ICON_ORDER: PackedStringArray = ["bolt", "dash", "throw", "prism", "beam", "wings", "lens", "sunflare"]
@@ -504,6 +504,8 @@ static func draw_move_icon(ci: CanvasItem, move_id: String, at: Vector2, col: Co
 ## The tray shows a move only once the game has taught it (Marwan, 2026-12-06): in the demo the throw is granted with
 ## the lantern but its icon waits for the thief's nest (LxPipDemo.zip_lesson_open), then stays (flag hud_throw_taught).
 static func tray_shows(mid: String) -> bool:
+	if LxFists.active(): return mid in ["bolt", "dash", "throw"]
+	if LxSuperLantern.is_enabled(): return mid in ["bolt", "dash", "throw", "beam", "sunflare"]
 	if Lx.state == null or not Lx.state.has_move(mid): return false
 	if mid != "throw" or bool(Lx.state.story_flags.get("hud_throw_taught", false)): return true
 	if not LxPipDemo.zip_lesson_open(): return false
@@ -537,6 +539,7 @@ static func draw_moves_tray(ci: CanvasItem, origin: Vector2, move_colors: Dictio
 	var wings_gliding: bool = wings_v is Object and bool((wings_v as Object).get("gliding"))
 	var wings_frac: float = clampf(float((wings_v as Object).get("glide_time_left")) / maxf(0.05, float((wings_v as Object).get("glide_duration"))), 0.0, 1.0) if wings_gliding else 0.0
 	var ember_ready: bool = ember_val >= ember_max - 0.001
+	var kit := LxSuperLantern.current()
 	var pal: Dictionary = LxPalette.PAL
 	ci.draw_rect(Rect2(origin.x - 1.0, origin.y + 13.0, float(unlocked.size()) * step_x - 4.0, 7.0), Color(pal["void"] as Color, 0.72))
 	for mid: String in unlocked:
@@ -548,6 +551,7 @@ static func draw_moves_tray(ci: CanvasItem, origin: Vector2, move_colors: Dictio
 		var icon_col: Color = LxPalette.color(col_name)
 		var is_locked: bool = Lx.player != null and Lx.player.has_method("is_move_locked") and bool(Lx.player.call("is_move_locked", mid))
 		var on_cd: bool = (mid == "dash" and dash_cd > 0.02) or (mid == "beam" and beam_cd > 0.02) or (mid == "lens" and not lens_active and lens_cd > 0.02)
+		on_cd = on_cd or FinaleTray.cooling(mid, kit)
 		var dimmed: bool = is_locked or on_cd
 		if is_locked: bdr_col = "wine"; icon_col = pal["mauve"] as Color
 		elif on_cd: bdr_col = "dusk"; icon_col = pal["mauve"] as Color
@@ -560,14 +564,15 @@ static func draw_moves_tray(ci: CanvasItem, origin: Vector2, move_colors: Dictio
 		elif mid == "throw" and lan_out: bdr_col = "cream" if pulse_fast else "gold"
 		var box := Rect2(slot_x, origin.y, 15.0, 13.0)
 		LxPixelFont.draw_panel(ci, box, "void" if dimmed else "night", bdr_col, "void")
-		draw_move_icon(ci, mid, box.position + Vector2(2.0, 2.0), icon_col, dimmed)
+		var at := box.position + Vector2(2.0, 2.0)
+		if not FinaleTray.draw(ci, mid, at, dimmed, kit): draw_move_icon(ci, mid, at, icon_col, dimmed)
 		if is_locked: draw_locked_move_badge(ci, box)
 		elif mid == "dash" and dash_cd > 0.02:
 			var frac: float = clampf(1.0 - dash_cd / maxf(0.15, Lx.state.get_effective_dash_cooldown() + 0.17), 0.0, 1.0)
 			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, 11.0, 1.0), pal["dusk"] as Color)
 			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, floorf(11.0 * frac), 1.0), pal["coral"] as Color)
 		elif mid == "beam" and beam_cd > 0.02:
-			var bfrac: float = clampf(1.0 - beam_cd / maxf(0.1, float(mdata.get("cooldown", 0.45))), 0.0, 1.0)
+			var bfrac: float = clampf(1.0 - beam_cd / (1.60 if kit != null else maxf(0.1, float(mdata.get("cooldown", 0.45)))), 0.0, 1.0)
 			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, 11.0, 1.0), pal["dusk"] as Color)
 			ci.draw_rect(Rect2(slot_x + 2.0, origin.y + 10.0, floorf(11.0 * bfrac), 1.0), pal["gold"] as Color)
 		elif mid == "wings" and wings_gliding:

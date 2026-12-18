@@ -271,10 +271,10 @@ func _tick(region: LxRegionLoader, candidates: Array[Dictionary], cam_center: Ve
 		if not dr.is_empty():
 			amt = maxf(amt, float(dr["rim"]) * LxFoeRead.rim_k(e, true)) # D8: the Sermon Bird's D5 rim goes with the rest while its body reads
 			if dr.has("pool"):
-				var ep: Vector2 = _keeper_eye_world(e)
+				var ep: Vector2 = _keeper_eye_world(e); var pv: Array = dr["pool"] as Array
 				if ep.is_finite():
-					var pv: Array = dr["pool"] as Array
-					eye_pools.append({"d": -3000.0, "v": Vector4(ep.x, ep.y, float(pv[0]), float(pv[1])), "c": LxLightRefine.TINT_KEEPER_EYE, "o": e})
+					var ek: float = 0.3 if LxKeeperEye.on() else 1.0 # FINALE3 PULL: a small cold light kept on him, not a halo past his hood
+					eye_pools.append({"d": -3000.0, "v": Vector4(ep.x, ep.y, float(pv[0]) * ek, float(pv[1]) * ek), "c": LxLightRefine.TINT_KEEPER_EYE, "o": e})
 		if stunned or staged or threat > 0.5 or (warm != null and steady):
 			amt = 0.0 # D7: while it tells its whole edge is the threat colour; D11 refine: the warm edge replaces the moon rim
 		if stunned:
@@ -516,11 +516,11 @@ func _draw_keeper_eyes() -> void:
 		var at: Vector2 = _keeper_eye_world(k)
 		if not at.is_finite():
 			continue
+		if LxKeeperEye.on(): # FINALE3 PULL: his eye is light inside his own dark pixels (keeper_eye.gd), never a rect on top
+			LxKeeperEye.draw(_eyes, k.get_global_transform(), (k.get_meta(&"lx_rec_draws") as Array)[0] as Array, _keeper_eye_frame(k), a, float(k.get_meta(&"lx_eye_flare", 0.0)), int(k.get("phase")) >= 2, float(Time.get_ticks_msec()) * 0.001); continue
 		var phase: int = int(k.get("phase")) if k.get("phase") != null else 1
-		var sleeping: bool = k.state == LxEnemyBrain.State.ROUTINE and float(k.get("gaze_lit") if k.get("gaze_lit") != null else 0.0) <= 0.5
-		var p: Vector2 = at.round()
-		var col: Color = PAL["coral"] as Color if phase >= 2 else PAL["ice"] as Color
-		var dr: Dictionary = r[5] as Dictionary if r.size() > 5 else {}
+		var sleeping: bool = k.state == LxEnemyBrain.State.ROUTINE and float(k.get("gaze_lit") if k.get("gaze_lit") != null else 0.0) <= 0.5; var p: Vector2 = at.round()
+		var col: Color = PAL["coral"] as Color if phase >= 2 else PAL["ice"] as Color; var dr: Dictionary = r[5] as Dictionary if r.size() > 5 else {}
 		var glow: float = float(dr.get("mouth", 0.0)) # D5 DARKREAD: the eye glows (a halo round it, a hot core)
 		if LxLightRefine.on and not sleeping: glow = maxf(glow, 0.75) # D11 refine: a burning eye in his silhouette
 		if glow > 0.01 and not sleeping:

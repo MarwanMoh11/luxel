@@ -359,7 +359,7 @@ func _on_enemy_killed(enemy: Object, _kind: String, pos: Vector2, opened_kill: b
 			LxGroundDecals.active_instance.add_kill_mark(LxGroundDecals.Kind.PRISM_STAR, pos, 20.0, true) # 2026-12-17: gone in 1.6 s
 	else:
 		_ripples.append({"pos": pos, "age": 0.0, "dur": 0.36, "r0": 3.0, "r1": 18.0, "col": k_glow})
-		for k: int in range(6):
+		for k: int in range(0 if LxFinale.playing() else 6): # SKYFIX: in the finale's crowds these discs piled on Wick
 			var ang: float = float(k) * (TAU / 6.0) + pos.x * 0.03
 			_trails.append({
 				"pos": pos + Vector2(cos(ang) * 4.0, sin(ang) * 4.0),
@@ -378,7 +378,7 @@ func _on_enemy_killed(enemy: Object, _kind: String, pos: Vector2, opened_kill: b
 	if opened_kill and not is_boss_kill:
 		_apply_opened_kill_biome_reward(pos, k_glow)
 	# Biome-voiced Dungeon Combat Chamber Clear Crescendo when the final non-boss foe falls
-	if not is_boss_kill and not _room_cleared_fx and _rules != null and _rules.is_dungeon:
+	if not is_boss_kill and not _room_cleared_fx and _rules != null and _rules.is_dungeon and not LxFinale.playing(): # SKYFIX2: its star read as a wheel in the sky
 		_check_dungeon_chamber_clear(pos, k_glow, k_mid)
 	queue_redraw()
 

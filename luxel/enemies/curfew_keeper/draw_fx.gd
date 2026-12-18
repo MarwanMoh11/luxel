@@ -96,12 +96,16 @@ static func draw_trail(k: LxCurfewKeeperBrain, o: Vector2) -> void:
 ## The dread beat's eye ignition (cream core, ice cross) and the rush tell's flare; the scream's cold ring.
 static func draw_eye_flare(k: LxCurfewKeeperBrain) -> void:
 	var e: Vector2 = LxCurfewKeeperBrain.DrawScript.point("eye", k.facing)
+	if LxKeeperEye.on(): k.set_meta(&"lx_eye_flare", 0.0)
 	if not e.is_finite() or k.state == S.DEAD or k.has_meta(&"stage_anim"):
 		return
 	if k.state == S.NOTICE and k.has_meta(&"lx_eye_lit"): # KEEPRISE: the Curfew Bell lit it already: never twice
 		return
 	var fred: bool = LxHudFx.flash_reduced()
 	var lit: bool = (k.state == S.NOTICE and k.eye_lit_t >= 0.0) or (k.state == S.TELL and str(k.moves.get("atk")) != "toll") or k.killed_wick
+	if LxKeeperEye.on(): # FINALE3 PULL: no cross boxed in void over his hood; the masked eye deepens instead (keeper_eye.gd)
+		k.set_meta(&"lx_eye_flare", (1.0 if lit else 0.0) if k.state != S.NOTICE else clampf(k.eye_lit_t / 0.25, 0.0, 1.0) * float(lit))
+		return
 	if not lit:
 		return
 	var p: Vector2 = e.round()
