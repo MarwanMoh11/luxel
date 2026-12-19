@@ -25,6 +25,9 @@ static var _used_cache: Dictionary = {}
 static var _img_cache: Dictionary = {}
 static var _img_bytes: int = 0
 static var _retrim_queued: bool = false
+## Audit images never let go while pinned (LxDemoHunt pins the Keeper's: 56 MiB, rebuilt on every room entrance
+## otherwise, since the web cap is 64 MiB; PERF 2026-12-19).
+static var img_pins: Dictionary = {}
 
 var tex: Texture2D = null
 var animations: Dictionary = {}
@@ -232,7 +235,7 @@ static func _img_room(keep: String) -> void:
 	for key: Variant in _img_cache.keys():
 		if _img_bytes <= cap:
 			return
-		if str(key) == keep:
+		if str(key) == keep or img_pins.has(key):
 			continue
 		var old: Variant = _img_cache[key]
 		if old is Image:

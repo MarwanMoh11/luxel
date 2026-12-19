@@ -524,6 +524,7 @@ func _try_load_optional_sprite() -> void:
 		if FileAccess.file_exists(p):
 			_sprite_sheet = LxSpriteSheet.load_sheet(p)
 			if _sprite_sheet != null:
+				LxSheetWarm.prime(_sprite_sheet) # PERF 2026-12-19: its audit image now (room load), not on its first draw
 				return
 	if _VARIANT_SHEETS.has(kind):
 		var cfg: Array = _VARIANT_SHEETS[kind] as Array

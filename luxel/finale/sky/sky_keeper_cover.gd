@@ -101,8 +101,10 @@ static var _img_cache: Dictionary = {}
 
 static func _alpha_at(tex: Texture2D, p: Vector2) -> float:
 	var key: String = LxHdArt.src_path(tex)
-	if not _img_cache.has(key):
-		_img_cache[key] = LxHdArt.image_1x(tex)
+	if not _img_cache.has(key): # PERF 2026-12-19: the sprite cache's copy (the hunt keeps his pinned), not a 2nd read
+		LxSpriteSheet.used_src(tex, Rect2(0.0, 0.0, 1.0, 1.0))
+		var shared: Variant = LxSpriteSheet._img_cache.get(key)
+		_img_cache[key] = shared if shared is Image else LxHdArt.image_1x(tex)
 	var img: Image = _img_cache[key] as Image
 	if img == null or p.x < 0 or p.y < 0 or p.x >= img.get_width() or p.y >= img.get_height():
 		return 0.0

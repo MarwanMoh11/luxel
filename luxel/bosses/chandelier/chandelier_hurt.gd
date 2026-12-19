@@ -49,8 +49,11 @@ func tick(b: LxChandelierBoss, dt: float) -> void:
 	if lv != level:
 		var sh: LxSpriteSheet = LxSpriteSheet.load_sheet(SHEETS[lv])
 		if sh != null:
+			if level < 0: # the room is loading: its minions' sheets now, not on their first appearance
+				LxSheetWarm.now(["res://luxel/art/enemies/chandelet.json", "res://luxel/art/enemies/wax_waltzer.json"])
 			b._sprite_sheet = sh
 			level = lv
+			LxSheetWarm.want(b, SHEETS.slice(lv + 1, mini(lv + 3, SHEETS.size()))) # the next two stages, built ahead
 	hurt_age += dt
 	_impact_cd = maxf(0.0, _impact_cd - dt)
 	if hurt_t > 0.0:

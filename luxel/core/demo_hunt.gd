@@ -37,6 +37,8 @@ static var current: LxDemoHunt = null
 static var enabled: bool = true # tests turn it off for rooms that set the seat flag by hand
 
 var keeper: LxCurfewKeeperBrain = null
+var _keeper_hold: LxSpriteSheet = null
+const KEEPER_SHEET: String = "res://luxel/art/enemies/curfew_keeper.json"
 var steal: Node = null
 var bell_scene: Node = null # cutscene A while it plays
 var _room_key: String = ""
@@ -162,6 +164,11 @@ func _physics_process(dt: float) -> void:
 		if bell_scene == null or not is_instance_valid(bell_scene):
 			_tick_start(dt)
 		return
+	# PERF 2026-12-19: hold his sheet for the whole hunt, so leaving a room never lets the cache drop it (his wide
+	# twin is 223 MiB, near the web budget) and reload it mid-room when he walks in 1.6 s after Wick.
+	_keeper_hold = LxSpriteSheet.load_sheet(KEEPER_SHEET)
+	if _keeper_hold != null and _keeper_hold.tex != null:
+		LxSpriteSheet.img_pins[LxHdArt.src_path(_keeper_hold.tex)] = true # and his audit image (rims, eye)
 	if Lx.state.region_id == START_REGION and not _quiet_snuff and _arrive_t >= 0.15:
 		_quiet_snuff = true
 		snuff_lamps(false) # the forecourt stays dark for the rest of the hunt

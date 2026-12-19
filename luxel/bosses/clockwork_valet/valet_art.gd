@@ -30,6 +30,7 @@ const RESTART_AFTER: float = 0.9 # at most one hurt pose per ~second (D4_W2: a b
 
 var b: LxBossBase = null
 var stage: int = 0
+var _warmed: int = -1
 var hurt_t: float = 0.0
 var hurt_age: float = 9.0
 var _rng := RandomNumberGenerator.new() ## own stream: the global RNG seeded runs use is never touched
@@ -64,6 +65,11 @@ func tick(dt: float) -> void:
 	if b.hp > 0.001: # dying keeps the last look
 		stage = stage_for(b.hp / maxf(0.01, b.max_hp))
 	var want: LxSpriteSheet = LxSpriteSheet.load_sheet(SHEETS[stage])
+	if stage != _warmed:
+		if _warmed < 0: # the room is loading: his clocks' and footmen's sheets now, not when the first one wakes
+			LxSheetWarm.now(["res://luxel/art/enemies/tick_clock.json", "res://luxel/art/enemies/footman.json"])
+		_warmed = stage
+		LxSheetWarm.want(b, SHEETS.slice(stage + 1, mini(stage + 3, SHEETS.size()))) # the next stages, built ahead
 	if want != null and b._sprite_sheet != want and b._sprite_sheet != null:
 		b._sprite_sheet = want
 		b.queue_redraw()
