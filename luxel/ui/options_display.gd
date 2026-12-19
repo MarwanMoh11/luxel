@@ -67,7 +67,7 @@ static func rows_for(web: bool, mobile: bool) -> Array[String]:
 			continue
 		if mobile and rid == "scaling":
 			continue
-		if rid == "look" and (mobile or (LxDemo.jam() and not LxWideLook.jam_row())): # a classic jam build's Options stay as they are
+		if rid == "look" and (mobile or OS.has_feature("web_ios") or OS.has_feature("web_android") or (LxDemo.jam() and not LxWideLook.jam_row())): # a classic jam build's Options stay as they are
 			continue
 		if rid == "ui_scale" and (mobile or not LxWideLook.on()): # the UI scale only does something in the wide look
 			continue

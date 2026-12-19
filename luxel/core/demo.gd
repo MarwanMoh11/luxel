@@ -380,19 +380,28 @@ func _input(event: InputEvent) -> void:
 			_close_card(true)
 		vp.set_input_as_handled()
 	elif event is InputEventMouseMotion or event is InputEventMouseButton or event is InputEventScreenTouch:
+		# Touch also emits a mouse press. Only the finger may activate the row (especially FEEDBACK).
+		if LxTouchUi.on() and event is InputEventMouse:
+			vp.set_input_as_handled()
+			return
 		var p: Vector2 = _canvas.get_global_transform_with_canvas().affine_inverse() * (event as InputEvent).get("position")
 		if LxView.look: # the UI scale: a re-pushed pointer event goes back to the window's pixel first
 			p = LxView.local_event(_canvas, event).get("position")
 		for i: int in _btn_rects.size():
-			if _btn_rects[i].grow(3.0).has_point(p):
+			var hit := _btn_rects[i].grow(3.0)
+			if LxTouchUi.on():
+				# Keep the slack between adjacent rows disjoint.
+				hit = _btn_rects[i].grow_individual(5, 1, 5, 1)
+			if hit.has_point(p):
 				if _choice != i:
 					_choice = i
 					_canvas.queue_redraw()
 				var press: bool = (event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
 					and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) \
-					or (event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed)
+					or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
 				if press:
 					_card_activate(i)
+				if LxTouchUi.on(): break
 		vp.set_input_as_handled()
 
 
@@ -443,9 +452,13 @@ func draw_card(ci: CanvasItem, opening: bool = false) -> void:
 	if LxView.look:
 		step_y = 17.0 + minf(4, floorf(room.y / 5.0))
 		top = floorf(sr.get_center().y) + (buttons.size() - 4) * -10.0 - 3.0
+	if LxTouchUi.on() and not LxView.look and buttons.size() >= 4:
+		top = 86.0
+		step_y = 16.0
 	for i: int in buttons.size():
 		var label: String = "ROAM BELL ISLE" if buttons[i] == CARD_ROAM else LxStrings.text(buttons[i])
 		var w: float = float(LxPixelFont.width(label)) + 12.0
+		if LxTouchUi.on(): w = maxf(w, 104.0)
 		var r := Rect2(cx - floorf(w * 0.5), top + step_y * i, w, 12.0)
 		_btn_rects.append(r)
 		var on: bool = i == _choice

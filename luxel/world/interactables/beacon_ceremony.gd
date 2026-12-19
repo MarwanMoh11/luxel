@@ -225,7 +225,7 @@ func _tick_skip(dt: float) -> void:
 		_skip_t = 0.0
 		return
 	var down: bool = Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_ENTER) \
-			or Input.is_action_pressed("lx_interact")
+			or Input.is_action_pressed("lx_interact") or (t > 0.35 and LxTouchUi.skip_pressed(self))
 	_skip_t = _skip_t + dt if (down and t > 0.35) else 0.0
 	if _skip_t < SKIP_HOLD:
 		return

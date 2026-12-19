@@ -204,7 +204,7 @@ func _tick_skip(dt: float) -> void:
 	if not (_seen or LxEpilogue.can_skip()) or released:
 		skip_hold = 0.0
 		return
-	var held: bool = Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_E)
+	var held: bool = LxTouchUi.skip_pressed(self) or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_E)
 	skip_hold = skip_hold + dt if held else maxf(0.0, skip_hold - dt * 2.5)
 	if skip_hold >= SKIP_HOLD_S:
 		skip_hold = 0.0

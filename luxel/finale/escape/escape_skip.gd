@@ -42,7 +42,7 @@ func _process(dt: float) -> void:
 		release_all()
 	visible = show
 	if show:
-		if not _held.is_empty():
+		if LxTouchUi.skip_pressed(self) or not _held.is_empty():
 			hold_t = minf(HOLD_S, hold_t + dt)
 			if hold_t >= HOLD_S and on_skip.is_valid():
 				release_all()
@@ -66,6 +66,8 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not enabled_skip or not visible:
 		return
+	# The touch layer owns HOLD TO SKIP and II. A pause tap must never also count as a skip.
+	if LxTouchUi.on() and (event is InputEventScreenTouch or event is InputEventMouseButton): return
 	var id: String = _skip_id(event)
 	if id.is_empty():
 		return

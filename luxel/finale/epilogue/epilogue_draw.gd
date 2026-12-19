@@ -233,7 +233,7 @@ static func draw_cloak_card(ci: CanvasItem, t: float, reduced: bool) -> void:
 	var sr: Rect2 = LxView.screen_rect(ci)
 	var cx: float = floorf(sr.position.x + sr.size.x * 0.5)
 	var nm: String = "THE KEEPER'S CLOAK"
-	var ln: String = "SPACE TO WEAR. FOES PASS. SHOWS SECRETS."
+	var ln: String = ("TAP HOOD" if LxTouchUi.on() else "SPACE") + " TO WEAR. FOES PASS. SHOWS SECRETS."
 	var well_sz: float = 38.0
 	var h: float = 48.0
 	var tw: float = maxf(float(LxPixelFont.width(nm, 2)), float(LxPixelFont.width(ln, 1)))

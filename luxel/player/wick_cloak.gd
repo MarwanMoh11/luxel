@@ -30,7 +30,7 @@ static func draw(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name:
 	if has_lan and not LxHoodCloak.has_keeper_cloak() and LxHoodCloak.has_hood() and LxHoodCloak.lantern_out(wick):
 		_draw_meter(wick, origin, clock_t)
 	elif LxHoodCloak.keeper_cloak_key_due() and not LxCinematic.on(): # FINALE2: SPACE once, until the first toggle
-		LxCueFx.keycap(wick, (origin + Vector2(0.0, -35.0 + roundf(sin(clock_t * 4.0)))).round(), "SPACE", true, 1.0)
+		LxCueFx.keycap(wick, (origin + Vector2(0.0, -35.0 + roundf(sin(clock_t * 4.0)))).round(), "HOOD" if LxTouchUi.on() else "SPACE", true, 1.0)
 	return ok
 
 
@@ -50,7 +50,7 @@ static func _draw_meter(wick: LxWick, origin: Vector2, clock_t: float) -> void:
 		wick.draw_rect(Rect2(r.position + Vector2.ONE, Vector2(roundf(12.0 * clampf(f, 0.0, 1.0)), 1.0)), fill)
 	elif Lx.state != null and not bool(Lx.state.story_flags.get(LxHoodCloak.FLAG_LEARNED, false)):
 		var pad: bool = Lx.input != null and str(Lx.input.get("last_device")) == "gamepad"
-		LxCueFx.keycap(wick, top + Vector2(0.0, -2.0 + roundf(sin(clock_t * 4.0))), "L3" if pad else "SPACE", true, 1.0)
+		LxCueFx.keycap(wick, top + Vector2(0.0, -2.0 + roundf(sin(clock_t * 4.0))), "L3" if pad else "HOOD" if LxTouchUi.on() else "SPACE", true, 1.0)
 
 
 static func _body(sheet: LxSpriteSheet, wick: LxWick, origin: Vector2, anim_name: String, has_lan: bool, clock_t: float, mod: Color, dscale: Vector2, anim_t: float = -1.0) -> bool:

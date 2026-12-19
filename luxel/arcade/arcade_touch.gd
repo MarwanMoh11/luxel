@@ -184,7 +184,10 @@ func _pills() -> Array:
 			if pg != null and pg.get("_sub") != null:
 				var out := [["back", bl, "BACK"]]
 				if pg.get("_sub") == pg.get("_stall"):
-					out.append(["restart", br, "REFUND"])
+					var refund := br
+					refund.position.x -= PILL.x + 7.0
+					out.append(["restart", refund, "REFUND"])
+				out.append(["dash", br, "PLAY"])
 				return out
 			return [["back", bl, "LEAVE"]] # always findable: the arcade is a machine you can walk away from
 		GAME.Flow.PICK:
@@ -229,6 +232,10 @@ func _draw() -> void:
 	if ready < 1.0:
 		draw_arc(dp.round(), 11.0, -PI * 0.5, -PI * 0.5 + TAU * ready, 24, _c("gold"), 1.0)
 	LxPixelFont.draw_centered(self, "DASH", dp.x, dp.y - 2.0, col)
+	if not _fingers.values().any(func(f: Dictionary) -> bool: return f["kind"] == "move"):
+		var home := Vector2(LxView.safe_l + 32.0, _dash_pos().y)
+		_ring(home, STICK_R, _c("stone"))
+		LxPixelFont.draw_centered(self, "MOVE", home.x, home.y - 2.0, _c("cream"))
 	for f: Dictionary in _fingers.values():
 		if str(f["kind"]) != "move":
 			continue

@@ -335,7 +335,7 @@ func _tick_skip_cinematic(dt: float) -> void:
 	if not can_skip() or stage not in ["afterimage", "descent", "landing"]:
 		_skip_hold = 0.0
 		return
-	var held: bool = Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_E)
+	var held: bool = LxTouchUi.skip_pressed(self) or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_E)
 	if held:
 		_skip_hold += dt
 		if _skip_hold >= SKIP_HOLD_S:
@@ -354,6 +354,7 @@ func _skip_to_plaza() -> void:
 func _card_skip_pressed() -> bool:
 	if t < CARD_SKIP_AFTER:
 		return false
+	if LxTouchUi.on(): return LxTouchUi.skip_pressed(self, true)
 	return Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_E) \
 		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 

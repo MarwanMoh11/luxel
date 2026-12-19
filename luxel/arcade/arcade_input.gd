@@ -33,6 +33,7 @@ static func leave_cap() -> String:
 
 ## The key or button that confirms ("SPACE" / "A").
 static func ok_cap() -> String:
+	if LxTouchUi.on(): return "TAP"
 	return "A" if device == "pad" else "SPACE"
 
 

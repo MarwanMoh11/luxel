@@ -427,7 +427,7 @@ static func draw_zip_cue(ci: CanvasItem, origin: Vector2, zip_alpha: float) -> v
 				pos.y = 120.0 if saying else 133.0
 	# D4M (blind round 2, item 6): it was gold-on-dusk words in a dark box over dark ground ("dark blue on dark"). Now
 	# the boxed keycap (DEMO_STANDARDS 6) and ZIP! in cream on a void plate with a gold rim that breathes.
-	var glyph: String = LxStrings.sanitize(Lx.input.get_glyph("lx_fire"), 6) if Lx.input != null else "-"
+	var glyph: String = LxStrings.sanitize(Lx.input.get_glyph("zip" if LxTouchUi.on() else "lx_fire"), 6) if Lx.input != null else "-"
 	var word: String = LxStrings.text("HUD_ZIP_WORD")
 	var gw: float = maxf(9.0, float(LxPixelFont.width(glyph, 1)) + 6.0)
 	var w: float = roundf(gw + float(LxPixelFont.width(word, 1)) + 10.0)
@@ -588,7 +588,7 @@ static func draw_moves_tray(ci: CanvasItem, origin: Vector2, move_colors: Dictio
 			var raw_dg: String = Lx.input.get_glyph("lx_dash").to_upper() if Lx.input != null else ""
 			var dg: String = "SHF" if raw_dg == "SHIFT" else LxStrings.sanitize(raw_dg, 3)
 			var wlbl: String = LxStrings.fmt("HUD_HOLD_SHORT_FMT", [dg]) if (not dg.is_empty() and LxStrings.has_id("HUD_HOLD_SHORT_FMT")) else LxStrings.text("OPT_MODE_HOLD")
-			LxPixelFont.draw_centered(ci, wlbl, slot_x + 7.5, origin.y + 14.0, (pal["ice"] as Color) if (wings_gliding and not is_locked) else g_col, 1)
+			LxPixelFont.draw_centered(ci, "AUTO" if LxTouchUi.on() else wlbl, slot_x + 7.5, origin.y + 14.0, (pal["ice"] as Color) if (wings_gliding and not is_locked) else g_col, 1)
 		elif not is_passive and not action_id.is_empty() and Lx.input != null:
 			LxPixelFont.draw_centered(ci, LxStrings.sanitize(Lx.input.get_glyph(action_id).to_upper(), 5), slot_x + 7.5, origin.y + 14.0, g_col, 1)
 		elif mid == "prism":

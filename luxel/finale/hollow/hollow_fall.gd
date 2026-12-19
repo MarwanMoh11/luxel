@@ -83,6 +83,7 @@ func _physics_process(dt: float) -> void:
 	var was := t
 	t += dt
 	var skip := Input.is_action_pressed("lx_interact") or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_ENTER)
+	skip = skip or (t > 0.35 and LxTouchUi.skip_pressed(self))
 	_hold = _hold + dt if skip and t > 0.35 else 0.0
 	if _hold >= 0.6:
 		if not _loaded:

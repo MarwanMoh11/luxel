@@ -71,9 +71,9 @@ var _press_latch: Dictionary = {}
 
 func setup() -> void:
 	register_default_actions()
-	if OS.has_feature("mobile") or OS.get_cmdline_user_args().has("touch"):
+	if OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.get_cmdline_user_args().has("touch"):
 		last_device = "touch"
-		if not OS.has_feature("mobile"):
+		if OS.get_cmdline_user_args().has("touch") and not OS.has_feature("mobile"):
 			Input.emulate_touch_from_mouse = true # desktop testing: `-- touch`
 
 
@@ -176,7 +176,7 @@ func _mouse_takes_over(event: InputEvent) -> bool:
 
 
 func _latch_press(event: InputEvent) -> void:
-	if _cine_hold or event.is_echo() or Lx.hitstop == null or not Lx.hitstop.is_frozen():
+	if is_touch() or _cine_hold or event.is_echo() or Lx.hitstop == null or not Lx.hitstop.is_frozen():
 		return
 	if Lx.root != null and Lx.root.get("flow") != null and int(Lx.root.get("flow")) != 2:
 		return
@@ -234,12 +234,16 @@ func is_touch() -> bool:
 
 
 func touch_set_held(action: String, on: bool) -> void:
+	if on and not bool(_touch_held.get(action, false)) and Lx.hitstop != null and Lx.hitstop.is_frozen():
+		_press_latch[action] = true
 	_touch_held[action] = on
 
 
 ## Presses an action for one physics tick (tap buttons: throw, zip, lens, sunflare).
 func touch_pulse(action: String) -> void:
 	_touch_pulse[action] = Engine.get_physics_frames()
+	if Lx.hitstop != null and Lx.hitstop.is_frozen():
+		_press_latch[action] = true
 
 
 func touch_set_move(v: Vector2) -> void:
@@ -273,6 +277,8 @@ func is_toggle_mode(action: String) -> bool:
 
 func clear_toggle(action: String) -> void:
 	_toggle_states.erase(action)
+	if action == "lx_beam" and is_toggle_mode(action):
+		_touch_held.erase(action)
 
 
 func clear_all_toggles() -> void:
@@ -410,10 +416,25 @@ func import_bindings(data: Dictionary) -> void:
 
 
 func get_glyph(action: String) -> String:
+	if is_touch():
+		if LxFists.active():
+			match action:
+				"lx_fire": return "LASH"
+				"lx_throw": return "WRAP"
+				"lx_lens": return "PARRY"
+		if LxSuperLantern.is_enabled():
+			match action:
+				"lx_fire": return "PUSH" if LxSuperLantern.current().is_beam_clash_active() else "AIM"
+				"lx_throw": return "BOMB"
+				"lx_beam": return "COMET"
+				"lx_sunflare": return "NOVA"
+		if action == "lx_throw" and Lx.player is LxWick:
+			var lamp := (Lx.player as LxWick).lantern
+			if is_instance_valid(lamp) and (lamp.is_lure_active() or lamp.state == LxLantern.State.RECALLING): return "CALL"
+		if TOUCH_GLYPHS.has(action):
+			return str(TOUCH_GLYPHS[action])
 	if not InputMap.has_action(action):
 		return "-"
-	if last_device == "touch" and TOUCH_GLYPHS.has(action):
-		return str(TOUCH_GLYPHS[action])
 	var want_pad: bool = last_device == "gamepad"
 	for ev: InputEvent in InputMap.action_get_events(action):
 		var is_pad: bool = ev is InputEventJoypadButton or ev is InputEventJoypadMotion

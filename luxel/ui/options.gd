@@ -169,12 +169,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_click(pos: Vector2) -> bool:
-	if _back_btn_rect().has_point(pos):
+	if LxTouchUi.hits(_back_btn_rect(), pos):
 		_play_ui_sfx("menu_close")
 		closed.emit()
 		return true
 	for i: int in range(TAB_KEYS.size()):
-		if _tab_rect(i).has_point(pos):
+		if LxTouchUi.hits(_tab_rect(i), pos):
 			current_tab = i
 			_row_idx = 0
 			_play_ui_sfx("ui_move")
@@ -183,7 +183,7 @@ func _handle_click(pos: Vector2) -> bool:
 	var rows: Array[String] = _rows_for_tab(current_tab)
 	for i: int in range(rows.size()):
 		var r: Rect2 = _row_rect(i)
-		if r.has_point(pos):
+		if LxTouchUi.hits(r, pos):
 			_row_idx = i
 			var rid: String = rows[i]
 			if _is_row_sold(rid):

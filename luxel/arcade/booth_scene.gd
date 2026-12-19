@@ -158,6 +158,7 @@ func _entry() -> Dictionary:
 
 
 func _skip_pressed() -> bool:
+	if LxTouchUi.skip_pressed(self, true): return true
 	for a: String in SKIP_ACTIONS:
 		if InputMap.has_action(a) and Input.is_action_just_pressed(a):
 			return true

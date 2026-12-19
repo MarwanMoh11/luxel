@@ -48,6 +48,9 @@ func refresh() -> void:
 
 
 func is_held() -> bool:
+	if LxTouchUi.on() and is_instance_valid(intro) and intro.skip_glyph_visible():
+		if LxTouchUi.skip_pressed(self): return true
+		intro.reset_skip_hold()
 	return not _held.is_empty()
 
 
@@ -63,6 +66,8 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# The touch layer owns HOLD TO SKIP and II. A pause tap must never also count as a skip.
+	if LxTouchUi.on() and (event is InputEventScreenTouch or event is InputEventMouseButton): return
 	var id: String = _skip_id(event)
 	if id.is_empty() or intro == null or not is_instance_valid(intro):
 		return

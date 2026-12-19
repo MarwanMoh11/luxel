@@ -163,7 +163,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif mode == Mode.RESULTS:
 		var lmb_res: bool = event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
 		var rmb_res: bool = event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT
-		if rmb_res or event.is_action_pressed("lx_ui_cancel") or _key_just(event, KEY_ESCAPE):
+		if rmb_res or (LxTouchUi.on() and LxTouchUi.tapped(event, LxTouchUi.SKIP_RECT)) or event.is_action_pressed("lx_ui_cancel") or _key_just(event, KEY_ESCAPE):
 			if Lx.audio != null: Lx.audio.play_sfx("ui_back", Vector2.ZERO, false, true)
 			close(); title_requested.emit(); get_viewport().set_input_as_handled()
 		elif lmb_res or event.is_action_pressed("lx_ui_accept") or _key_just(event, KEY_ENTER) or _key_just(event, KEY_SPACE):
@@ -219,7 +219,7 @@ func _draw_intro() -> void:
 	var col_name: String = "gold" if idx == 2 else "cream"
 	if not INTRO_KEYS[idx].is_empty():
 		LxPixelFont.draw_faded(self, LxStrings.text(INTRO_KEYS[idx]), Vector2(160.0, 86.0), p, col_name, 1, HORIZONTAL_ALIGNMENT_CENTER)
-	LxPixelFont.draw_right(self, LxTouchUi.hint("INTRO_SKIP"), 312.0 + _room().x, 168.0 + _room().y, LxPalette.PAL["mauve"], 1)
+	LxTouchUi.draw_skip_hint(self, Vector2(312, 168) + _room())
 
 func _draw_death() -> void:
 	if _elapsed < 0.0: return # the lethal impact holds (DEATH_HOLD)
@@ -305,7 +305,7 @@ func _draw_ending_display_off() -> void:
 	draw_rect(LxView.edge_band(self, true, 16.0) if LxView.look else LxView.hstrip(self, 0.0, 16.0), LxPalette.PAL["void"])
 	draw_rect(LxView.edge_band(self, false, 16.0) if LxView.look else LxView.hstrip(self, 164.0, 16.0), LxPalette.PAL["void"])
 	if t >= 0.5:
-		LxPixelFont.draw_right(self, LxTouchUi.hint("INTRO_SKIP"), 312.0 + _room().x, 168.0 + _room().y, LxPalette.PAL["mauve"], 1)
+		LxTouchUi.draw_skip_hint(self, Vector2(312, 168) + _room())
 
 func _draw_ending_dawn() -> void:
 	var t: float = _elapsed
@@ -323,7 +323,7 @@ func _draw_ending_dawn() -> void:
 		var dawn_k: String = LxHudOverlays.get_ending_sold_key("dawn", receipts.size())
 		LxPixelFont.draw_faded(self, LxStrings.text(dawn_k if not dawn_k.is_empty() else "END_DAWN_SUB"), Vector2(160.0, 169.0 + _room().y), p_sub, "cream", 1, HORIZONTAL_ALIGNMENT_CENTER)
 	if t >= 0.5:
-		LxPixelFont.draw_right(self, LxTouchUi.hint("INTRO_SKIP"), 312.0 + _room().x, 169.0 + _room().y, LxPalette.PAL["mauve"], 1)
+		LxTouchUi.draw_skip_hint(self, Vector2(312, 169) + _room())
 
 func _draw_void_eyes(t: float) -> void:
 	var burst_r: float = _burst_radius(t)
@@ -445,8 +445,8 @@ func _draw_results() -> void:
 	LxPixelFont.draw_faded(self, LxStrings.fmt("RESULTS_UPGRADES_FMT", [upg_t.x, upg_t.y]), Vector2(48.0, 112.0), p4, "sky", 1)
 	LxPixelFont.draw_faded(self, LxStrings.fmt("RESULTS_HARMONY_FMT", [harmony]), Vector2(175.0, 112.0), p4, "gold", 1)
 	LxHudOverlays.draw_results_mode_and_bests(self, RESULTS_PANEL, _res_hard, _res_new_best, _elapsed)
-	LxPixelFont.draw_faded(self, LxTouchUi.hint("RESULTS_HINT"), Vector2(160.0, 156.0), clampf((_elapsed - 0.40) / 0.25, 0.0, 1.0), "stone", 1, HORIZONTAL_ALIGNMENT_CENTER)
-
+	if LxTouchUi.on(): LxTouchUi.draw_results_buttons(self)
+	else: LxPixelFont.draw_faded(self, LxTouchUi.hint("RESULTS_HINT"), Vector2(160.0, 156.0), clampf((_elapsed - 0.40) / 0.25, 0.0, 1.0), "stone", 1, HORIZONTAL_ALIGNMENT_CENTER)
 func _credits_total_height() -> float:
 	var total_h: float = 12.0
 	for entry: Dictionary in _credit_lines:

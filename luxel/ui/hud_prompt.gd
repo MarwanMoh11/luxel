@@ -15,15 +15,16 @@ const ANSWER_R: float = 24.0 # px between a boss's answer point and the thing it
 
 static var last_rect: Rect2 = Rect2() # the plate drawn last (HUD space), for world keycaps to step around
 static var _last_frame: int = -100
+static var reach_frame: int = -100 # a hidden HUD or a ceremony can skip the reach check
 static var _kc_frame: int = -100
 static var _kc: Array[Rect2] = []
 
 
 ## Draws the plate (if any) and returns its rect in HUD space (empty when none). Sets hud.touch_prompt.
 static func draw(hud: LxHud, notice_rect: Rect2, prompt_a: float, boss_active: bool, boss_yard: bool) -> Rect2:
+	hud.touch_prompt = false
 	var r: Rect2 = _draw(hud, notice_rect, prompt_a, boss_active, boss_yard)
 	last_rect = r; _last_frame = Engine.get_process_frames()
-	hud.touch_prompt = r.has_area()
 	return r
 
 
@@ -77,6 +78,7 @@ static func _draw(hud: LxHud, notice_rect: Rect2, prompt_a: float, boss_active: 
 	var best_pid: String = ""
 	var best_pos: Vector2 = Vector2.ZERO
 	# D6 INTEGRATE: the prompt names exactly what E would act on (one reach rule, LxWickGrab.prompt_target).
+	reach_frame = Engine.get_process_frames()
 	var obj: Object = LxWickGrab.prompt_target(Lx.player as LxWick, Lx.world) if Lx.player is LxWick else null
 	if obj != null:
 		best_pid = str(obj.call("get_interact_prompt"))
@@ -88,6 +90,7 @@ static func _draw(hud: LxHud, notice_rect: Rect2, prompt_a: float, boss_active: 
 			best_pid = str(fp.get("prompt", ""))
 			best_pos = fp.get("pos", ppos) as Vector2
 	if best_pid.is_empty(): return Rect2()
+	hud.touch_prompt = true # boss guidance may hide the label, but USE still works
 	if boss_active and best_pid == "PROMPT_TRANSFORMER": best_pid = "PROMPT_TURN_MIRROR"
 	# D6 POLISH (Codex on the Valet: "the TAKE LANTERN prompt competes with his key"): while a boss stands at the hook
 	# (attending the light, back and key turned to Wick) its TAKE LANTERN label is not drawn (E still takes it).

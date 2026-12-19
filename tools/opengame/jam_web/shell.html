@@ -8,8 +8,8 @@
 		html, body { margin: 0; height: 100%; background: #0d0b1e; overflow: hidden; }
 		#page { position: fixed; inset: 0; background: #0d0b1e; }
 		#box { position: absolute; }
-		#canvas { display: block; width: 100%; height: 100%; outline: none; image-rendering: pixelated; }
-		#cover { position: absolute; inset: 0; background: #0d0b1e; user-select: none; -webkit-user-select: none; }
+		#canvas { touch-action: none; -webkit-touch-callout: none; display: block; width: 100%; height: 100%; outline: none; image-rendering: pixelated; }
+		#cover { touch-action: manipulation; position: absolute; inset: 0; background: #0d0b1e; user-select: none; -webkit-user-select: none; }
 		#cover.ready { cursor: pointer; }
 		#cover.hidden { display: none; }
 		#gate { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -41,6 +41,8 @@ const GATE = {"tx":12,"ty":12,"cell":4,"curve":[[86,29],[119,23],[134,46]],"eye"
 	const box = document.getElementById('box');
 	const canvas = document.getElementById('canvas');
 	const cover = document.getElementById('cover');
+	const touchOnly = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+	if (touchOnly) cover.setAttribute('aria-label', 'Luxel: tap to play');
 	const say = document.getElementById('say');
 	let sized = '';
 
@@ -182,7 +184,7 @@ const GATE = {"tx":12,"ty":12,"cell":4,"curve":[[86,29],[119,23],[134,46]],"eye"
 		const tx = lx + 11;
 		if (state === 'ready') {
 			const pulse = still ? 'gold' : ['gold', 'cream', 'gold', 'apricot'][Math.floor(s / 0.4) % 4];
-			text('CLICK TO PLAY', tx, ly + 4, pulse, 'night');
+			text(touchOnly ? 'TAP TO PLAY' : 'CLICK TO PLAY', tx, ly + 4, pulse, 'night');
 		} else if (state === 'error') {
 			const words = message.split(' '), lines = [''];
 			words.forEach(function (w) {
@@ -193,7 +195,7 @@ const GATE = {"tx":12,"ty":12,"cell":4,"curve":[[86,29],[119,23],[134,46]],"eye"
 		} else {
 			text('LOADING ' + Math.floor(progress * 100) + '%', tx, ly + 4, 'apricot', 'night');
 		}
-		if (state !== 'error') text('MOUSE AND KEYBOARD', x, ly + 15, 'mauve', 'night');
+		if (state !== 'error') text(touchOnly ? 'TOUCH CONTROLS' : 'MOUSE AND KEYBOARD', x, ly + 15, 'mauve', 'night');
 		if (state !== 'playing') requestAnimationFrame(draw);
 	}
 	requestAnimationFrame(draw);
@@ -252,7 +254,7 @@ const GATE = {"tx":12,"ty":12,"cell":4,"curve":[[86,29],[119,23],[134,46]],"eye"
 		phase = 'ready';
 		state = 'ready';
 		progress = 1;
-		say.textContent = 'Click to play';
+		say.textContent = touchOnly ? 'Tap to play' : 'Click to play';
 		cover.classList.add('ready');
 	}, function (err) {
 		show_error('THE DOWNLOAD FAILED. RELOAD THE PAGE TO TRY AGAIN.');

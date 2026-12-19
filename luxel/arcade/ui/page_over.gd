@@ -144,6 +144,10 @@ func hit(p: Vector2) -> int:
 		return -1
 	for i in 3:
 		var x := LETTER_X[i]
+		if LxTouchUi.on() and absf(p.x - x - 4.5) < 7.0 and p.y >= LETTER_Y - 14.0 and p.y < LETTER_Y + 27.0:
+			if p.y < LETTER_Y: return i * 3
+			if p.y >= LETTER_Y + 14.0: return i * 3 + 2
+			return i * 3 + 1
 		if Rect2(x - 2.0, LETTER_Y - 9.0, 13.0, 8.0).has_point(p):
 			return i * 3
 		if Rect2(x - 2.0, LETTER_Y - 1.0, 13.0, 17.0).has_point(p):

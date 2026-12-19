@@ -71,7 +71,8 @@ func _build_children() -> void:
 	_cursor_node = Node2D.new(); _cursor_node.name = "Reticle"
 	_cursor_node.process_mode = Node.PROCESS_MODE_ALWAYS
 	_cursor_node.draw.connect(_draw_reticle); add_child(_cursor_node)
-	var tg := LxTouchUi.TapGuard.new(); tg.name = "TapGuard"; tg.overlay = touch; add_child(tg) # last: its _input runs first
+	var tg := LxTouchUi.TapGuard.new(); tg.name = "TapGuard"; tg.overlay = touch; add_child(tg)
+	var cut := LxTouchUi.Cutscene.new(); cut.name = "TouchCutscene"; add_child(cut)
 
 
 func _connect_signals() -> void:

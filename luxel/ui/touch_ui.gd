@@ -18,7 +18,7 @@ const HINTS: Dictionary = {
 	"ISL8_MENU_CONTROLS": "TOUCH_TOLL_HINT", "HUB_REMATCH_HINT": "TOUCH_REMATCH_HINT", "HUB_MUSIC_HINT": "TOUCH_MUSIC_HINT",
 	"MAP_FOOT_LOOK": "TOUCH_MAP_LOOK", "MAP_FOOT_PICK": "TOUCH_MAP_PICK", "OPT_HINT": "TOUCH_OPT_HINT",
 }
-## The credits' SKIP pill (top right, clear of the scrolling names).
+## Cards share this corner for SKIP or TITLE, clear of scrolling names.
 const SKIP_RECT := Rect2(270.0, 3.0, 44.0, 11.0)
 
 
@@ -44,6 +44,18 @@ static func fit(r: Rect2) -> Rect2:
 
 static func hits(r: Rect2, p: Vector2) -> bool:
 	return fit(r).has_point(p)
+
+
+static func draw_results_buttons(ci: CanvasItem) -> void:
+	draw_pill(ci, SKIP_RECT, LxStrings.text("TOUCH_TITLE"))
+	draw_pill(ci, Rect2(126, 151, 68, 11), hint("RESULTS_HINT"), true)
+
+
+static func draw_skip_hint(ci: CanvasItem, at: Vector2) -> void:
+	if on():
+		draw_pill(ci, SKIP_RECT, LxStrings.text("TOUCH_SKIP"))
+	else:
+		LxPixelFont.draw_right(ci, hint("INTRO_SKIP"), at.x, at.y, LxPalette.PAL["mauve"], 1)
 
 
 ## A left press (a tap on touch) inside `r` (with slack).
@@ -137,3 +149,90 @@ class TapGuard:
 			if st != null and not st.pressed:
 				_eat = -1
 			get_viewport().set_input_as_handled()
+
+
+## Request a button only during the scene's own skip window. The scene keeps its timing and
+## first-view rules. A held finger belongs to one scene, never the one that follows.
+static func skip_pressed(scene: Object, tap: bool = false) -> bool:
+	if not on() or not is_instance_valid(Lx.ui):
+		return false
+	var button := Lx.ui.get_node_or_null("TouchCutscene") as Cutscene
+	return button != null and button.request(scene.get_instance_id(), tap)
+
+
+class Cutscene:
+	extends CanvasLayer
+	var canvas := Node2D.new()
+	var _owner_id: int = 0
+	var _last_frame: int = -10
+	var _finger: int = -1
+	var _tap: bool = false
+	var _pressed: bool = false
+	var _pause: bool = false
+
+	func _ready() -> void:
+		layer = 29 # above finale art and letterboxing, below the end card
+		visible = false
+		add_child(canvas)
+		canvas.draw.connect(_draw_buttons)
+
+	func request(id: int, tap: bool) -> bool:
+		if id != _owner_id or tap != _tap:
+			_release()
+		_owner_id = id
+		_tap = tap
+		_last_frame = Engine.get_physics_frames()
+		var down := _finger >= 0 or _pressed
+		_pressed = false
+		return down
+
+	func _release() -> void:
+		_finger = -1
+		_pressed = false
+		_owner_id = 0
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_release()
+
+	func _process(_dt: float) -> void:
+		if not LxTouchUi.on() or not is_instance_valid(Lx.root) or Lx.root.get("flow") != LxMain.Flow.PLAY \
+				or Lx.ui.is_modal_open() or get_tree().paused or LxArcade.running():
+			visible = false
+			_release()
+			return
+		if Engine.get_physics_frames() - _last_frame > 1:
+			_release()
+		_pause = Lx.input.is_cinematic_hold()
+		visible = _pause or _owner_id != 0
+		if visible:
+			LxView.centre_layer(self)
+			canvas.queue_redraw()
+
+	func skip_rect() -> Rect2:
+		return Rect2(248.0 - maxf(0.0, LxView.safe_r - LxView.ui_pad()), 3.0 + LxView.safe_t, 64.0, 12.0)
+
+	func pause_rect() -> Rect2:
+		return Rect2(8.0 + maxf(0.0, LxView.safe_l - LxView.ui_pad()), 3.0 + LxView.safe_t, 24.0, 12.0)
+
+	func _draw_buttons() -> void:
+		if _pause:
+			LxTouchUi.draw_pill(canvas, pause_rect(), "II")
+		if _owner_id != 0:
+			LxTouchUi.draw_pill(canvas, skip_rect(), "SKIP" if _tap else "HOLD TO SKIP", _finger >= 0)
+
+	func _input(event: InputEvent) -> void:
+		if not visible or not event is InputEventScreenTouch or get_tree().paused:
+			return
+		var e := LxView.local_event(canvas, event) as InputEventScreenTouch
+		if not e.pressed:
+			if e.index != _finger: return
+			_finger = -1
+		elif _pause and LxTouchUi.hits(pause_rect(), e.position):
+			Lx.input.touch_emit_action("lx_pause")
+		elif _owner_id != 0 and LxTouchUi.hits(skip_rect(), e.position):
+			_finger = e.index
+			_pressed = true
+		else:
+			return
+		get_viewport().set_input_as_handled()

@@ -448,6 +448,10 @@ const TABLE: Dictionary = {
 
 
 static func text(id: String) -> String:
+	if id.begins_with("ARCADE_") and LxTouchUi.on() and Lx.packs != null:
+		var finger := Lx.packs.string("TOUCH_" + id)
+		if not finger.is_empty():
+			return finger
 	if LxDemo.jam() and Lx.packs != null: # the jam build's wording (luxel/data/packs/jam.json: JAM_<id> overrides <id>)
 		var j: String = Lx.packs.string("JAM_" + id)
 		if not j.is_empty():
