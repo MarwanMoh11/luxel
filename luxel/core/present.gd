@@ -496,7 +496,7 @@ func _clip_world() -> void:
 	if _no_clip < 0:
 		_no_clip = 1 if OS.get_cmdline_user_args().has("clip=0") else 0
 	var want: bool = enabled and k > 1.0005 and _no_clip == 0 and not LxCinematic.on() and is_inside_tree()
-	var main: CanvasItem = Lx.root as CanvasItem if (Lx.root is CanvasItem and is_instance_valid(Lx.root)) else null
+	var main: CanvasItem = Lx.root as CanvasItem if is_instance_valid(Lx.root) else null
 	if not want or main == null or not main.is_inside_tree() or main.get_viewport() != get_viewport():
 		_set_clip(false)
 		return
